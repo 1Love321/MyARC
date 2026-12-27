@@ -69,7 +69,15 @@
     "selectNv": "Nevada",
     "selectUt": "Utah",
     "selectInvalidLabel": "Mailing state",
-    "selectError": "Choose the state the club gets mail in"
+    "selectError": "Choose the state the club gets mail in",
+    "dialogHeading": "Confirm dialog",
+    "dialogOpen": "Delete event",
+    "dialogTitle": "Delete the event Field Day 2027?",
+    "dialogBody": "Its sign-ups and notes are deleted too. This can't be undone.",
+    "dialogConfirm": "Delete event",
+    "dialogCancel": "Keep event",
+    "dialogBusy": "Deleting event…",
+    "dialogError": "The event couldn't be deleted. Try again, or keep it for now."
   },
   "shell": {
     "skip": "Skip to main content",
@@ -157,7 +165,21 @@
     "dashboard": "Dashboard",
     "admin": "Settings",
     "officers": "Officers",
+    "officerHistory": "Officer history",
     "branding": "Branding"
+  },
+  "officerHistory": {
+    "title": "Officer history",
+    "holder": "Holder",
+    "start": "Start date",
+    "end": "End date",
+    "current": "Current",
+    "upcoming": "Upcoming",
+    "empty": "No position has had a holder yet. Holders show here once an administrator fills a position.",
+    "positionEmpty": "No one has held this position yet.",
+    "errorTitle": "Officer history couldn’t be loaded",
+    "errorBody": "Try again in a few minutes. If it keeps happening, tell your club’s administrator.",
+    "tryAgain": "Try again"
   },
   "dashboard": {
     "title": "Dashboard",
