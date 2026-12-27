@@ -1,6 +1,7 @@
 // Every job handler the worker runs. Features add theirs here:
 // `{ name: "email.send", handler: sendEmail, retry: { limit: 5 } }`.
 import type { JobHandler, RetryPolicy } from "../lib/jobs/index.ts";
+import { BACKUP_JOB, backupJob } from "./jobs/backup.ts";
 
 export interface HandlerEntry {
   name: string;
@@ -9,4 +10,4 @@ export interface HandlerEntry {
   retry?: RetryPolicy;
 }
 
-export const handlers: HandlerEntry[] = [];
+export const handlers: HandlerEntry[] = [{ name: BACKUP_JOB, handler: backupJob, retry: { limit: 2, delaySeconds: 300 } }];

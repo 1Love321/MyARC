@@ -1,6 +1,7 @@
 # MyARC: `docker compose up -d` starts the web app on port 3000, the worker and PostgreSQL.
 # No .env file: the init service generates the database password and the master key into
-# the myarc-secrets volume on first start (docs/specs/docker.md). Back up both volumes.
+# the myarc-secrets volume on first start (docs/specs/docker.md). The worker writes backups to
+# the myarc-backups volume; copy them off the machine (docs/specs/backups.md).
 #
 # Development database for `pnpm dev`: docker compose --profile dev up -d dev-db
 
@@ -11,6 +12,7 @@ x-app: &app
   restart: unless-stopped
   volumes:
     - myarc-secrets:/run/myarc-secrets:ro
+    - myarc-uploads:/var/lib/myarc/uploads
   depends_on:
     init:
       condition: service_completed_successfully
@@ -64,6 +66,10 @@ services:
   worker:
     <<: *app
     command: ["node", "src/worker/index.ts"]
+    volumes:
+      - myarc-secrets:/run/myarc-secrets:ro
+      - myarc-uploads:/var/lib/myarc/uploads
+      - myarc-backups:/var/lib/myarc/backups
 
   # Development only. This password is for a local database that listens only on this computer.
   dev-db:
@@ -86,4 +92,6 @@ services:
 volumes:
   myarc-secrets:
   myarc-db:
+  myarc-uploads:
+  myarc-backups:
   myarc-dev-db:

@@ -2,6 +2,7 @@
 import { waitForMigrations } from "../db/migrate.ts";
 import { registerHandler, startJobs, stopJobs } from "../lib/jobs/index.ts";
 import { handlers } from "./handlers.ts";
+import { scheduleBackups } from "./jobs/backup.ts";
 
 // Signal handlers come first, so a stop request during start-up still stops gracefully.
 let stopping = false;
@@ -26,4 +27,9 @@ await startJobs({ worker: true });
 for (const { name, handler, retry } of handlers) {
   await registerHandler(name, handler, retry);
 }
+// Backups follow the first club's backup.schedule setting as it is when the worker starts.
+await scheduleBackups().then(
+  (scheduled) => console.log(scheduled ? "Backups scheduled." : "Backups are scheduled once the install has a club."),
+  (error: unknown) => console.error("Backups are not scheduled:", error instanceof Error ? error.message : error),
+);
 console.log(`Worker started with ${handlers.length} job handler(s).`);

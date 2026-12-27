@@ -8,6 +8,10 @@ const dbConnection = {
   group: ["@/db/client", "@/db/client.ts", "**/db/client", "**/db/client.ts", "pg", "pg-pool", "postgres", "drizzle-orm/node-postgres"],
   message: "Use withClub from \"@/db\" so every query is scoped to a club.",
 };
+const backupDb = {
+  group: ["@/db/backup", "@/db/backup.ts", "**/db/backup", "**/db/backup.ts"],
+  message: "Only the worker's backup and restore reach the whole database.",
+};
 const jobQueue = {
   group: ["pg-boss", "pg-boss/*", "@/db/job-queue", "@/db/job-queue.ts", "**/db/job-queue", "**/db/job-queue.ts"],
   message: "Use enqueue and registerHandler from src/lib/jobs so every job is scoped to a club.",
@@ -21,9 +25,14 @@ export default defineConfig([
   { files: ["**/*.{jsx,tsx}"], rules: jsxA11y.flatConfigs.recommended.rules },
   // Only src/db may reach the database connection; everything else uses withClub from "@/db" (P0-10).
   // Only src/lib/jobs may reach pg-boss and its connection; everything else uses enqueue and registerHandler (P0-12).
+  // Only src/worker may reach src/db/backup.ts, which works across every club (P0-14).
   {
     files: ["**/*.{ts,tsx,mts,js,mjs}"],
-    ignores: ["src/db/**", "src/lib/jobs/**"],
+    ignores: ["src/db/**", "src/lib/jobs/**", "src/worker/**"],
+    rules: { "no-restricted-imports": ["error", { patterns: [dbConnection, jobQueue, backupDb] }] },
+  },
+  {
+    files: ["src/worker/**/*.{ts,tsx,mts,js,mjs}"],
     rules: { "no-restricted-imports": ["error", { patterns: [dbConnection, jobQueue] }] },
   },
   {
@@ -32,7 +41,7 @@ export default defineConfig([
   },
   {
     files: ["src/lib/jobs/**/*.{ts,tsx,mts,js,mjs}"],
-    rules: { "no-restricted-imports": ["error", { patterns: [dbConnection] }] },
+    rules: { "no-restricted-imports": ["error", { patterns: [dbConnection, backupDb] }] },
   },
   // Interface text comes from messages/en-US.json (P0-19): no literal text or user-facing
   // attribute (alt, title, aria-label, placeholder...) in JSX. Attributes listed here hold code, not text.
