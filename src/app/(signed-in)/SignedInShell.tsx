@@ -14,7 +14,13 @@ export async function SignedInShell({ current, children }: { current: string; ch
   );
   const tNav = await getTranslations("nav");
   // Every menu label and group in src/lib/modules/registry.ts; a unit test keeps this list complete.
-  const labels: Record<string, string> = { dashboard: tNav("dashboard"), admin: tNav("admin"), backups: tNav("backups"), officers: tNav("officers") };
+  const labels: Record<string, string> = {
+    dashboard: tNav("dashboard"),
+    admin: tNav("admin"),
+    backups: tNav("backups"),
+    officers: tNav("officers"),
+    officerHistory: tNav("officerHistory"),
+  };
   const nav: NavItem[] = items.map(({ href, icon, label, group }) => ({
     href,
     label: labels[label] ?? label,
