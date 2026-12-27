@@ -131,6 +131,22 @@ describe("passkey relying party", () => {
     const summaries = await passkeysOf(clubA, new Headers({ cookie: cookies[clubA]! }));
     expect(summaries?.map((row) => row.name)).toEqual([`Sample key ${users[clubA]}`]);
     expect(await passkeysOf(clubA, new Headers())).toBeNull();
+    // Oldest first.
+    await withClub(clubA, (tx) =>
+      tx.insert(passkey).values({
+        clubId: clubA,
+        userId: users[clubA]!,
+        name: "Sample older key",
+        publicKey: "sample",
+        credentialID: randomUUID(),
+        counter: 0,
+        deviceType: "singleDevice",
+        backedUp: false,
+        createdAt: new Date(Date.now() - 86_400_000),
+      }),
+    );
+    const ordered = await passkeysOf(clubA, new Headers({ cookie: cookies[clubA]! }));
+    expect(ordered?.map((row) => row.name)).toEqual(["Sample older key", `Sample key ${users[clubA]}`]);
     // Club B's session means nothing in club A.
     expect(await passkeysOf(clubA, new Headers({ cookie: cookies[clubB]! }))).toBeNull();
   });

@@ -1,4 +1,4 @@
-import { DatabaseBackup, Download, History, House, Info, Mail, Settings, UsersRound } from "lucide-react";
+import { DatabaseBackup, Download, History, House, Info, KeyRound, ListChecks, Mail, Settings, UsersRound } from "lucide-react";
 import { defineModule, definePermissions, ModuleError, type ModuleDefinition } from "./define.ts";
 
 /**
@@ -8,7 +8,16 @@ import { defineModule, definePermissions, ModuleError, type ModuleDefinition } f
  * under nav.<label>, listed in src/app/(signed-in)/SignedInShell.tsx.
  */
 export const builtinModules = [
-  defineModule({ key: "dashboard", core: true, permissions: [], menu: [{ href: "/", label: "dashboard", icon: House }] }),
+  defineModule({
+    key: "dashboard",
+    core: true,
+    permissions: [],
+    // Everyone who signs in manages their own passkeys.
+    menu: [
+      { href: "/", label: "dashboard", icon: House },
+      { href: "/account/passkeys", label: "passkeys", icon: KeyRound },
+    ],
+  }),
   defineModule({
     key: "admin",
     core: true,
@@ -22,6 +31,7 @@ export const builtinModules = [
       { href: "/admin/email", label: "email", icon: Mail, group: "officers", permission: "admin.settings" },
       { href: "/admin/backups", label: "backups", icon: DatabaseBackup, group: "officers", permission: "admin.settings" },
       { href: "/admin/export", label: "export", icon: Download, group: "officers", permission: "admin.export" },
+      { href: "/admin/jobs", label: "jobs", icon: ListChecks, group: "officers", permission: "admin.access" },
       { href: "/admin/about", label: "about", icon: Info, group: "officers", permission: "admin.access" },
     ],
   }),

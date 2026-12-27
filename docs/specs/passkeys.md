@@ -14,23 +14,23 @@ Everyone with a sign-in identity: members, officers, the treasurer and administr
 ## Acceptance criteria
 
 1. Better Auth's passkey plugin uses the club's `club.address` setting: the relying party ID is its host name (no port) and the only accepted origin is its origin, also when `BETTER_AUTH_URL` and `BETTER_AUTH_TRUSTED_ORIGINS` are set. Registration asks for a discoverable passkey (`residentKey: "required"`), so a member can sign in without typing an email, and every use needs the device's screen lock, fingerprint or face (`userVerification: "required"`). A passkey request from any other origin is refused.
-2. `/account/passkeys` lists the signed-in person's passkeys (name and the date added, in the club's time zone), oldest first, and only theirs in their own club. Someone not signed in is sent to `/sign-in`.
-3. "Add a passkey" with an optional name runs the browser's passkey prompt; on success the new passkey is listed and a "Passkey added" status shows. A closed prompt says "No passkey was added", a device that already has one says so, and any other failure says "The passkey couldn't be added".
-4. "Rename" replaces the row with a name field, "Save name" and "Cancel"; saving shows the new name and "Name saved".
-5. "Remove" opens a dialog that names the passkey ("Remove the passkey Sample phone?"), with focus on "Keep passkey"; "Remove passkey" deletes it, shows "Passkey removed" and moves focus to that message. Escape or "Keep passkey" closes the dialog and changes nothing; a click outside doesn't close it, and while removing nothing closes it. A failure shows its error inside the dialog.
+2. `/account/passkeys`, reached from "Passkeys" in everyone's menu, lists the signed-in person's passkeys (name and the date added, in the club's time zone), oldest first, and only theirs in their own club. Someone not signed in is sent to `/sign-in`.
+3. "Add a passkey" with an optional name (up to 60 characters; without one it is named "Passkey from {date}") runs the browser's passkey prompt; on success the new passkey is listed and a "Passkey added" status shows under the button. A closed prompt says "No passkey was added", a device that already has one says so, and any other failure says "The passkey couldn't be added".
+4. "Rename passkey" replaces the row with a name field, "Save name" and "Cancel"; saving shows the new name and "Name saved" in that card, and a failure shows in the form. Saving or cancelling puts focus back on the row's "Rename passkey".
+5. "Remove passkey" opens a dialog that names the passkey ("Remove the passkey Sample phone?"), with focus on "Keep passkey"; "Remove passkey" deletes it, shows "Passkey removed" and moves focus to that message. Escape or "Keep passkey" closes the dialog and changes nothing; a click outside doesn't close it, and while removing nothing closes it. A failure shows its error inside the dialog.
 6. `/sign-in` offers "Sign in with a passkey" on the email step. It signs in with any of the person's passkeys for this club and goes to `/`; a closed prompt or an unknown passkey shows an alert and leaves the code sign-in working.
 7. Where the browser supports conditional mediation, the email field has `autocomplete="email webauthn"` and the page starts a conditional passkey request, so passkeys show in the field's autofill list.
 8. A Playwright test with a virtual authenticator (CDP `WebAuthn.addVirtualAuthenticator`) adds, renames and removes a passkey, and signs in with one, on phone and desktop in light and dark themes; axe (WCAG 2.2 AA) passes on the passkeys page, its dialog and the sign-in page.
 
 ## Screens and states
 
-`/account/passkeys`, a member screen inside the app shell (the shell's navigation has only this page until other signed-in pages exist):
+`/account/passkeys`, a member screen inside the signed-in shell:
 
 - **Empty:** "Your passkeys" says "You have no passkeys yet. Add one below."
-- **List:** a card per passkey with its name (or "Passkey"), "Added {date}", "Rename" and "Remove".
+- **List:** a card per passkey with its name (or "Unnamed passkey"), "Added {date}", "Rename passkey" and, set apart in the quiet style, "Remove passkey".
 - **Add:** "Add a passkey" section, an optional "Name for this passkey" field and the page's one primary button, "Add a passkey".
-- **Loading:** the pressed button reads "Adding passkey…", "Saving name…" or "Removing passkey…" and a status line announces it.
-- **Success and errors:** an alert above the list, as in criteria 3 to 5.
+- **Loading:** "Loading your passkeys…" while the page reads them; the pressed button reads "Adding passkey…" or "Saving name…" and a status line next to it announces it; the dialog says "Removing passkey…".
+- **Success and errors:** each next to its action, as in criteria 3 to 5.
 
 `/sign-in` gains a secondary "Sign in with a passkey" button under "Send code", with its own error alerts.
 
@@ -50,7 +50,8 @@ The second-factor rule for administrators and the treasurer (#24), signing out, 
 - The relying party name is "MyARC" (Better Auth's `appName`); browsers show the host name, so the club's name isn't needed there and the cached Better Auth instance stays one per address.
 - The page lives at `/account/passkeys` as the issue says, but its text says "Passkeys", not "account": in the glossary an account is a line in the chart of accounts.
 - Changing `club.address` to another host makes existing passkeys unusable (WebAuthn ties them to the host). Members then sign in with a code and add a new passkey.
-- A passkey with no name typed is saved as "Passkey". Names are limited to 60 characters on the page; Better Auth itself sets no limit.
+- A passkey with no name typed is saved as "Passkey from {date}" (the browser's date, medium style), so unnamed passkeys can be told apart. The name field stops at 60 characters (`maxLength`), so there is no too-long error; Better Auth itself sets no limit.
+- "Passkeys" is a menu item of the core dashboard module, so everyone who signs in has it. "Passkey" is added to the glossary.
 - The browser talks to Better Auth through its own client (`better-auth/client` with `@better-auth/passkey/client`, both already dependencies), which uses SimpleWebAuthn in the browser.
 - Destructive actions need a confirming dialog, and `src/ui` had none, so this adds `ConfirmDialog` (React Aria `Modal` and `Dialog` with `role="alertdialog"`): focus starts on the safe button, the body is its description, it has busy text and an error slot, it closes only by a choice or Escape, and it scrolls when enlarged text makes it taller than the screen. The components gallery shows it with a sample action that takes a moment and fails.
 - User verification is required, not preferred: a passkey then counts as a strong factor for the second-factor rule (#24). A security key with no PIN set can't be added.
