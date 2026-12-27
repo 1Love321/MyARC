@@ -24,8 +24,9 @@ check_app() {
 }
 
 cleanup
+docker compose version
 echo "== First start"
-compose up -d --wait --wait-timeout 300 || fail "docker compose up -d did not become healthy"
+compose up -d --wait --wait-timeout 300 web worker || fail "docker compose up -d did not become healthy"
 compose ps
 check_app
 first_keys="$(fingerprint)"
@@ -35,7 +36,7 @@ echo "Migrations recorded: $first_count"
 
 echo "== Remove the containers, keep the volumes"
 compose down
-compose up -d --wait --wait-timeout 300 || fail "the second start did not become healthy"
+compose up -d --wait --wait-timeout 300 web worker || fail "the second start did not become healthy"
 check_app
 [ "$(fingerprint)" = "$first_keys" ] || fail "the master key or database password changed"
 [ "$(applied_migrations)" = "$first_count" ] || fail "the recorded migrations changed"

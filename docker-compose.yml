@@ -41,8 +41,9 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
+    # Over TCP: on first start PostgreSQL runs a socket-only server while it initializes.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U myarc -d myarc"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U myarc -d myarc"]
       interval: 5s
       timeout: 5s
       retries: 10

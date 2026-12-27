@@ -29,8 +29,8 @@ COPY --from=build /app/public ./public
 COPY --from=build /app/messages ./messages
 COPY --from=build /app/src ./src
 COPY --from=build /app/drizzle ./drizzle
-COPY docker/init.sh /usr/local/bin/myarc-init
-COPY docker/entrypoint.sh /usr/local/bin/myarc-entrypoint
+COPY --chmod=755 docker/init.sh /usr/local/bin/myarc-init
+COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/myarc-entrypoint
 # The secrets volume takes this folder's owner when Docker first creates it.
 RUN mkdir -p /run/myarc-secrets && chown node:node /run/myarc-secrets
 USER node

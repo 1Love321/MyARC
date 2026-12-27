@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { loadMasterKey } from "@/lib/secrets";
 
 const INIT = join(import.meta.dirname, "init.sh");
@@ -28,7 +28,10 @@ function snapshot(dir: string) {
   });
 }
 
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => {
+  vi.unstubAllEnvs();
+  rmSync(root, { recursive: true, force: true });
+});
 
 describe("docker/init.sh", () => {
   it("generates a database password and a master key the secrets library accepts", () => {
@@ -43,7 +46,7 @@ describe("docker/init.sh", () => {
     const keyPath = join(dir, "master-key");
     expect(Buffer.from(readFileSync(keyPath, "utf8").trim(), "base64")).toHaveLength(32);
     expect(statSync(keyPath).mode & 0o777).toBe(0o400);
-    process.env.MYARC_KEY_PATH = keyPath;
+    vi.stubEnv("MYARC_KEY_PATH", keyPath);
     expect(loadMasterKey()).toHaveLength(32);
   });
 

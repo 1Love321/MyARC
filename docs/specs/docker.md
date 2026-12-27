@@ -19,8 +19,8 @@ The administrator who installs and upgrades the server. No member sees it.
 4. Two runs on different empty folders generate different passwords and keys.
 5. `docker/entrypoint.sh <command>` runs the command with `MYARC_KEY_PATH` defaulting to `/run/myarc-secrets/master-key` and `DATABASE_URL` built from the `db-password` file next to the key (`postgres://myarc:<password>@db:5432/myarc`). Values already set are kept.
 6. The Compose `init` service runs `docker/init.sh` once on the `myarc-secrets` volume before `db`, `web` and `worker` start; PostgreSQL reads its password from that volume (`POSTGRES_PASSWORD_FILE`), so no password is written in the Compose file.
-7. `docker compose up -d --wait` on a fresh checkout builds the image and starts `web`, `worker` and `db`; `http://localhost:3000/` answers 200, and the web container connects to PostgreSQL with the generated password (migrations apply). Checked by `docker/check-volumes.sh` in CI.
-8. After `docker compose down` (containers removed, volumes kept) and `docker compose up -d --wait` again, the master key and database password are unchanged, the applied migrations are still recorded, and the web container still connects. Checked by `docker/check-volumes.sh` in CI.
+7. `docker compose up -d --wait web worker` on a fresh checkout builds the image and starts `web`, `worker` and `db`; `http://localhost:3000/` answers 200, and the web container connects to PostgreSQL with the generated password (migrations apply). Checked by `docker/check-volumes.sh` in CI.
+8. After `docker compose down` (containers removed, volumes kept) and `docker compose up -d --wait web worker` again, the master key and database password are unchanged, the applied migrations are still recorded, and the web container still connects. Checked by `docker/check-volumes.sh` in CI.
 9. The development database still runs for `pnpm dev` with `docker compose --profile dev up -d dev-db` on `127.0.0.1:5432` with the development URL in CLAUDE.md; plain `docker compose up -d` doesn't start it.
 
 ## Screens and states

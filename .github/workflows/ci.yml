@@ -84,4 +84,4 @@ jobs:
       - uses: actions/checkout@v7.0.1
 
       - name: Build the image, start Compose, recreate it and keep the volumes
-        run: docker/check-volumes.sh
+        run: sh docker/check-volumes.sh
