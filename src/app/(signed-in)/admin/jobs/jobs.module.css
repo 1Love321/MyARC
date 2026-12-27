@@ -1,0 +1,12 @@
+/* The error as a sentence, with the retry button under it. */
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 12rem;
+}
+
+.results {
+  margin-top: var(--space-5);
+}
