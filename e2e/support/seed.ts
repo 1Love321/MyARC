@@ -39,6 +39,12 @@ export async function expireCode(clubId: string, email: string): Promise<void> {
   );
 }
 
+/** The club's name, as the page shows it. */
+export async function clubNameOf(clubId: string): Promise<string> {
+  const [row] = await withClub(clubId, (tx) => tx.select({ name: club.name }).from(club).where(eq(club.id, clubId)));
+  return row!.name;
+}
+
 /** Gives the club a logo: a teal circle on a transparent ground, 64 by 24 pixels. */
 export async function setClubLogo(clubId: string): Promise<void> {
   await setSetting(clubId, "club.logo", { type: "image/png", data: SAMPLE_LOGO, alt: "Sample Radio Club" });
