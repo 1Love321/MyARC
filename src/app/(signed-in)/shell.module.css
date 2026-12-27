@@ -1,0 +1,10 @@
+/* The club's logo in the top bar, on a light plate like the sign-in page's (P0-06). */
+.logo {
+  display: block;
+  block-size: 2.25rem;
+  inline-size: auto;
+  max-inline-size: 8rem;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}

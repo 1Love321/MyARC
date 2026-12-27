@@ -46,3 +46,47 @@
   align-items: center;
   gap: var(--space-3);
 }
+
+/* Branding (P0-06). */
+.field,
+.color {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.colorRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.swatch {
+  flex: none;
+  inline-size: var(--control-height);
+  block-size: var(--control-height);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+}
+
+.logo {
+  display: block;
+  block-size: var(--control-height);
+  inline-size: auto;
+  max-inline-size: 100%;
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.values {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.values dd {
+  margin: 0;
+}

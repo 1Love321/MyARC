@@ -70,3 +70,16 @@ export async function clearClubLogo(clubId: string): Promise<void> {
 }
 
 const SAMPLE_LOGO = "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAYCAYAAABKtPtEAAAAcklEQVR4nO2SQQrAIAwEfUGf6MX/v6GSQyEIpVWThmZ3wKvuDJZCyBRHbWf0hk8R4acTvdGFN+JpQ6zIp4mwI58iAnQAC/kxguWd1tsYgAEYwEdePxQtyx/AAAwQG+B3QMsL8AEEaPkLaHkNrPgdcMLZ6VanUoPL2AaWAAAAAElFTkSuQmCC";
+
+/** Puts the club's branding back as the other tests expect it: its name, no call sign, colors or logo. */
+export async function resetBranding(clubId: string): Promise<void> {
+  await withClub(clubId, async (tx) => {
+    await tx.update(club).set({ name: "Sample Radio Club" }).where(eq(club.id, clubId));
+    for (const key of ["club.callSign", "club.colors", "club.logo"]) {
+      await tx.delete(setting).where(and(eq(setting.clubId, clubId), eq(setting.key, key)));
+    }
+  });
+}
+
+/** The sample logo's bytes, for uploading through a form. */
+export const sampleLogo = (): Buffer => Buffer.from(SAMPLE_LOGO, "base64");

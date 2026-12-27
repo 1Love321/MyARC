@@ -43,6 +43,8 @@ export const settingRegistry = {
     default: null,
     secret: false,
   }),
+  /** The club's call sign (P0-06), uppercase; empty until an administrator sets it. */
+  "club.callSign": defineSetting({ schema: z.union([z.literal(""), z.string().regex(/^[A-Z0-9/]{3,12}$/)]), default: "", secret: false }),
   /** The folder uploaded files are kept in (P0-06): the uploads volume. Not edited in the admin area. */
   "uploads.path": defineSetting({ schema: z.string().startsWith("/"), default: "/var/lib/myarc/uploads", secret: false }),
   /** Which modules are on (P0-05): module key to on or off. A module not named here uses its default; core modules are always on. */
