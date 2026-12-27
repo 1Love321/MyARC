@@ -1,8 +1,71 @@
-# Development database only. Issue #9 adds the web app, the worker and the init step
-# that generates real passwords and the master key for installs.
-# This password is for a local development database that listens only on this computer.
+# MyARC: `docker compose up -d` starts the web app on port 3000, the worker and PostgreSQL.
+# No .env file: the init service generates the database password and the master key into
+# the myarc-secrets volume on first start (docs/specs/docker.md). Back up both volumes.
+#
+# Development database for `pnpm dev`: docker compose --profile dev up -d dev-db
+
+x-app: &app
+  image: myarc:local
+  build: .
+  init: true
+  restart: unless-stopped
+  volumes:
+    - myarc-secrets:/run/myarc-secrets:ro
+  depends_on:
+    init:
+      condition: service_completed_successfully
+    db:
+      condition: service_healthy
+
 services:
+  init:
+    image: myarc:local
+    build: .
+    user: "0:0"
+    entrypoint: ["myarc-init", "/run/myarc-secrets"]
+    command: []
+    restart: "no"
+    volumes:
+      - myarc-secrets:/run/myarc-secrets
+
   db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: myarc
+      POSTGRES_DB: myarc
+      POSTGRES_PASSWORD_FILE: /run/myarc-secrets/db-password
+    volumes:
+      - myarc-db:/var/lib/postgresql
+      - myarc-secrets:/run/myarc-secrets:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U myarc -d myarc"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    <<: *app
+    command: ["node_modules/.bin/next", "start", "--hostname", "0.0.0.0", "--port", "3000"]
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  worker:
+    <<: *app
+    command: ["node", "src/worker.ts"]
+
+  # Development only. This password is for a local database that listens only on this computer.
+  dev-db:
+    profiles: [dev]
     image: postgres:18-alpine
     environment:
       POSTGRES_USER: myarc
@@ -19,4 +82,6 @@ services:
       retries: 10
 
 volumes:
+  myarc-secrets:
+  myarc-db:
   myarc-dev-db:

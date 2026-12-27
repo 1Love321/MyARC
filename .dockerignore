@@ -1,0 +1,22 @@
+# Keep the build context small and free of secrets and local build output.
+.git
+node_modules
+.next
+out
+coverage
+playwright-report
+test-results
+screenshots
+*.tsbuildinfo
+next-env.d.ts
+.env
+.env.*
+secrets
+*.pem
+*.key
+data
+backups
+*.log
+.claude
+.vscode
+.idea
