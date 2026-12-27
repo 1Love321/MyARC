@@ -77,6 +77,14 @@ const sampleNames: Record<string, string> = {
   "phone-dark": "Net Manager",
 };
 
+// The move test's own positions, so it doesn't race the list test above.
+const moveNames: Record<string, string> = {
+  "desktop-light": "Field Day Chair",
+  "desktop-dark": "Education Officer",
+  "phone-light": "Public Information Officer",
+  "phone-dark": "Contest Manager",
+};
+
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`positions screen, ${colorScheme} theme`, () => {
     test.use({ colorScheme });
@@ -104,7 +112,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
 
     test("every step of a move, its errors and its result", async ({ page }, info) => {
-      const name = sampleNames[`${info.project.name}-${colorScheme}`]!;
+      const name = moveNames[`${info.project.name}-${colorScheme}`]!;
       const id = await ensurePosition(clubId, name);
       const holder = `Casey ${run} ${name}`;
       const next = `Drew ${run} ${name}`;
