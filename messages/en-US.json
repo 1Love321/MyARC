@@ -67,5 +67,11 @@
     "menu": "Menu",
     "navLabel": "Main navigation",
     "poweredBy": "Powered by MyARC"
+  },
+  "email": {
+    "test": {
+      "subject": "Test email from {clubName}",
+      "body": "This is a test email from MyARC for {clubName}.\n\nIf you can read it, the club's email is set up correctly."
+    }
   }
 }
