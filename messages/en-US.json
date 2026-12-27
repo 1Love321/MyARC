@@ -165,7 +165,8 @@
     "dashboard": "Dashboard",
     "admin": "Settings",
     "officers": "Officers",
-    "officerHistory": "Officer history"
+    "officerHistory": "Officer history",
+    "email": "Email"
   },
   "officerHistory": {
     "title": "Officer history",
@@ -205,5 +206,56 @@
       "directory": "Member directory"
     },
     "forbidden": "You can no longer change club settings, so nothing was changed."
+  },
+  "emailSettings": {
+    "title": "Email",
+    "sendingTitle": "Sending settings",
+    "intro": "Choose how MyARC sends the club's email, such as sign-in codes and reminders. Use a Simple Mail Transfer Protocol (SMTP) relay from your email provider, or a Brevo account.",
+    "notSetUp": "Nothing is sent until a transport is set up, so members can't get sign-in codes by email.",
+    "transport": "Transport",
+    "transports": {
+      "none": "Not set up",
+      "smtp": "SMTP relay",
+      "brevo": "Brevo"
+    },
+    "fromName": "From name",
+    "fromNameHelp": "The name members see as the sender, such as your club's name.",
+    "fromAddress": "From address",
+    "fromAddressHelp": "An address your provider lets you send from, such as club@example.org.",
+    "fromAddressError": "Enter an email address, such as club@example.org.",
+    "host": "SMTP server",
+    "hostError": "Enter the server name your email provider gives, such as smtp.example.org.",
+    "port": "Port",
+    "portHelp": "Usually 587, or 465 with Transport Layer Security (TLS) from the start.",
+    "portError": "Enter a port number from 1 to 65535.",
+    "secure": "Use TLS from the start (port 465)",
+    "username": "Username",
+    "usernameHelp": "Leave blank if the server needs no sign-in.",
+    "password": "Password",
+    "brevoApiKey": "Brevo API key",
+    "brevoApiKeyError": "Enter the application programming interface (API) key from your Brevo account's SMTP & API page.",
+    "secretSaved": "Saved. It is never shown. Type a new one to replace it, or leave blank to keep it.",
+    "secretNotSaved": "Not saved yet.",
+    "save": "Save email settings",
+    "saving": "Saving…",
+    "saved": "Email settings saved.",
+    "invalid": "The settings weren't saved.",
+    "invalidFix": "Fix these fields, then save again:",
+    "error": "The settings couldn't be saved.",
+    "errorFix": "Nothing was changed. Try again in a few minutes.",
+    "forbidden": "You can no longer change club settings, so nothing was changed.",
+    "testTitle": "Send a test email",
+    "testIntro": "Sends a sample to {email} through the saved settings. Save your changes first.",
+    "testNoEmail": "Sends a sample to your own address through the saved settings.",
+    "sendTest": "Send test email",
+    "sending": "Sending…",
+    "testSent": "Test email sent to {email}.",
+    "testSentFix": "Check that inbox. If it isn't there in a few minutes, look in the spam folder.",
+    "testFailed": "The test email couldn't be sent.",
+    "fixNotConfigured": "Choose SMTP relay or Brevo, fill in the fields, save, then send the test again.",
+    "fixNoEmail": "Your account has no email address. Add one, then send the test again.",
+    "fixSmtp": "Check the server, port, TLS setting, username and password with your email provider, and that it lets the from address send to your address. Save, then send the test again.",
+    "fixBrevo": "Check the API key, and that the from address is a verified sender in Brevo, save, then send the test again.",
+    "notSetUpTitle": "Email isn't set up."
   }
 }
