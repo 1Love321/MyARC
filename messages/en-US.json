@@ -68,10 +68,46 @@
     "navLabel": "Main navigation",
     "poweredBy": "Powered by MyARC"
   },
+  "signIn": {
+    "pageTitle": "Sign in – MyARC",
+    "logoAlt": "MyARC",
+    "title": "Sign in",
+    "intro": "We'll email you a code. There's no password to remember.",
+    "emailLabel": "Email",
+    "emailHelp": "The address the club has for you.",
+    "emailError": "Enter an email address with a domain, such as n0call@example.org.",
+    "sendCode": "Send code",
+    "sending": "Sending code…",
+    "codeTitle": "Check your email",
+    "codeSent": "If {email} belongs to someone in the club, a code is on its way. It can take a minute to arrive.",
+    "codeLabel": "Code",
+    "codeHelp": "The 6 digits from the email. You can paste them.",
+    "codeError": "Enter the 6 digits from the email.",
+    "signIn": "Sign in",
+    "signingIn": "Signing in…",
+    "newCode": "Send a new code",
+    "otherEmail": "Use a different email",
+    "newCodeSent": "We sent a new code",
+    "newCodeSentBody": "Use the newest email. Earlier codes no longer work.",
+    "wrongTitle": "That code doesn't match",
+    "wrongBody": "Check the digits in the newest email and try again, or send a new code.",
+    "expiredTitle": "That code has run out",
+    "expiredBody": "Codes work for 10 minutes. Send a new code and use it.",
+    "tooManyTitle": "That code no longer works",
+    "tooManyBody": "It was tried too many times. Send a new code.",
+    "rateTitle": "Too many tries",
+    "rateBody": "Wait a minute, then try again.",
+    "failedTitle": "We couldn't send the code",
+    "failedBody": "Try again in a few minutes. If it keeps happening, tell a club officer."
+  },
   "email": {
     "test": {
       "subject": "Test email from {clubName}",
       "body": "This is a test email from MyARC for {clubName}.\n\nIf you can read it, the club's email is set up correctly."
+    },
+    "signInCode": {
+      "subject": "Your sign-in code: {code}",
+      "body": "Your sign-in code for {clubName} is:\n\n{code}\n\nType it or paste it on the sign-in page. It works for {minutes} minutes. If it runs out, ask for a new code on the same page.\n\nIf you didn't ask to sign in, you can ignore this email."
     }
   },
   "permissions": {

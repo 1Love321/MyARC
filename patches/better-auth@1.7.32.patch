@@ -1,0 +1,13 @@
+diff --git a/dist/context/helpers.mjs b/dist/context/helpers.mjs
+index 92f5acab4f9cc21982bacbe061768671dc47228a..b54c3e40186ab6ee48ff32a85ddc2edebce1c8eb 100644
+--- a/dist/context/helpers.mjs
++++ b/dist/context/helpers.mjs
+@@ -83,8 +83,6 @@ async function getTrustedOrigins(options, request) {
+ 			trustedOrigins.push(...validOrigins);
+ 		}
+ 	}
+-	const envTrustedOrigins = env.BETTER_AUTH_TRUSTED_ORIGINS;
+-	if (envTrustedOrigins) trustedOrigins.push(...envTrustedOrigins.split(","));
+ 	return trustedOrigins.filter((v) => Boolean(v));
+ }
+ /**

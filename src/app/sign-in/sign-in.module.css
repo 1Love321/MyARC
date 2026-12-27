@@ -1,0 +1,32 @@
+/* One narrow column, readable on a phone and centered on wider screens. */
+.page {
+  margin-inline: auto;
+  max-width: var(--measure);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.heading {
+  margin: 0;
+}
+
+.intro {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.code input {
+  font-family: var(--font-mono);
+}
