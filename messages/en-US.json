@@ -173,7 +173,8 @@
     "about": "About MyARC",
     "backups": "Backup storage",
     "export": "Data export",
-    "passkeys": "Passkeys"
+    "passkeys": "Passkeys",
+    "branding": "Branding"
   },
   "officerHistory": {
     "title": "Officer history",
@@ -630,5 +631,48 @@
     "renameFailedBody": "Try again in a few minutes. If it keeps happening, tell a club officer.",
     "removeFailed": "The passkey couldn't be removed. Try again, or keep it for now.",
     "loading": "Loading your passkeys…"
+  },
+  "branding": {
+    "title": "Branding",
+    "intro": "Your club's name, call sign, colors and logo appear on every page. MyARC adjusts colors where needed so text stays readable in light and dark themes.",
+    "clubName": "Club name",
+    "callSign": "Club call sign",
+    "callSignHelp": "Letters and numbers, such as N0CALL. Leave it empty if the club has none.",
+    "primary": "Primary color",
+    "secondary": "Accent color",
+    "colorHelp": "A hex color such as #0d5c63. Leave it empty to use MyARC's colors.",
+    "contrastBody": "{color} has the same hue and is easy to read. MyARC uses it in place of your color until you choose another.",
+    "applyFix": "Use {color}",
+    "logo": "Logo",
+    "logoHelp": "PNG, JPEG or WebP, up to 256 KB. It shows on a light background.",
+    "currentLogo": "Current logo: {alt}",
+    "chooseLogo": "Choose a logo",
+    "replaceLogo": "Replace the logo",
+    "chosen": "Chosen: {name}. Save to use it.",
+    "logoAlt": "Logo description",
+    "logoAltHelp": "What the logo shows, for people who use a screen reader.",
+    "save": "Save branding",
+    "saved": "Branding saved. Every page now uses it.",
+    "fixFields": "Some fields need changes before the branding can be saved.",
+    "error": "The branding couldn't be saved.",
+    "errorFix": "Nothing was changed. Try again in a few minutes.",
+    "forbidden": "You can no longer change club settings, so nothing was changed.",
+    "readOnly": "You can see the club's branding. To change it, ask an administrator.",
+    "none": "None",
+    "default": "MyARC's color",
+    "errors": {
+      "clubName": "Enter the club's name.",
+      "tooLong": "Use 200 characters or fewer.",
+      "callSign": "Use 3 to 12 letters and numbers, with an optional suffix such as /P.",
+      "color": "Enter a color as # and six hex digits, such as #0d5c63.",
+      "logoType": "Choose a PNG, JPEG or WebP image.",
+      "logoTooBig": "Choose an image of 256 KB or less.",
+      "logoEmpty": "That file is empty. Choose another image.",
+      "logoAlt": "Describe the logo, such as \"Sample Radio Club logo\"."
+    },
+    "contrastPrimary": "As text on a light page, this color reaches only {ratio}:1. Body text needs 4.5:1.",
+    "contrastAccent": "Text on a top bar in this color reaches only {ratio}:1. Body text needs 4.5:1.",
+    "applied": "{label} changed to {color}.",
+    "saving": "Saving branding…"
   }
 }

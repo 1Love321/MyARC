@@ -8,6 +8,7 @@ import poweredBy from "../../../docs/design/system/assets/logos/powered-by-myarc
 import poweredByReversed from "../../../docs/design/system/assets/logos/powered-by-myarc-reversed.svg";
 import { club, withClub } from "@/db";
 import { installedClubId } from "@/lib/install";
+import { ClubTheme } from "../ClubTheme";
 import { getSetting } from "@/lib/settings";
 import logo from "../home.module.css";
 import styles from "./sign-in.module.css";
@@ -20,7 +21,7 @@ async function clubBranding() {
   const clubId = await installedClubId();
   if (!clubId) return null;
   const [row] = await withClub(clubId, (tx) => tx.select({ name: club.name }).from(club).where(eq(club.id, clubId)));
-  return { name: row?.name ?? "", logo: await getSetting(clubId, "club.logo") };
+  return { clubId, name: row?.name ?? "", logo: await getSetting(clubId, "club.logo") };
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,6 +37,7 @@ export default async function SignInPage() {
   const clubLogo = branding?.logo;
   return (
     <div className={`${styles.shell}`}>
+      {branding && <ClubTheme clubId={branding.clubId} />}
       <a className="ma-skip" href="#main">
         {t("skip")}
       </a>

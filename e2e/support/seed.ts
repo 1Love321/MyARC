@@ -143,3 +143,16 @@ export async function seedOfficerHistory(clubId: string): Promise<void> {
     await movePosition(tx, "system", treasurer, jordan!, "2024-03-15");
   });
 }
+
+/** Puts the club's branding back as the other tests expect it: the given name, no call sign, colors or logo. */
+export async function resetBranding(clubId: string, name: string): Promise<void> {
+  await withClub(clubId, async (tx) => {
+    await tx.update(club).set({ name }).where(eq(club.id, clubId));
+    for (const key of ["club.callSign", "club.colors", "club.logo"]) {
+      await tx.delete(setting).where(and(eq(setting.clubId, clubId), eq(setting.key, key)));
+    }
+  });
+}
+
+/** The sample logo's bytes, for uploading through a form. */
+export const sampleLogo = (): Buffer => Buffer.from(SAMPLE_LOGO, "base64");
