@@ -11,6 +11,7 @@ import { verifyClub } from "@/lib/audit/verify";
 import { can } from "@/lib/permissions";
 import { generateMasterKey } from "@/lib/secrets";
 import { getSetting } from "@/lib/settings";
+import { readUpload } from "@/lib/uploads";
 import { install, installState, type InstallInput } from ".";
 
 // Sample data only (CLAUDE.md).
@@ -42,6 +43,23 @@ vi.mock("@/lib/auth", async (original) => {
   };
 });
 
+// Only the container can write to the uploads volume, so the logo goes to a temporary folder.
+const uploads = vi.hoisted(() => ({ dir: "" }));
+vi.mock("@/lib/settings/registry", async (original) => {
+  const { settingRegistry } = await original<typeof import("@/lib/settings/registry")>();
+  const { mkdtempSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  uploads.dir = mkdtempSync(join(tmpdir(), "myarc-install-uploads-"));
+  return { settingRegistry: { ...settingRegistry, "uploads.path": { ...settingRegistry["uploads.path"], default: uploads.dir } } };
+});
+
+/** The club's logo setting and its file's bytes. */
+async function storedLogo(clubId: string) {
+  const logo = await getSetting(clubId, "club.logo");
+  return { logo, bytes: logo && (await withClub(clubId, (tx) => readUpload(tx, clubId, logo.file))) };
+}
+
 const keyDir = mkdtempSync(join(tmpdir(), "myarc-install-"));
 let dropDatabase: () => Promise<void>;
 
@@ -52,6 +70,7 @@ beforeAll(() => {
 });
 afterAll(() => {
   rmSync(keyDir, { recursive: true, force: true });
+  rmSync(uploads.dir, { recursive: true, force: true });
   vi.unstubAllEnvs();
 });
 // Each test gets an empty database, since an install has exactly one club.
@@ -106,7 +125,9 @@ describe("install", () => {
     expect(await getSetting(clubId, "club.timeZone")).toBe("America/Phoenix");
     expect(await getSetting(clubId, "club.fiscalYearStart")).toBe(7);
     expect(await getSetting(clubId, "club.colors")).toEqual({ primary: "#8c1d2f", secondary: "#e8b923" });
-    expect(await getSetting(clubId, "club.logo")).toEqual(valid().logo);
+    const { logo, bytes } = await storedLogo(clubId);
+    expect(logo).toEqual({ file: expect.stringMatching(new RegExp(`^${clubId}/logo-.+\\.png$`)), type: "image/png", alt: "Sample club logo" });
+    expect(bytes).toEqual(PNG);
     expect(await verifyClub(clubId)).toMatchObject({ ok: true });
   });
 
@@ -212,7 +233,9 @@ describe("installClub", () => {
     const result = await installClub(null, form({ ...fields, logo, logoAlt: "Sample club logo" }));
     if (!result.ok) throw new Error(JSON.stringify(result));
     expect(await getSetting(result.clubId, "club.fiscalYearStart")).toBe(1);
-    expect(await getSetting(result.clubId, "club.logo")).toEqual({ type: "image/png", data: PNG.toString("base64"), alt: "Sample club logo" });
+    const { logo: stored, bytes } = await storedLogo(result.clubId);
+    expect(stored).toMatchObject({ type: "image/png", alt: "Sample club logo" });
+    expect(bytes).toEqual(PNG);
     await withClub(result.clubId, async (tx) => expect(await tx.select().from(setting)).toHaveLength(6));
   });
 
