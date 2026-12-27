@@ -3,10 +3,13 @@
 # the myarc-secrets volume on first start (docs/specs/docker.md). The worker writes backups to
 # the myarc-backups volume; copy them off the machine (docs/specs/backups.md).
 #
+# Compose pulls the published image (amd64 or arm64), or builds it from this checkout when it
+# can't; `docker compose up -d --build` always builds from source (docs/specs/release-images.md).
+#
 # Development database for `pnpm dev`: docker compose --profile dev up -d dev-db
 
 x-app: &app
-  image: myarc:local
+  image: ghcr.io/hawkaz/myarc:latest
   build: .
   init: true
   restart: unless-stopped
@@ -21,7 +24,7 @@ x-app: &app
 
 services:
   init:
-    image: myarc:local
+    image: ghcr.io/hawkaz/myarc:latest
     build: .
     user: "0:0"
     entrypoint: ["myarc-init", "/run/myarc-secrets"]

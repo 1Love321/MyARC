@@ -3,18 +3,21 @@
 # The Node.js version matches .nvmrc.
 ARG NODE_VERSION=26.15.0
 
-FROM node:${NODE_VERSION}-alpine AS base
+# Production dependencies only, for the final image, on the target platform (amd64 or arm64).
+FROM node:${NODE_VERSION}-alpine AS prod-deps
+ENV CI=true
+RUN npm install -g pnpm@12.29.0 && npm cache clean --force
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+RUN pnpm install --frozen-lockfile --prod
+
+# The build output is plain JavaScript, so it is built once on the builder's own platform
+# rather than under emulation (docs/specs/release-images.md).
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine AS build
 ENV NEXT_TELEMETRY_DISABLED=1 CI=true
 RUN npm install -g pnpm@12.29.0 && npm cache clean --force
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
-
-# Production dependencies only, for the final image.
-FROM base AS prod-deps
-RUN pnpm install --frozen-lockfile --prod
-
-# Everything needed to build the app.
-FROM base AS build
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build && rm -rf .next/cache

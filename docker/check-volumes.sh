@@ -42,6 +42,8 @@ check_app() {
 
 cleanup
 docker compose version
+echo "== Build the image from this checkout, not the published one"
+compose build
 echo "== First start"
 compose up -d --wait --wait-timeout 300 web worker || fail "docker compose up -d did not become healthy"
 compose ps
