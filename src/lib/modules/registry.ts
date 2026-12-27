@@ -1,12 +1,25 @@
+import { History, House, Settings } from "lucide-react";
 import { defineModule, definePermissions, ModuleError, type ModuleDefinition } from "./define.ts";
 
 /**
  * Every module (P0-05): a feature area a club can switch on or off. Add a module here with
  * its menu items, permissions and notification types; describe each permission in
- * messages/en-US.json under permissions.<key>.
+ * messages/en-US.json under permissions.<key>, and give each menu label and group a message
+ * under nav.<label>, listed in src/app/(signed-in)/SignedInShell.tsx.
  */
 export const builtinModules = [
-  defineModule({ key: "admin", core: true, permissions: definePermissions("admin", ["access", "settings", "roles", "positions"]) }),
+  defineModule({ key: "dashboard", core: true, permissions: [], menu: [{ href: "/", label: "dashboard", icon: House }] }),
+  defineModule({
+    key: "admin",
+    core: true,
+    permissions: definePermissions("admin", ["access", "settings", "roles", "positions"]),
+    // Admin pages (backup storage, email, branding) add their items here, in the officers group.
+    // Officer history is club information, so every signed-in person sees it, outside the officers group.
+    menu: [
+      { href: "/officers/history", label: "officerHistory", icon: History },
+      { href: "/admin", label: "admin", icon: Settings, group: "officers", permission: "admin.access" },
+    ],
+  }),
   defineModule({ key: "membership", permissions: definePermissions("membership", ["view", "manage"]) }),
   defineModule({ key: "finance", permissions: definePermissions("finance", ["view", "post"]) }),
   defineModule({ key: "directory", permissions: definePermissions("directory", ["view"]) }),

@@ -7,10 +7,10 @@ export class ModuleError extends Error {
 
 export type ModuleMenuItem = {
   href: string;
-  /** A key in messages/en-US.json; the page translates it. */
+  /** A key under nav in messages/en-US.json: "admin" for nav.admin. */
   label: string;
   icon?: LucideIcon;
-  /** The menu group's message key, such as "Officers". */
+  /** The menu group, also a key under nav: "officers". */
   group?: string;
   /** Shown only to people with this permission; without one, shown to everyone. */
   permission?: string;

@@ -1,33 +1,12 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
 
-// WCAG 2.2 AA is the floor (ADR 0013).
-const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+// The design system loads on every page; the sign-in page is the one anyone can open.
+// The signed-in pages (dashboard, admin) have their own tests in modules.spec.ts.
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test.describe(`home page, ${colorScheme} theme`, () => {
+  test.describe(`design system, ${colorScheme} theme`, () => {
     test.use({ colorScheme });
-
-    test("has one h1 and no accessibility violations", async ({ page }) => {
-      await page.goto("/");
-      await expect(page.getByRole("heading", { level: 1, name: messages.home.logoAlt })).toBeVisible();
-      await expect(page.locator("h1")).toHaveCount(1);
-      // Exactly one logo is shown in each theme.
-      await expect(page.locator("h1 img:visible")).toHaveCount(1);
-      await expect(page.getByRole("main")).toBeVisible();
-      // The page's text, title and language come from messages/en-US.json (P0-19).
-      await expect(page.getByRole("main").getByText(messages.home.intro)).toBeVisible();
-      await expect(page).toHaveTitle(messages.app.name);
-      await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", messages.app.description);
-      await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
-
-      const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
-      expect(results.violations).toEqual([]);
-
-      // Saved for reviewers; CI uploads the screenshots folder as an artifact.
-      await page.screenshot({ path: `screenshots/home-${test.info().project.name}-${colorScheme}.png`, fullPage: true });
-    });
 
     test("loads the design system tokens and fonts from the app itself", async ({ page, baseURL }) => {
       const appOrigin = new URL(baseURL!).origin;
@@ -39,7 +18,7 @@ for (const colorScheme of ["light", "dark"] as const) {
           outsideRequests.push(request.url());
         }
       });
-      await page.goto("/");
+      await page.goto("/sign-in");
       await page.evaluate(() => document.fonts.ready);
 
       const styles = await page.evaluate(() => {
@@ -63,9 +42,15 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("takes the page's language and description from the message file (P0-19)", async ({ page }) => {
+  await page.goto("/sign-in");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", messages.app.description);
+});
+
 test("reflows at 320px without horizontal scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto("/");
+  await page.goto("/sign-in");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

@@ -1,14 +1,6 @@
 // Tests only. Before the end-to-end server starts: drops and creates the database DATABASE_URL names, so
-// every run starts from a fresh install, and writes a test master key to MYARC_KEY_PATH.
-// playwright.config.ts points both at their end-to-end places.
-import { randomBytes } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+// every run starts from a fresh install. playwright.config.ts points DATABASE_URL at myarc_e2e.
 import pg from "pg";
-
-const keyPath = process.env.MYARC_KEY_PATH!;
-mkdirSync(dirname(keyPath), { recursive: true });
-writeFileSync(keyPath, randomBytes(32).toString("base64"), { mode: 0o600 });
 
 const target = new URL(process.env.DATABASE_URL!);
 const name = target.pathname.slice(1);

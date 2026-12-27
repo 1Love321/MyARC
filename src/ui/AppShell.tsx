@@ -20,7 +20,10 @@ export interface AppShellProps {
   nav: NavItem[];
   /** The href of the page being shown. */
   current: string;
-  callsign: string;
+  /** The member's callsign, set in the callsign face; without one, their name in sentence case. */
+  callsign?: string;
+  /** Shown when the member has no callsign. */
+  accountName?: string;
   /** Extra footer content, such as the club's contact link. */
   footer?: ReactNode;
   children: ReactNode;
@@ -81,7 +84,7 @@ function NavLinks({ nav, current, label, idPrefix }: { nav: NavItem[]; current: 
 }
 
 /** The frame around every signed-in page: docs/design/system/brand/3-layout.md. */
-export function AppShell({ clubName, logo, nav, current, callsign, footer, children }: AppShellProps) {
+export function AppShell({ clubName, logo, nav, current, callsign, accountName, footer, children }: AppShellProps) {
   const t = useTranslations("shell");
   const links = (prefix: string) => <NavLinks nav={nav} current={current} label={t("navLabel")} idPrefix={prefix} />;
   return (
@@ -98,7 +101,7 @@ export function AppShell({ clubName, logo, nav, current, callsign, footer, child
           {clubName}
         </Link>
         <span className="ma-spacer" />
-        <span className="ma-callsign">{callsign}</span>
+        {callsign ? <span className="ma-callsign">{callsign}</span> : <span>{accountName}</span>}
       </header>
       <div className="ma-sidebar">{links(sidebarIds)}</div>
       <main id="main" tabIndex={-1} className="ma-main">

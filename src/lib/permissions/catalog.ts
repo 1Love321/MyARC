@@ -7,9 +7,9 @@ import { builtinModules, moduleOfPermission } from "../modules/registry.ts";
 
 export { definePermissions } from "../modules/define.ts";
 
-export const permissionCatalog = builtinModules.flatMap((module) => module.permissions);
+export type Permission = (typeof builtinModules)[number]["permissions"][number];
 
-export type Permission = (typeof permissionCatalog)[number];
+export const permissionCatalog: readonly Permission[] = builtinModules.flatMap((module): readonly Permission[] => module.permissions);
 
 /** True for a permission a module declares, including modules added with registerModule. */
 export function isPermission(key: string): key is Permission {

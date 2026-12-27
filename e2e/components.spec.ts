@@ -130,5 +130,58 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.keyboard.press("Escape");
       await expect(list).toBeHidden();
     });
+
+    test("confirms in a dialog that names the thing, with focus on the safe choice", async ({ page }) => {
+      await page.goto("/components");
+      const opener = page.getByRole("button", { name: m.dialogOpen });
+      await opener.focus();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("alertdialog", { name: m.dialogTitle });
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toContainText(m.dialogBody);
+      await expectFocusRing(dialog.getByRole("button", { name: m.dialogCancel }));
+      await expectNoViolations(page);
+      await page.screenshot({ path: `screenshots/confirm-dialog-${test.info().project.name}-${colorScheme}.png` });
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(opener).toBeFocused();
+      // Focus stays inside the dialog.
+      await opener.click();
+      const cancel = dialog.getByRole("button", { name: m.dialogCancel });
+      await expect(cancel).toBeFocused();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+
+      // While the action runs, nothing closes or repeats it; then its error shows inside the dialog.
+      await dialog.getByRole("button", { name: m.dialogConfirm }).click();
+      await expect(dialog.getByRole("status")).toHaveText(m.dialogBusy);
+      await expect(cancel).toHaveAttribute("aria-disabled", "true");
+      await page.keyboard.press("Escape");
+      // Forced: Playwright would otherwise wait for the button to be available again.
+      await cancel.click({ force: true });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole("alert")).toHaveText(m.dialogError);
+      await expect(dialog.getByRole("status")).toHaveText("");
+      await cancel.click();
+      await expect(dialog).toBeHidden();
+    });
+
+    test("keeps the dialog's buttons reachable on a narrow screen with large text", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 400 });
+      await page.goto("/components");
+      await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+      await page.getByRole("button", { name: m.dialogOpen }).focus();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("alertdialog");
+      // The dialog's top, with its title, is on screen, and its buttons are reached by scrolling.
+      await expect(dialog.getByRole("heading", { name: m.dialogTitle })).toBeInViewport();
+      const confirm = dialog.getByRole("button", { name: m.dialogConfirm });
+      await confirm.scrollIntoViewIfNeeded();
+      await expect(confirm).toBeInViewport();
+      const box = (await dialog.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
+    });
   });
 }

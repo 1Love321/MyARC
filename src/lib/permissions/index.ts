@@ -8,7 +8,7 @@ import { heldPositions } from "@/lib/positions/held";
 import { moduleOfPermission } from "@/lib/modules/registry.ts";
 import { isModuleOn } from "@/lib/modules/state.ts";
 import { isPermission, type Permission } from "./catalog.ts";
-import defaultRoles from "./default-roles.json";
+import defaultRoles from "./default-roles.json" with { type: "json" };
 
 export { definePermissions, isPermission, permissionCatalog, type Permission } from "./catalog.ts";
 
