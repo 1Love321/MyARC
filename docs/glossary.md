@@ -18,6 +18,7 @@ The code, database and interface all use these terms and nothing else. Claude Co
 | Grace period | Days after expiry during which a member keeps good standing. |
 | Application | A request to join, holding the form answers, payment status and approval status. |
 | Position | An office or role such as President, Treasurer or Membership Manager. It has a mailbox or alias and permissions. |
+| Position term | One person’s time in a position, from start date up to its end date; past position terms stay on record. |
 | Officer | A person holding a position the bylaws name as an officer. |
 | Board | The governing body defined in the bylaws. |
 | Committee | A group with a chair, members, an optional budget line, a mailing list and a shared folder. |
