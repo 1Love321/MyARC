@@ -38,6 +38,12 @@ describe("docs/install.md", () => {
     expect(guide).toContain("myarc-secrets");
   });
 
+  it("copies backups off the server with the same command as docs/operations/backup.md, which doesn't nest a folder when run twice (#104)", () => {
+    const copy = "docker compose cp worker:/var/lib/myarc/backups/. ./myarc-backups";
+    expect(commands.split("\n").map((line) => line.trim())).toContain(copy);
+    expect(read(resolve(root, "docs/operations/backup.md"))).toContain(`\n${copy}\n`);
+  });
+
   it("puts every command in its own block and never edits a file", () => {
     expect(shellBlocks.length).toBeGreaterThan(5);
     for (const block of shellBlocks) {
