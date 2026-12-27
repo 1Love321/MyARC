@@ -1,5 +1,6 @@
 "use server";
 // The first-run wizard's server actions (P0-03).
+import { cookies } from "next/headers";
 import { install, validateInstall, type InstallFieldError, type InstallInput, type InstallResult } from "@/lib/install";
 
 /** The wizard's answers from its form: text fields by name, and the logo as an uploaded file. */
@@ -28,9 +29,13 @@ async function answersFrom(form: FormData): Promise<InstallInput> {
   };
 }
 
-/** Installs from the wizard's form. */
+/** Installs from the wizard's form and signs the new administrator in with a cookie; the token never reaches the browser's script. */
 export async function installClub(_previous: InstallResult | null, form: FormData): Promise<InstallResult> {
-  return install(await answersFrom(form));
+  const outcome = await install(await answersFrom(form));
+  if (!outcome.ok) return outcome;
+  const { sessionCookie, ...result } = outcome;
+  (await cookies()).set(sessionCookie.name, sessionCookie.value, sessionCookie.options);
+  return result;
 }
 
 /** Checks the wizard's answers so far without installing; the wizard keeps the current step's errors. */

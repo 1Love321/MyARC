@@ -4,6 +4,7 @@
     "admin.settings",
     "admin.roles",
     "admin.positions",
+    "admin.export",
     "membership.view",
     "membership.manage",
     "finance.view",
