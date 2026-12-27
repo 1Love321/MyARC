@@ -41,11 +41,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     const president = page.getByRole("region", { name: "Sample President" });
     const rows = president.getByRole("row");
     await expect(rows.nth(0)).toHaveText([h.holder, h.start, h.end].join(""));
-    await expect(rows.nth(1)).toHaveText(`Sam ExampleJanuary 1, 2025${h.current}`);
-    await expect(rows.nth(2)).toHaveText("Alex SampleJanuary 1, 2023January 1, 2025");
+    await expect(rows.nth(1)).toHaveText(`Sam ExampleJan 1, 2025${h.current}`);
+    await expect(rows.nth(2)).toHaveText("Alex SampleJan 1, 2023Jan 1, 2025");
     await expect(rows).toHaveCount(3);
     const treasurer = page.getByRole("region", { name: "Sample Treasurer" });
-    await expect(treasurer.getByRole("row").nth(1)).toHaveText(`Jordan SampleMarch 15, 2024${h.current}`);
+    await expect(treasurer.getByRole("row").nth(1)).toHaveText(`Jordan SampleMar 15, 2024${h.current}`);
 
     await expectAccessible(page);
     await page.screenshot({ path: `screenshots/officer-history-${info.project.name}-${colorScheme}.png`, fullPage: true });
@@ -53,14 +53,26 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-// The page itself never scrolls sideways at 320px; a table scrolls inside its region.
-test("works at 320px wide", async ({ page }, info) => {
+// The page itself never scrolls sideways at 320px; a table scrolls inside its focusable region.
+// A person with no role sees the page too: it needs no permission.
+test("works at 320px wide, for a person with no role", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "A narrow screen; one project is enough.");
   await page.setViewportSize({ width: 320, height: 640 });
-  await signIn(page, await addMember(clubId, "member"));
+  await signIn(page, await addMember(clubId));
+  await expect(page.getByRole("link", { name: messages.nav.officerHistory, includeHidden: true }).first()).toBeAttached();
   await page.goto("/officers/history");
-  await expect(page.getByRole("region", { name: "Sample President" })).toBeVisible();
+  const region = page.getByRole("region", { name: "Sample President" });
+  await expect(region).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  // Wider content stays inside the region: it scrolls there, not the page.
+  await region.evaluate((element) => {
+    element.querySelector("table")!.style.minWidth = "40rem";
+  });
+  expect(await region.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await region.evaluate((element) => element.querySelector("table")!.style.removeProperty("min-width"));
+  await region.focus();
+  await expect(region).toBeFocused();
   await expectAccessible(page);
   await page.screenshot({ path: "screenshots/officer-history-320-light.png", fullPage: true });
 });

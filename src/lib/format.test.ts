@@ -5,10 +5,10 @@ import { formatCalendarDate, formatDate, formatDateTime, formatMoney, formatTime
 const instant = new Date("2026-03-08T09:30:00Z");
 
 describe("formatCalendarDate", () => {
-  it("shows a YYYY-MM-DD calendar date in the long date style, on the same day", () => {
-    expect(formatCalendarDate("2025-01-01")).toBe("January 1, 2025");
-    expect(formatCalendarDate("2024-12-31")).toBe("December 31, 2024");
-    expect(formatCalendarDate("2025-01-01", { locale: "en-GB" })).toBe("1 January 2025");
+  it("shows a YYYY-MM-DD calendar date in the medium date style, on the same day", () => {
+    expect(formatCalendarDate("2025-01-01")).toBe("Jan 1, 2025");
+    expect(formatCalendarDate("2024-12-31")).toBe("Dec 31, 2024");
+    expect(formatCalendarDate("2025-01-01", { locale: "en-GB" })).toBe("1 Jan 2025");
   });
 
   it("rejects anything that is not a real calendar date", () => {

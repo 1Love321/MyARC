@@ -15,3 +15,19 @@
 .section h2 {
   margin: 0;
 }
+
+/* An end date and a status badge side by side, wrapping when the column is narrow. */
+.end {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* On the narrowest phones, tighter cells so all three columns fit before the table has to scroll. */
+@media (max-width: 30em) {
+  .section :global(.ma-table) th,
+  .section :global(.ma-table) td {
+    padding-inline: var(--space-3);
+  }
+}
