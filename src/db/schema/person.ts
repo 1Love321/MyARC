@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { clubPolicy } from "../rls.ts";
 import { user } from "./auth.ts";
 import { clubIdColumn } from "./club.ts";
@@ -19,5 +19,6 @@ export const person = pgTable(
       .references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  () => [clubPolicy()],
+  // (club_id, id) is unique so other tables can point at a person in their own club only.
+  (t) => [unique("person_club_id_id_unique").on(t.clubId, t.id), clubPolicy()],
 );

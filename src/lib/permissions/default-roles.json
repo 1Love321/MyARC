@@ -1,0 +1,16 @@
+{
+  "administrator": [
+    "admin.access",
+    "admin.settings",
+    "admin.roles",
+    "admin.positions",
+    "membership.view",
+    "membership.manage",
+    "finance.view",
+    "finance.post",
+    "directory.view"
+  ],
+  "treasurer": ["admin.access", "finance.view", "finance.post", "directory.view"],
+  "membershipManager": ["admin.access", "membership.view", "membership.manage", "directory.view"],
+  "member": ["directory.view"]
+}
