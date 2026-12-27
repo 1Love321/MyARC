@@ -4,9 +4,10 @@ import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP, twoFactor } from "better-auth/plugins";
-import { and, eq, sql } from "drizzle-orm";
+import { and, count, eq, lte, sql } from "drizzle-orm";
 import * as schema from "@/db";
-import { club, person, user, withClub, type ClubTransaction } from "@/db";
+import { club, person, user, withClub, wrongCode, type ClubTransaction } from "@/db";
+import { recordAudit } from "@/lib/audit";
 import { sendEmailNow } from "@/lib/email";
 import { deriveKey } from "@/lib/secrets";
 import { getSetting, readSetting } from "@/lib/settings";
@@ -175,14 +176,21 @@ function codeLimitReached(clubId: string, email: string, now = Date.now()): bool
 
 // Wrong app or backup codes per person. Better Auth limits attempts only in its own sign-in
 // challenge, not for a signed-in session stepping up, so a code-only session could otherwise guess.
+// Counted in the wrong_code table, so a restart or another process doesn't reset the count.
 export const APP_CODE_LIMIT = { max: 5, windowMinutes: 15 };
-const appCodeFailures = new Map<string, number[]>();
 
-function appCodeFailuresOf(key: string, now = Date.now()): number[] {
-  const since = now - APP_CODE_LIMIT.windowMinutes * 60_000;
-  const recent = (appCodeFailures.get(key) ?? []).filter((at) => at > since);
-  appCodeFailures.set(key, recent);
-  return recent;
+/** Wrong codes the user gave in the window, after waiting for any other code check of theirs to finish. */
+async function wrongCodesOf(tx: ClubTransaction, clubId: string, userId: string): Promise<number> {
+  // One code check per person at a time, so parallel guesses can't all pass the count.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('myarc:wrong-code'), hashtext(${userId}))`);
+  const since = new Date(Date.now() - APP_CODE_LIMIT.windowMinutes * 60_000);
+  // Older wrong codes no longer count; drop them so the table stays small.
+  await tx.delete(wrongCode).where(and(eq(wrongCode.clubId, clubId), eq(wrongCode.userId, userId), lte(wrongCode.createdAt, since)));
+  const [row] = await tx
+    .select({ count: count() })
+    .from(wrongCode)
+    .where(and(eq(wrongCode.clubId, clubId), eq(wrongCode.userId, userId)));
+  return row?.count ?? 0;
 }
 
 async function emailOf(request: Request): Promise<string | null> {
@@ -272,8 +280,8 @@ export async function authHandler(clubId: string, request: Request): Promise<Res
     // Finishing turning the app on (its code while it is still off) adds a factor, like turning it on.
     const guarded = GUARDED_PATHS.has(path) || (path === "/two-factor/verify-totp" && factors !== null && !factors.app);
     const codeCheck = session !== null && (path === "/two-factor/verify-totp" || path === "/two-factor/verify-backup-code");
-    const failureKey = `${clubId}:${session?.user.id}`;
-    if (codeCheck && appCodeFailuresOf(failureKey).length >= APP_CODE_LIMIT.max) {
+    const wrongCodes = codeCheck ? await wrongCodesOf(tx, clubId, session.user.id) : 0;
+    if (codeCheck && wrongCodes >= APP_CODE_LIMIT.max) {
       return Response.json(
         { code: "TOO_MANY_ATTEMPTS", message: "Too many wrong codes" },
         { status: 429, headers: { "retry-after": String(APP_CODE_LIMIT.windowMinutes * 60) } },
@@ -293,12 +301,30 @@ export async function authHandler(clubId: string, request: Request): Promise<Res
     const stepsUpNow = stepUp && stepsUp(path, factors);
     scope().strongSession = path === "/passkey/verify-authentication" || stepsUpNow || (path.startsWith("/two-factor/") && strong);
     const response = await auth.handler(request);
-    if (codeCheck && !response.ok && response.status < 500) appCodeFailuresOf(failureKey).push(Date.now());
+    if (codeCheck && !response.ok && response.status < 500) await recordWrongCode(tx, clubId, session.user.id, path, wrongCodes + 1);
     if (response.ok && stepsUpNow && session) {
       await tx.update(schema.session).set({ strong: true }).where(and(eq(schema.session.clubId, clubId), eq(schema.session.id, session.session.id)));
     }
     return response;
   });
+}
+
+/** Counts a wrong code and audits it, and the lock when it is the last one allowed. */
+async function recordWrongCode(tx: ClubTransaction, clubId: string, userId: string, path: string, attempts: number) {
+  await tx.insert(wrongCode).values({ clubId, userId, createdAt: new Date() });
+  const who = await personOfUser(tx, clubId, userId);
+  const actor = who?.id ?? "system";
+  const kind = path === "/two-factor/verify-backup-code" ? "backup" : "app";
+  await recordAudit(tx, { actor, action: "code.wrong", targetType: "person", targetId: who?.id ?? null, after: { kind, attempts } });
+  if (attempts >= APP_CODE_LIMIT.max) {
+    await recordAudit(tx, {
+      actor,
+      action: "code.lock",
+      targetType: "person",
+      targetId: who?.id ?? null,
+      after: { minutes: APP_CODE_LIMIT.windowMinutes },
+    });
+  }
 }
 
 async function findPerson(tx: ClubTransaction, clubId: string, personId: string) {

@@ -27,8 +27,8 @@ export const EXPORT_TABLES: readonly PgTable[] = [
   schema.auditEntry,
 ];
 
-/** Sign-in tables: they hold session tokens, OAuth tokens, passwords and keys. */
-export const EXCLUDED_TABLES = ["user", "session", "account", "verification", "passkey", "two_factor"] as const;
+/** Sign-in tables: they hold session tokens, OAuth tokens, passwords and keys, or wrong-code attempts that expire in 15 minutes. */
+export const EXCLUDED_TABLES = ["user", "session", "account", "verification", "passkey", "two_factor", "wrong_code"] as const;
 
 // club_id is the same on every row; is_secret is always false once secrets are left out.
 const SKIPPED_COLUMNS = new Set(["club_id", "is_secret"]);
