@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Form } from "react-aria-components";
 import { Alert, Button, Checkbox, StatusBadge, TextField } from "@/ui";
 import styles from "./gallery.module.css";
+import { MembersTable } from "./MembersTable";
 
 export function Gallery() {
   const t = useTranslations("components");
@@ -71,6 +72,11 @@ export function Gallery() {
           <StatusBadge tone="danger">{t("badgeLapsed")}</StatusBadge>
           <StatusBadge tone="info">{t("badgePending")}</StatusBadge>
         </div>
+      </section>
+
+      <section aria-labelledby="table-heading" className={styles.section}>
+        <h2 id="table-heading" className={styles.heading}>{t("tableHeading")}</h2>
+        <MembersTable />
       </section>
 
       <section aria-labelledby="alerts-heading" className={styles.section}>
