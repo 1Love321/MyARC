@@ -47,6 +47,6 @@ Paging past 100 jobs, cancelling or deleting jobs, job payloads and details, ret
 - The filter is a form that submits with GET, so it works without JavaScript; it uses the design system's Select and a "Show jobs" button.
 - The list is the 100 newest jobs, as `listJobs` returns them.
 - The retry button sits in the "Last error" cell, not a column of its own, so it is on screen at desktop width without scrolling the table.
-- The result alert drops only its own flag (`saved`, `error`, `retried`) from the address, so the filter survives a reload; `/admin` behaves as before.
+- The result alert keeps only the `state` field in the address (SaveResult's new `keep` option), so the filter survives a reload; other pages behave as before.
 - Queued shows the info icon: StatusBadge has a clock only with the warning tone, which belongs to "Waiting to retry".
 - The load error state is checked by reading the code, not by a test: making the queue unreadable in the end-to-end run would break every other test using the database.
