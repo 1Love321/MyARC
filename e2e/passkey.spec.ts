@@ -1,11 +1,12 @@
 import { randomInt } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
 import { formatDate } from "../src/lib/format.ts";
 import { getSetting } from "../src/lib/settings/index.ts";
 import { addMember, seedClub } from "./support/seed.ts";
 import { signIn } from "./support/sign-in.ts";
+import { addAuthenticator } from "./support/webauthn.ts";
 
 // Passkeys (P0-07, docs/specs/passkeys.md), with Chromium's virtual authenticator.
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -23,26 +24,6 @@ test.beforeEach(async ({ page }) => {
   const octet = () => randomInt(1, 255);
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${octet()}.${octet()}.${octet()}` });
 });
-
-/** A platform authenticator that holds discoverable passkeys and answers every prompt. */
-async function addAuthenticator(context: BrowserContext, page: Page) {
-  const cdp = await context.newCDPSession(page);
-  await cdp.send("WebAuthn.enable");
-  const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", {
-    options: {
-      protocol: "ctap2",
-      transport: "internal",
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
-    },
-  });
-  return {
-    setUserVerified: (isUserVerified: boolean) => cdp.send("WebAuthn.setUserVerified", { authenticatorId, isUserVerified }),
-    credentials: async () => (await cdp.send("WebAuthn.getCredentials", { authenticatorId })).credentials,
-  };
-}
 
 /** Opens the page and waits until React has taken it over, so typing and presses aren't lost. */
 async function openPasskeys(page: Page) {
