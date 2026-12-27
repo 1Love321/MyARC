@@ -1,5 +1,5 @@
 {
-  "id": "b3f59cb8-5428-4e35-b7c5-43000ed517cf",
+  "id": "4b62fc6d-27ac-4582-9de3-411a3b7fb8dc",
   "prevId": "015236ba-19e1-4d4d-998f-2f036ac492c8",
   "version": "7",
   "dialect": "postgresql",
@@ -48,55 +48,82 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.setting": {
-      "name": "setting",
+    "public.audit_entry": {
+      "name": "audit_entry",
       "schema": "",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
         "club_id": {
           "name": "club_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "key": {
-          "name": "key",
+        "seq": {
+          "name": "seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor": {
+          "name": "actor",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "value": {
-          "name": "value",
-          "type": "jsonb",
+        "action": {
+          "name": "action",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "is_secret": {
-          "name": "is_secret",
-          "type": "boolean",
+        "target_type": {
+          "name": "target_type",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "default": false
+          "notNull": true
         },
-        "updated_at": {
-          "name": "updated_at",
+        "target_id": {
+          "name": "target_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "before": {
+          "name": "before",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "after": {
+          "name": "after",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+          "notNull": true
+        },
+        "prev_hash": {
+          "name": "prev_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
         }
       },
       "indexes": {},
       "foreignKeys": {
-        "setting_club_id_club_id_fk": {
-          "name": "setting_club_id_club_id_fk",
-          "tableFrom": "setting",
+        "audit_entry_club_id_club_id_fk": {
+          "name": "audit_entry_club_id_club_id_fk",
+          "tableFrom": "audit_entry",
           "tableTo": "club",
           "columnsFrom": [
             "club_id"
@@ -108,17 +135,16 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "setting_club_id_key_unique": {
-          "name": "setting_club_id_key_unique",
-          "nullsNotDistinct": false,
+      "compositePrimaryKeys": {
+        "audit_entry_club_id_seq_pk": {
+          "name": "audit_entry_club_id_seq_pk",
           "columns": [
             "club_id",
-            "key"
+            "seq"
           ]
         }
       },
+      "uniqueConstraints": {},
       "policies": {
         "club_isolation": {
           "name": "club_isolation",

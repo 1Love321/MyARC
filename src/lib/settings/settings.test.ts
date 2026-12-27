@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { club, setting, withClub } from "@/db";
+import { auditEntry, club, setting, withClub } from "@/db";
 import { migrate } from "@/db/migrate";
 import { encryptSecret, generateMasterKey } from "@/lib/secrets";
 import { createSettings, defineSetting, getSetting, SettingValueError, UnknownSettingError } from ".";
@@ -44,10 +44,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const id of [clubA, clubB]) {
-    await withClub(id, async (tx) => {
-      await tx.delete(setting).where(eq(setting.clubId, id));
-      await tx.delete(club).where(eq(club.id, id));
-    });
+    // The clubs stay: their audit entries are append-only, and the trigger blocks deleting them.
+    await withClub(id, (tx) => tx.delete(setting).where(eq(setting.clubId, id)));
   }
   delete process.env.MYARC_KEY_PATH;
   rmSync(keyDir, { recursive: true, force: true });
@@ -132,6 +130,66 @@ describe("getSetting and setSetting", () => {
   });
 });
 
+function auditFor(clubId: string, key: string) {
+  return withClub(clubId, (tx) =>
+    tx
+      .select()
+      .from(auditEntry)
+      .where(and(eq(auditEntry.clubId, clubId), eq(auditEntry.targetId, key)))
+      .orderBy(auditEntry.seq),
+  );
+}
+
+describe("audit log", () => {
+  it("records each change with the actor and the before and after values", async () => {
+    await settings.setSetting(clubB, "test.greeting", "QRZ", { actor: "person-sample-1" });
+    await settings.setSetting(clubB, "test.greeting", "QRT");
+    const entries = await auditFor(clubB, "test.greeting");
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toMatchObject({
+      actor: "person-sample-1",
+      action: "setting.update",
+      targetType: "setting",
+      targetId: "test.greeting",
+      before: null,
+      after: { value: "QRZ" },
+    });
+    expect(entries[1]).toMatchObject({ actor: "system", before: { value: "QRZ" }, after: { value: "QRT" } });
+  });
+
+  it("keeps one chain of before values when two first writes race", async () => {
+    await Promise.all([
+      settings.setSetting(clubB, "test.limits", { max: 1 }),
+      settings.setSetting(clubB, "test.limits", { max: 2 }),
+    ]);
+    const entries = await auditFor(clubB, "test.limits");
+    expect(entries).toHaveLength(2);
+    expect(entries[0]!.before).toBeNull();
+    expect(entries[1]!.before).toEqual(entries[0]!.after);
+    await withClub(clubB, (tx) => tx.delete(setting).where(and(eq(setting.clubId, clubB), eq(setting.key, "test.limits"))));
+  });
+
+  it("hides the values when the earlier row was secret", async () => {
+    const sealed = encryptSecret(JSON.stringify("old-N0CALL-value"));
+    await withClub(clubB, (tx) =>
+      tx.insert(setting).values({ clubId: clubB, key: "test.greeting2", value: sealed, isSecret: true }),
+    );
+    const changed = createSettings({
+      "test.greeting2": defineSetting({ schema: z.string(), default: "", secret: false }),
+    });
+    await changed.setSetting(clubB, "test.greeting2", "now public");
+    const [entry] = await auditFor(clubB, "test.greeting2");
+    expect(entry).toMatchObject({ before: null, after: null });
+    await withClub(clubB, (tx) => tx.delete(setting).where(and(eq(setting.clubId, clubB), eq(setting.key, "test.greeting2"))));
+  });
+
+  it("writes no audit entry when the value is rejected", async () => {
+    const before = (await auditFor(clubB, "test.greeting")).length;
+    await expect(settings.setSetting(clubB, "test.greeting", "")).rejects.toThrow(SettingValueError);
+    expect(await auditFor(clubB, "test.greeting")).toHaveLength(before);
+  });
+});
+
 describe("secret settings", () => {
   const plain = "sk_sample_N0CALL_secret";
 
@@ -143,6 +201,12 @@ describe("secret settings", () => {
     expect(stored?.value as string).toMatch(/^v1:/);
     expect(JSON.stringify(stored)).not.toContain(plain);
     expect(await settings.getSetting(clubA, "test.apiKey")).toBe(plain);
+    await settings.setSetting(clubA, "test.apiKey", `${plain}-2`);
+    const entries = await auditFor(clubA, "test.apiKey");
+    expect(entries).toHaveLength(2);
+    for (const entry of entries) expect(entry).toMatchObject({ before: null, after: null });
+    expect(JSON.stringify(entries)).not.toContain(plain);
+    expect(await settings.getSetting(clubA, "test.apiKey")).toBe(`${plain}-2`);
   });
 
   it("never puts a rejected secret in the error message", async () => {
