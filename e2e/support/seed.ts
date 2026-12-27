@@ -144,10 +144,10 @@ export async function seedOfficerHistory(clubId: string): Promise<void> {
   });
 }
 
-/** Puts the club's branding back as the other tests expect it: its name, no call sign, colors or logo. */
-export async function resetBranding(clubId: string): Promise<void> {
+/** Puts the club's branding back as the other tests expect it: the given name, no call sign, colors or logo. */
+export async function resetBranding(clubId: string, name: string): Promise<void> {
   await withClub(clubId, async (tx) => {
-    await tx.update(club).set({ name: "Sample Radio Club" }).where(eq(club.id, clubId));
+    await tx.update(club).set({ name }).where(eq(club.id, clubId));
     for (const key of ["club.callSign", "club.colors", "club.logo"]) {
       await tx.delete(setting).where(and(eq(setting.clubId, clubId), eq(setting.key, key)));
     }

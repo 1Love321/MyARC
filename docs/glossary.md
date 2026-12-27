@@ -7,6 +7,7 @@ The code, database and interface all use these terms and nothing else. Claude Co
 | Term | Meaning |
 | --- | --- |
 | Club | One organization using the app. Every record belongs to exactly one club. |
+| Legal form | How the club is organized under state law: unincorporated association or nonprofit corporation (`entityType` in code). Tax status is separate. |
 | Person | Anyone the club knows about: member, applicant, former member, guest or vendor contact. |
 | Member | A person with a current or past membership term. |
 | Household | People at one address who share a membership. |

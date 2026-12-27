@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
-import { addMember, resetBranding, sampleLogo, seedClub } from "./support/seed.ts";
+import { addMember, clubNameOf, resetBranding, sampleLogo, seedClub } from "./support/seed.ts";
 import { signIn } from "./support/sign-in.ts";
 
 // Runs in its own projects after the logo tests (playwright.config.ts), since it changes the club's branding.
@@ -11,13 +11,15 @@ const b = messages.branding;
 const themes = ["light", "dark"] as const;
 
 let clubId: string;
+let clubName: string;
 
 test.beforeAll(async ({ baseURL }) => {
   clubId = await seedClub(new URL(baseURL!).origin);
-  await resetBranding(clubId);
+  clubName = await clubNameOf(clubId);
+  await resetBranding(clubId, clubName);
 });
 test.afterAll(async () => {
-  await resetBranding(clubId);
+  await resetBranding(clubId, clubName);
 });
 
 async function expectAccessible(page: Page) {

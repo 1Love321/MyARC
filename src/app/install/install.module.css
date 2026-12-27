@@ -1,0 +1,45 @@
+/* The first-run wizard: a Wizard page (docs/design/system/brand/3-layout.md). Tokens only. */
+.page { min-height: 100vh; }
+.header { display: flex; align-items: center; padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--line); }
+.main { max-width: var(--measure); }
+.wizard { display: flex; flex-direction: column; gap: var(--space-5); }
+.wizard p { margin: 0; }
+.heading { margin: var(--space-1) 0 var(--space-2); }
+.heading:focus { outline: none; }
+.heading:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.steps { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; padding: 0 0 0 var(--space-5); color: var(--ink-muted); }
+.steps [aria-current="step"] { color: var(--ink); font-weight: 600; }
+.summary:focus { outline: none; }
+.summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.summaryList { margin: 0; padding-left: var(--space-5); }
+.actions > * { white-space: nowrap; }
+.answers { grid-template-columns: max-content minmax(0, 1fr) auto; align-items: center; }
+.answers dd { overflow-wrap: anywhere; }
+.answer { display: contents; }
+/* Back and Continue sit in a bar fixed to the bottom, so they are in the same place on every step.
+   The form and the page's scroll padding leave room for it, so a focused field is never hidden under it. */
+.wizard { padding-bottom: calc(var(--control-height) + var(--space-7)); }
+:global(html):has(.wizard) { scroll-padding-bottom: calc(var(--control-height) + var(--space-7)); }
+/* Two equal columns, so Continue and Back keep their places whatever their labels say. */
+.actions { position: fixed; inset: auto 0 0; z-index: 1; display: grid; grid-template-columns: repeat(2, calc(var(--space-8) * 2.5)); gap: var(--space-3); padding: var(--space-3) var(--space-6); border-top: 1px solid var(--line); background: var(--surface-raised); }
+
+/* Shows the lockup that matches the active theme, as on the home page. */
+.logo { display: block; height: var(--space-7); width: auto; }
+.logoDark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logoLight { display: none; }
+  :root:not([data-theme="light"]) .logoDark { display: block; }
+}
+:root[data-theme="dark"] .logoLight { display: none; }
+:root[data-theme="dark"] .logoDark { display: block; }
+
+/* Phones: the step list would crowd the screen, so "Step N of 5" stands for it. */
+@media (max-width: 39.99em) {
+  .header { padding: var(--space-3) var(--space-5); }
+  .steps { display: none; }
+  .actions { padding-inline: var(--space-5); }
+  .actions { grid-template-columns: 1fr 1fr; }
+  /* Each answer stacks: label, answer, then Change. */
+  .answers { grid-template-columns: minmax(0, 1fr); }
+  .answers dt { margin-top: var(--space-3); }
+}

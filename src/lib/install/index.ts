@@ -76,6 +76,12 @@ function fieldErrors(input: Record<string, unknown>, error: z.ZodError): Install
   return errors;
 }
 
+/** Checks the answers as install() does, without writing anything; the wizard checks each step with it. */
+export function validateInstall(input: InstallInput): InstallFieldError[] {
+  const parsed = schema.safeParse(input);
+  return parsed.success ? [] : fieldErrors(input, parsed.error);
+}
+
 /** Creates the club and its first administrator, or says why it didn't. */
 export async function install(input: InstallInput): Promise<InstallResult> {
   if ((await installState()) === "installed") return { ok: false, reason: "already-installed" };
