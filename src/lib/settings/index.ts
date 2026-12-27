@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
-import { setting, withClub } from "@/db";
-import { recordAudit } from "@/lib/audit";
-import { decryptSecret, encryptSecret } from "@/lib/secrets";
+import { setting, withClub } from "../../db/index.ts";
+import { recordAudit } from "../audit/index.ts";
+import { decryptSecret, encryptSecret } from "../secrets/index.ts";
 import { SettingValueError, UnknownSettingError, type SettingDefinition } from "./define.ts";
 import { settingRegistry } from "./registry.ts";
 

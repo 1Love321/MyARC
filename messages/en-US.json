@@ -41,5 +41,11 @@
     "emailLabel": "Email",
     "emailValue": "n0call@example",
     "emailError": "Enter an email address with a domain, such as n0call@example.org."
+  },
+  "email": {
+    "test": {
+      "subject": "Test email from {clubName}",
+      "body": "This is a test email from MyARC for {clubName}.\n\nIf you can read it, the club's email is set up correctly."
+    }
   }
 }

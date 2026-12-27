@@ -1,5 +1,5 @@
-// Every job handler the worker runs. Features add theirs here:
-// `{ name: "email.send", handler: sendEmail, retry: { limit: 5 } }`.
+// Every job handler the worker runs. Features add theirs here.
+import { createEmailSendHandler, EMAIL_SEND_JOB, EMAIL_SEND_RETRY } from "../lib/email/job.ts";
 import type { JobHandler, RetryPolicy } from "../lib/jobs/index.ts";
 
 export interface HandlerEntry {
@@ -9,4 +9,4 @@ export interface HandlerEntry {
   retry?: RetryPolicy;
 }
 
-export const handlers: HandlerEntry[] = [];
+export const handlers: HandlerEntry[] = [{ name: EMAIL_SEND_JOB, handler: createEmailSendHandler(), retry: EMAIL_SEND_RETRY }];

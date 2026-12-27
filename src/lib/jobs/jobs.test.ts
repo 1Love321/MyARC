@@ -71,6 +71,14 @@ describe("enqueue", () => {
       deleteAfterSeconds: 30 * 24 * 60 * 60,
     });
   });
+
+  it("creates a missing queue with the retry policy passed in, and leaves an existing queue's policy alone", async () => {
+    const name = `test.${run}.created`;
+    await enqueue(clubA, name, {}, { retry: { limit: 5, delaySeconds: 60 } });
+    expect(await inspector.getQueue(name)).toMatchObject({ retryLimit: 5, retryDelay: 60 });
+    await enqueue(clubA, name, {}, { retry: { limit: 9 } });
+    expect(await inspector.getQueue(name)).toMatchObject({ retryLimit: 5 });
+  });
 });
 
 describe("registerHandler", () => {
