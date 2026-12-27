@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 const WORKER = fileURLToPath(new URL("./index.ts", import.meta.url));
 
 describe("pnpm worker", () => {
-  it("starts, says so, and exits 0 on SIGTERM", async () => {
+  it.each(["SIGTERM", "SIGINT"] as const)("starts, says so, and exits 0 on %s", async (signal) => {
     const child = spawn(process.execPath, [WORKER], { stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     child.stderr.on("data", (chunk: Buffer) => (output += chunk));
@@ -20,7 +20,7 @@ describe("pnpm worker", () => {
       });
     });
     const exit = new Promise<number | null>((resolve) => child.on("exit", resolve));
-    child.kill("SIGTERM");
+    child.kill(signal);
     expect(await exit).toBe(0);
   }, 30_000);
 });

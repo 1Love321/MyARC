@@ -27,6 +27,10 @@ export default defineConfig([
     rules: { "no-restricted-imports": ["error", { patterns: [dbConnection, jobQueue] }] },
   },
   {
+    files: ["src/db/**/*.{ts,tsx,mts,js,mjs}"],
+    rules: { "no-restricted-imports": ["error", { patterns: [{ group: ["pg-boss", "pg-boss/*"], message: jobQueue.message }] }] },
+  },
+  {
     files: ["src/lib/jobs/**/*.{ts,tsx,mts,js,mjs}"],
     rules: { "no-restricted-imports": ["error", { patterns: [dbConnection] }] },
   },

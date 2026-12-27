@@ -52,6 +52,7 @@ const PER_QUEUE_LIMIT = 100;
 
 let boss: Promise<PgBoss> | undefined;
 let pollingIntervalSeconds = 2;
+let runsMaintenance = false;
 const knownQueues = new Set<string>();
 
 /**
@@ -59,9 +60,13 @@ const knownQueues = new Set<string>();
  * maintenance; elsewhere the queue starts by itself on first use, without maintenance.
  */
 export function startJobs(options: { worker?: boolean; pollingIntervalSeconds?: number } = {}): Promise<void> {
-  if (options.pollingIntervalSeconds) pollingIntervalSeconds = options.pollingIntervalSeconds;
-  if (boss) return boss.then(() => undefined);
   const worker = options.worker ?? false;
+  if (boss) {
+    if (worker && !runsMaintenance) throw new Error("The job queue already started without maintenance; call startJobs({ worker: true }) first");
+    return boss.then(() => undefined);
+  }
+  if (options.pollingIntervalSeconds) pollingIntervalSeconds = options.pollingIntervalSeconds;
+  runsMaintenance = worker;
   const instance = new PgBoss({ ...jobQueueConnection(), schema: SCHEMA, supervise: worker, schedule: worker });
   instance.on("error", (error) => console.error("Job queue error:", error));
   boss = instance.start().catch((error: unknown) => {
