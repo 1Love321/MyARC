@@ -1,4 +1,4 @@
-import { DatabaseBackup, Download, History, House, Info, KeyRound, ListChecks, Mail, Palette, Settings, UsersRound } from "lucide-react";
+import { DatabaseBackup, Download, History, House, Info, KeyRound, ListChecks, Mail, Palette, Settings, ShieldCheck, UsersRound } from "lucide-react";
 import { defineModule, definePermissions, ModuleError, type ModuleDefinition } from "./define.ts";
 
 /**
@@ -16,6 +16,7 @@ export const builtinModules = [
     menu: [
       { href: "/", label: "dashboard", icon: House },
       { href: "/account/passkeys", label: "passkeys", icon: KeyRound },
+      { href: "/account/security", label: "security", icon: ShieldCheck },
     ],
   }),
   defineModule({

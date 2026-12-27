@@ -40,6 +40,9 @@ The code, database and interface all use these terms and nothing else. Claude Co
 | List | An email discussion or announcement group with members, posting rules and moderators. |
 | Moderator | A person who approves or rejects held list messages. |
 | Passkey | A way to sign in with a device’s screen lock, fingerprint or face instead of an emailed code. |
+| Authenticator app | An app or password manager that shows a new six-digit code every 30 seconds; with a passkey, one of the two ways to strong sign-in. |
+| Backup code | A one-use code, shown once when the authenticator app is turned on, for when the app is lost. |
+| Strong sign-in | Signing in with a passkey or an authenticator app, not only an emailed code. Administrators and the treasurer need it. |
 | Transport | The service that actually delivers email: built-in SMTP relay, Google Groups, groups.io or Brevo. |
 | Account | A line in the chart of accounts. |
 | Fund | Money tracked separately, such as a repeater fund or a scholarship fund. |
