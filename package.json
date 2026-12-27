@@ -18,10 +18,14 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "tokens": "node scripts/build-tokens.mjs",
-    "check": "pnpm typecheck && pnpm lint && pnpm test"
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node src/db/migrate.ts"
   },
   "dependencies": {
+    "drizzle-orm": "0.45.4",
     "next": "16.5.3",
+    "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -29,8 +33,10 @@
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "drizzle-kit": "0.31.11",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
     "eslint-plugin-jsx-a11y": "6.10.2",

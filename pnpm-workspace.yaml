@@ -11,3 +11,8 @@ minimumReleaseAgeExclude:
   - next@16.5.3
   - '@next/eslint-plugin-next@16.5.3'
   - eslint-config-next@16.5.3
+
+# drizzle-kit brings esbuild, which ships its binary as an optional dependency;
+# its install script is not needed, so it stays off.
+allowBuilds:
+  esbuild: false
