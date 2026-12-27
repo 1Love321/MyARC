@@ -24,6 +24,8 @@ RUN pnpm build && rm -rf .next/cache
 
 FROM node:${NODE_VERSION}-alpine AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000
+# pg_dump and pg_restore for backups (P0-14), the same major version as the database.
+RUN apk add --no-cache postgresql18-client
 WORKDIR /app
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/package.json /app/next.config.ts /app/CHANGELOG.md ./
@@ -35,7 +37,9 @@ COPY --from=build /app/drizzle ./drizzle
 COPY --chmod=755 docker/init.sh /usr/local/bin/myarc-init
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/myarc-entrypoint
 # The secrets volume takes this folder's owner when Docker first creates it.
-RUN mkdir -p /run/myarc-secrets && chown node:node /run/myarc-secrets
+# Backups and uploads live in volumes, never in the image (P0-14).
+RUN mkdir -p /run/myarc-secrets /var/lib/myarc/backups /var/lib/myarc/uploads \
+  && chown node:node /run/myarc-secrets /var/lib/myarc/backups /var/lib/myarc/uploads
 USER node
 EXPOSE 3000
 ENTRYPOINT ["myarc-entrypoint"]
