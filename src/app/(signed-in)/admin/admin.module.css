@@ -47,9 +47,19 @@
   gap: var(--space-3);
 }
 
-/* A page with more than one section. */
+/* Several sections on one page, such as a form and its test. */
 .sections {
   display: flex;
   flex-direction: column;
   gap: var(--space-7);
+}
+
+/* Fields fill the column, up to their own maximum width, so they line up. */
+.form > :global(.ma-field) {
+  align-self: stretch;
+}
+
+.errorList {
+  margin: 0;
+  padding-left: var(--space-5);
 }
