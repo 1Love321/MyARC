@@ -46,4 +46,20 @@ export const settingRegistry = {
   }),
   /** How many backups to keep; older ones are removed after each new backup. */
   "backup.keep": defineSetting({ schema: z.number().int().min(1).max(365), default: 14, secret: false }),
+  /** Optional upload of each backup to S3-compatible storage; off by default. An empty endpoint means Amazon S3. */
+  "backup.storage": defineSetting({
+    schema: z.object({
+      enabled: z.boolean(),
+      endpoint: z.union([
+        z.literal(""),
+        z.url({ protocol: /^https?$/ }).refine((url) => !URL.parse(url)?.username && !URL.parse(url)?.password, "Must not hold a username or password"),
+      ]),
+      region: z.string().trim().max(100),
+      bucket: z.string().trim().max(255),
+      accessKeyId: z.string().trim().max(255),
+    }),
+    default: { enabled: false, endpoint: "", region: "", bucket: "", accessKeyId: "" },
+    secret: false,
+  }),
+  "backup.storageSecretKey": defineSetting({ schema: z.string(), default: "", secret: true }),
 };

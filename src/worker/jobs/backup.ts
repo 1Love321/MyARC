@@ -8,9 +8,10 @@ import { fileURLToPath } from "node:url";
 import { assertReadsEveryClub, backupDatabaseUrl } from "../../db/backup.ts";
 import { closeDb, listClubIds } from "../../db/operator.ts";
 import { env } from "../../lib/env.ts";
-import { scheduleJob, type JobHandler } from "../../lib/jobs/index.ts";
+import { scheduleJob, stopJobs, type JobHandler } from "../../lib/jobs/index.ts";
 import { getSetting } from "../../lib/settings/index.ts";
 import { settingRegistry } from "../../lib/settings/registry.ts";
+import { queueBackupUpload } from "./backup-upload.ts";
 
 /** Volumes in the image (Dockerfile, docker-compose.yml), never inside the app folder. */
 export const BACKUPS_DIR = "/var/lib/myarc/backups";
@@ -18,7 +19,7 @@ export const UPLOADS_DIR = "/var/lib/myarc/uploads";
 export const DEFAULT_KEY_PATH = "/run/myarc-secrets/master-key";
 export const BACKUP_JOB = "backup.create";
 const APP_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
-const ARCHIVE = /^myarc-backup-\d{8}T\d{6}Z\.tar\.gz$/;
+export const ARCHIVE = /^myarc-backup-\d{8}T\d{6}Z\.tar\.gz$/;
 
 const NOTE = `MyARC backup
 database.dump  the whole database (pg_dump custom format)
@@ -102,10 +103,16 @@ export async function backupForClub(clubId: string, options: Omit<BackupOptions,
   return createBackup({ ...options, keep: await getSetting(clubId, "backup.keep") });
 }
 
-/** The scheduled job. */
-export const backupJob: JobHandler<unknown> = async ({ clubId }) => {
-  console.log(`Backup written: ${await backupForClub(clubId)}`);
-};
+/** The scheduled job's handler; it queues an upload when the club has turned it on. `options` is for tests. */
+export function createBackupHandler(options: Omit<BackupOptions, "keep"> = {}): JobHandler<unknown> {
+  return async ({ clubId }) => {
+    const path = await backupForClub(clubId, options);
+    console.log(`Backup written: ${path}`);
+    if (await queueBackupUpload(clubId, path)) console.log("Backup upload queued.");
+  };
+}
+
+export const backupJob = createBackupHandler();
 
 /**
  * Schedules backups from the first club's settings; the whole install is backed up once.
@@ -124,10 +131,12 @@ if (import.meta.main) {
     const [clubId] = await listClubIds();
     const path = clubId ? await backupForClub(clubId) : await createBackup({ keep: settingRegistry["backup.keep"].default });
     console.log(`Backup written: ${path}`);
+    if (clubId && (await queueBackupUpload(clubId, path))) console.log("Backup upload queued; the worker sends it.");
   } catch (error) {
     console.error(`Backup failed: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;
   } finally {
+    await stopJobs();
     await closeDb();
   }
 }
