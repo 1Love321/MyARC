@@ -1,9 +1,9 @@
-// Backups (docs/specs/backups.md). Tests that run pg_dump need it at least as new as the
-// server, so where it is older they are skipped here and docker/check-volumes.sh proves
-// the backup in CI's docker job.
+// Backups and restores (docs/specs/backups.md). The round trip runs real pg_dump, pg_restore
+// and psql against PostgreSQL; it needs client tools at least as new as the server, so where
+// they are older it is skipped here and proved by docker/check-volumes.sh in CI's docker job.
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -11,7 +11,9 @@ import { club, withClub } from "@/db";
 import { scheduleJob } from "../../lib/jobs/index.ts";
 import { setSetting } from "../../lib/settings/index.ts";
 import { backupDatabaseUrl } from "../../db/backup.ts";
+import { migrate } from "../../db/migrate.ts";
 import { settingRegistry } from "../../lib/settings/registry.ts";
+import { RestoreRefusedError, restoreBackup } from "../restore.ts";
 import { BACKUPS_DIR, assertOutsideApp, backupForClub, createBackup, pruneBackups, scheduleBackups } from "./backup.ts";
 
 vi.mock("../../lib/jobs/index.ts", async (original) => ({ ...(await original<object>()), scheduleJob: vi.fn(async () => {}) }));
@@ -44,7 +46,7 @@ const serverMajor = (() => {
     return Infinity;
   }
 })();
-const toolsReady = major("pg_dump", ["--version"]) >= serverMajor;
+const toolsReady = major("pg_dump", ["--version"]) >= serverMajor && major("pg_restore", ["--version"]) >= serverMajor;
 
 describe("pruneBackups", () => {
   it("keeps the newest archives up to the retention setting and leaves other files alone", async () => {
@@ -107,5 +109,87 @@ describe.runIf(toolsReady)("backupForClub", () => {
     const options = { backupsDir, uploadsDir: join(root, "no-uploads"), keyPath: join(backupsDir, "sample-key"), databaseUrl: adminUrl };
     for (const day of [1, 2, 3]) await backupForClub(clubId, { ...options, now: new Date(Date.UTC(2026, 11, day, 3)) });
     expect(readdirSync(backupsDir).sort()).toEqual(["myarc-backup-20261202T030000Z.tar.gz", "myarc-backup-20261203T030000Z.tar.gz", "sample-key"]);
+  }, 60_000);
+});
+
+describe.runIf(toolsReady)("backup and restore round trip", () => {
+  const suffix = randomUUID().slice(0, 8);
+  const dbUrl = (name: string) => Object.assign(new URL(adminUrl), { pathname: `/${name}` }).toString();
+  const source = dbUrl(`myarc_backup_src_${suffix}`);
+  const target = dbUrl(`myarc_backup_dst_${suffix}`);
+  afterAll(() => {
+    for (const url of [source, target]) psql(adminUrl, `drop database if exists ${new URL(url).pathname.slice(1)} with (force)`);
+  });
+
+  function snapshot(url: string) {
+    const tables = psql(url, "select table_schema || '.' || table_name from information_schema.tables where table_schema in ('public', 'drizzle') and table_type = 'BASE TABLE' order by 1").split("\n");
+    const counts = Object.fromEntries(tables.map((t) => [t, Number(psql(url, `select count(*) from ${t}`))]));
+    const clubs = psql(url, "select json_agg(c order by id) from (select id, name, created_at from club) c");
+    const settings = psql(url, "select json_agg(s order by club_id, key) from (select club_id, key, value, is_secret from setting) s");
+    return { counts, clubs, settings };
+  }
+
+  it("restores a backup into an empty database with the same rows, uploads and master key", async () => {
+    psql(adminUrl, `create database ${new URL(source).pathname.slice(1)}`);
+    psql(adminUrl, `create database ${new URL(target).pathname.slice(1)}`);
+    await migrate({ connectionString: source });
+    const [a, b] = [randomUUID(), randomUUID()];
+    psql(source, `insert into club (id, name) values ('${a}', 'Sample Radio Club'), ('${b}', 'N0CALL Club');
+      insert into setting (club_id, key, value) values ('${a}', 'club.timeZone', '"America/Phoenix"'), ('${b}', 'backup.keep', '7')`);
+
+    const dir = (name: string) => (mkdirSync(join(root, name), { recursive: true }), join(root, name));
+    writeFileSync(join(dir("uploads"), "logo.png"), "sample upload");
+    writeFileSync(join(dir("secrets"), "master-key"), "c2FtcGxlIG1hc3RlciBrZXkgZm9yIHRlc3RzIG9ubHk=");
+    const file = await createBackup({ keep: 3, backupsDir: dir("backups"), uploadsDir: join(root, "uploads"), keyPath: join(root, "secrets/master-key"), databaseUrl: source });
+    expect(file).toMatch(/myarc-backup-\d{8}T\d{6}Z\.tar\.gz$/);
+    const listing = spawnSync("tar", ["-tzf", file], { encoding: "utf8" }).stdout;
+    expect(listing).toMatch(/database\.dump/);
+    expect(listing).toMatch(/master-key/);
+    expect(listing).toMatch(/uploads\/logo\.png/);
+
+    writeFileSync(join(dir("fresh-secrets"), "master-key"), "a different key from the fresh install");
+    const fresh = { backupsDir: join(root, "backups"), uploadsDir: join(root, "fresh-uploads"), keyPath: join(root, "fresh-secrets/master-key"), databaseUrl: target };
+    await restoreBackup(file.split("/").pop()!, fresh);
+
+    expect(snapshot(target)).toEqual(snapshot(source));
+    expect(snapshot(target).counts["public.club"]).toBe(2);
+    expect(readFileSync(join(root, "fresh-uploads/logo.png"), "utf8")).toBe("sample upload");
+    expect(readFileSync(fresh.keyPath, "utf8")).toBe(readFileSync(join(root, "secrets/master-key"), "utf8"));
+    expect(psql(target, "select count(*) from pg_class where relname = 'club' and relforcerowsecurity")).toBe("1");
+
+    writeFileSync(join(root, "fresh-uploads/added.txt"), "added after the restore");
+    psql(target, `delete from setting where club_id = '${b}'`);
+    writeFileSync(fresh.keyPath, "a key changed after the restore");
+    const changed = snapshot(target);
+    await expect(restoreBackup(file, fresh)).rejects.toBeInstanceOf(RestoreRefusedError);
+    expect(snapshot(target)).toEqual(changed);
+    expect(readdirSync(join(root, "fresh-uploads")).sort()).toEqual(["added.txt", "logo.png"]);
+    expect(readFileSync(fresh.keyPath, "utf8")).toBe("a key changed after the restore");
+    expect(readdirSync(join(root, "fresh-secrets"))).toEqual(["master-key"]);
+
+    // A backup that fails partway through loading (its schema already exists here) rolls back the drop too.
+    psql(source, "create schema sample_extra");
+    const clash = await createBackup({ keep: 10, backupsDir: join(root, "backups"), uploadsDir: join(root, "uploads"), keyPath: join(root, "secrets/master-key"), databaseUrl: source, now: new Date(Date.UTC(2030, 0, 1)) });
+    psql(source, "drop schema sample_extra");
+    psql(target, "create schema sample_extra");
+    await expect(restoreBackup(clash, { ...fresh, replace: true })).rejects.toThrow(/psql failed/);
+    expect(snapshot(target)).toEqual(changed);
+    expect(readFileSync(fresh.keyPath, "utf8")).toBe("a key changed after the restore");
+    expect(readdirSync(join(root, "fresh-uploads")).sort()).toEqual(["added.txt", "logo.png"]);
+    psql(target, "drop schema sample_extra");
+
+    // A backup whose dump is damaged fails and leaves the database, uploads and key as they were.
+    const broken = dir("broken");
+    for (const name of ["database.dump", "master-key", "README.txt"]) writeFileSync(join(broken, name), "damaged");
+    mkdirSync(join(broken, "uploads"));
+    spawnSync("tar", ["-czf", join(root, "backups/myarc-backup-20000101T000000Z.tar.gz"), "-C", broken, "."]);
+    await expect(restoreBackup("myarc-backup-20000101T000000Z.tar.gz", { ...fresh, replace: true })).rejects.toThrow(/pg_restore failed/);
+    expect(snapshot(target)).toEqual(changed);
+    expect(readFileSync(fresh.keyPath, "utf8")).toBe("a key changed after the restore");
+    expect(readdirSync(join(root, "fresh-secrets"))).toEqual(["master-key"]);
+
+    await restoreBackup(file, { ...fresh, replace: true });
+    expect(snapshot(target)).toEqual(snapshot(source));
+    expect(readdirSync(join(root, "fresh-uploads"))).toEqual(["logo.png"]);
   }, 60_000);
 });

@@ -14,9 +14,10 @@ if [ -z "${DATABASE_URL:-}" ] && [ -r "$password_file" ]; then
   export DATABASE_URL
 fi
 
-# Operator command (docs/specs/backups.md): docker compose run --rm worker backup
+# Operator commands (docs/operations/backup.md): docker compose run --rm worker backup|restore
 case "${1:-}" in
   backup) shift; exec node src/worker/jobs/backup.ts "$@" ;;
+  restore) shift; exec node src/worker/restore.ts "$@" ;;
 esac
 
 if [ "${1:-}" = "--migrate" ]; then

@@ -3,7 +3,8 @@
 # `docker compose up -d` generates the secrets, applies the migrations before the web app
 # serves, starts the worker once they are applied, and serves the app; removing the
 # containers but keeping the volumes keeps the data, the key and the password; and (P0-14)
-# `docker compose run --rm worker backup` writes an archive with the dump, uploads and key.
+# `docker compose run --rm worker backup` writes an archive with the dump, uploads and key,
+# and a backup restored into a fresh install brings back the same rows, uploads and master key.
 # Removes everything it created.
 # Usage: docker/check-volumes.sh  (from the repository root)
 set -eu
@@ -19,6 +20,14 @@ fingerprint() {
   compose exec -T web sh -c 'sha256sum /run/myarc-secrets/master-key /run/myarc-secrets/db-password'
 }
 db() { compose exec -T db psql -U myarc -d myarc -v ON_ERROR_STOP=1 -tAc "$1"; }
+# Row counts of every table and the club and setting rows themselves.
+data_state() {
+  db "select string_agg(format('%s=%s', t, (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %s', t), false, true, '')))[1]), ' ' order by t)
+      from (select table_schema || '.' || table_name as t from information_schema.tables
+            where table_schema in ('public', 'drizzle') and table_type = 'BASE TABLE') tables"
+  db "select json_agg(c order by id) from (select id, name, created_at from club) c"
+  db "select json_agg(s order by club_id, key) from (select club_id, key, value from setting) s"
+}
 applied_migrations() {
   compose exec -T db psql -U myarc -d myarc -tAc 'select count(*) from drizzle.__drizzle_migrations'
 }
@@ -61,10 +70,12 @@ check_app
 [ "$(fingerprint)" = "$first_keys" ] || fail "the master key or database password changed"
 [ "$(applied_migrations)" = "$first_count" ] || fail "the recorded migrations changed"
 
-echo "== Back up (P0-14)"
+echo "== Back up, reinstall from scratch, restore (P0-14)"
 db "insert into club (name) values ('Sample Radio Club'), ('N0CALL Club')" >/dev/null
 db "insert into setting (club_id, key, value) select id, 'club.timeZone', '\"America/Phoenix\"' from club" >/dev/null
 compose exec -T worker sh -c 'echo "sample upload" > /var/lib/myarc/uploads/logo.txt'
+before="$(data_state)"
+echo "$before"
 compose run --rm -T worker backup || fail "docker compose run --rm worker backup failed"
 file="$(compose exec -T worker ls /var/lib/myarc/backups | grep '^myarc-backup-.*\.tar\.gz$' | tail -1)"
 [ -n "$file" ] || fail "no backup archive in the backups volume"
@@ -73,4 +84,18 @@ tar -tzf "$work/$file" | grep -Eq '^(\./)?database\.dump$' || fail "the archive 
 tar -tzf "$work/$file" | grep -Eq '^uploads/logo\.txt$' || fail "the archive has no uploads"
 tar -tzf "$work/$file" | grep -Eq '^master-key$' || fail "the archive has no master key"
 
-echo "PASS: migrations ran at start; data, master key and database password survived recreating the containers; the worker wrote a backup"
+compose down --volumes
+compose up -d --wait --wait-timeout 300 web worker || fail "the fresh install did not become healthy"
+[ "$(db 'select count(*) from club')" = 0 ] || fail "the fresh install already has clubs"
+[ "$(fingerprint)" != "$first_keys" ] || fail "the fresh install has the old master key"
+compose cp "$work/$file" "worker:/var/lib/myarc/backups/$file"
+compose stop web worker
+compose run --rm -T worker restore "$file" || fail "docker compose run --rm worker restore failed"
+compose up -d --wait --wait-timeout 300 web worker || fail "MyARC did not start after the restore"
+check_app
+[ "$(data_state)" = "$before" ] || fail "the restored rows differ: $(data_state)"
+[ "$(compose exec -T web sha256sum /run/myarc-secrets/master-key)" = "$(printf '%s\n' "$first_keys" | grep master-key)" ] || fail "the master key was not restored"
+[ "$(compose exec -T worker cat /var/lib/myarc/uploads/logo.txt)" = "sample upload" ] || fail "the uploads were not restored"
+compose logs --no-color --no-log-prefix worker | grep -q 'Backups scheduled.' || fail "the worker did not schedule backups"
+
+echo "PASS: migrations ran at start; data, master key and database password survived recreating the containers; a backup restored into a fresh install"
