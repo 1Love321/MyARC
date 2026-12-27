@@ -114,15 +114,8 @@ export async function revokeRole(tx: ClubTransaction, actor: string, roleId: str
   await recordAudit(tx, { actor, action: "role.revoke", targetType: "role", targetId: roleId, before: target.columns });
 }
 
-/**
- * True when any role with this permission is granted to the person, a position they hold or a
- * committee they belong to, and the module that declares the permission is on (P0-05).
- */
-export async function can(tx: ClubTransaction, personId: string, permission: Permission): Promise<boolean> {
-  if (!isPermission(permission)) throw new TypeError(`Unknown permission: ${String(permission)}`);
-  if (!UUID.test(personId)) return false;
-  if (!(await isModuleOn(tx, moduleOfPermission(permission)!.key))) return false;
-  const clubId = await currentClub(tx);
+// Grants that reach the person: to them, to a position they hold or a committee they belong to.
+async function subjectsOf(tx: ClubTransaction, personId: string): Promise<SQL[]> {
   const positions: string[] = [];
   const committees: string[] = [];
   for (const source of sources) {
@@ -133,6 +126,31 @@ export async function can(tx: ClubTransaction, personId: string, permission: Per
   const subjects = [eq(roleGrant.personId, personId)];
   if (positions.length > 0) subjects.push(inArray(roleGrant.positionId, positions));
   if (committees.length > 0) subjects.push(inArray(roleGrant.committeeId, committees));
+  return subjects;
+}
+
+/** The keys of every role that reaches the person today, as `can` counts them, whether or not their modules are on. */
+export async function rolesOf(tx: ClubTransaction, personId: string): Promise<string[]> {
+  if (!UUID.test(personId)) return [];
+  const clubId = await currentClub(tx);
+  const rows = await tx
+    .selectDistinct({ key: role.key })
+    .from(roleGrant)
+    .innerJoin(role, and(eq(role.clubId, roleGrant.clubId), eq(role.id, roleGrant.roleId)))
+    .where(and(eq(roleGrant.clubId, clubId), or(...(await subjectsOf(tx, personId)))));
+  return rows.map((row) => row.key);
+}
+
+/**
+ * True when any role with this permission is granted to the person, a position they hold or a
+ * committee they belong to, and the module that declares the permission is on (P0-05).
+ */
+export async function can(tx: ClubTransaction, personId: string, permission: Permission): Promise<boolean> {
+  if (!isPermission(permission)) throw new TypeError(`Unknown permission: ${String(permission)}`);
+  if (!UUID.test(personId)) return false;
+  if (!(await isModuleOn(tx, moduleOfPermission(permission)!.key))) return false;
+  const clubId = await currentClub(tx);
+  const subjects = await subjectsOf(tx, personId);
   const [match] = await tx
     .select({ roleId: roleGrant.roleId })
     .from(roleGrant)
