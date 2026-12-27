@@ -1,7 +1,8 @@
 // Prepares the database for the sign-in tests: the club the install serves, its address and a
 // transport that delivers to the local mail capture server. Sample data only.
 import { randomUUID } from "node:crypto";
-import { club, person, withClub } from "../../src/db/index.ts";
+import { eq } from "drizzle-orm";
+import { club, person, verification, withClub } from "../../src/db/index.ts";
 import { migrate } from "../../src/db/migrate.ts";
 import { listClubIds } from "../../src/db/operator.ts";
 import { createUserForPerson } from "../../src/lib/auth/index.ts";
@@ -29,4 +30,11 @@ export async function addMember(clubId: string): Promise<string> {
   const [row] = await withClub(clubId, (tx) => tx.insert(person).values({ clubId, name: "Sample Member", email }).returning());
   await createUserForPerson(clubId, row!.id);
   return email;
+}
+
+/** Makes the member's current sign-in code run out now. */
+export async function expireCode(clubId: string, email: string): Promise<void> {
+  await withClub(clubId, (tx) =>
+    tx.update(verification).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(verification.identifier, `sign-in-otp-${email}`)),
+  );
 }

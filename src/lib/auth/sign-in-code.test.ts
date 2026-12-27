@@ -71,7 +71,7 @@ beforeAll(async () => {
   vi.stubEnv("BETTER_AUTH_TRUSTED_ORIGINS", "https://env-origin.example.net");
   const keyPath = join(keyDir, "master");
   writeFileSync(keyPath, generateMasterKey());
-  process.env.MYARC_KEY_PATH = keyPath;
+  vi.stubEnv("MYARC_KEY_PATH", keyPath);
   await migrate();
   await new Promise<void>((resolve) => smtp.listen(0, "127.0.0.1", resolve));
   const { port } = smtp.server.address() as AddressInfo;
@@ -204,6 +204,15 @@ describe("signing in with an emailed code", () => {
     const statuses = [];
     for (let i = 0; i < 4; i++) statuses.push((await sendCode(email, ip)).status);
     expect(statuses).toEqual([200, 200, 200, 429]);
+  });
+
+  it("limits code emails to 5 every 15 minutes per address, from any client, and keeps the last code working", async () => {
+    const email = await addMember();
+    const statuses = [];
+    for (let i = 0; i < 6; i++) statuses.push((await sendCode(email, client())).status);
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+    expect(mail.filter((m) => m.to === email)).toHaveLength(5);
+    expect((await signIn(email, codeFor(email), client())).status).toBe(200);
   });
 
   it("rate-limits sign-in tries to 3 every 10 seconds per client address", async () => {

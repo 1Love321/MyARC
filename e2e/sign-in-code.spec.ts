@@ -1,24 +1,24 @@
+import { randomInt } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
 import { MAIL_HTTP_PORT } from "./support/mail-capture.ts";
-import { addMember, seedClub } from "./support/seed.ts";
+import { addMember, expireCode, seedClub } from "./support/seed.ts";
 
 // WCAG 2.2 AA is the floor (ADR 0013).
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const t = messages.signIn;
 
 let clubId: string;
-let clientCount = 0;
 
 test.beforeAll(async ({ baseURL }) => {
   clubId = await seedClub(new URL(baseURL!).origin);
 });
 
 // Better Auth rate-limits per client address; each test is its own client so tests don't share limits.
-test.beforeEach(async ({ page }, info) => {
-  clientCount += 1;
-  await page.setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${(info.workerIndex * 50 + clientCount) % 250}` });
+test.beforeEach(async ({ page }) => {
+  const octet = () => randomInt(1, 255);
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${octet()}.${octet()}.${octet()}` });
 });
 
 async function codeFor(email: string): Promise<string> {
@@ -113,4 +113,41 @@ test("says to wait when too many codes are asked for", async ({ page }) => {
     await answered;
   }
   await expect(page.getByRole("alert").filter({ hasText: t.rateTitle })).toBeVisible();
+});
+
+test("explains an expired code and marks the field", async ({ page }) => {
+  const email = await addMember(clubId);
+  await askForCode(page, email);
+  const code = await codeFor(email);
+  await expireCode(clubId, email);
+  await page.getByLabel(t.codeLabel).fill(code);
+  await page.getByRole("button", { name: t.signIn }).click();
+  await expect(page.getByRole("alert").filter({ hasText: t.expiredTitle })).toBeVisible();
+  await expect(page.getByLabel(t.codeLabel)).toHaveAttribute("aria-invalid", "true");
+});
+
+test("says the code no longer works after the third wrong try", async ({ page }) => {
+  const email = await addMember(clubId);
+  await askForCode(page, email);
+  const code = await codeFor(email);
+  // A different wrong code each time, as a member retyping would enter.
+  const wrong = ["000000", "111111", "222222", "333333"].filter((c) => c !== code);
+  for (let i = 0; i < 3; i++) {
+    await page.getByLabel(t.codeLabel).fill(wrong[i]!);
+    const answered = page.waitForResponse((response) => response.url().includes("/sign-in/email-otp"));
+    await page.getByRole("button", { name: t.signIn }).click();
+    await answered;
+    // Better Auth allows 3 sign-in tries every 10 seconds per client; stay inside that.
+    if (i < 2) await expect(page.getByRole("alert").filter({ hasText: t.wrongTitle })).toBeVisible();
+  }
+  await expect(page.getByRole("alert").filter({ hasText: t.tooManyTitle })).toBeVisible();
+  await expect(page.getByLabel(t.codeLabel)).toHaveAttribute("aria-invalid", "true");
+});
+
+test("shows the same page for an address that isn't in the club, and emails nothing", async ({ page }) => {
+  const email = `n0call-stranger-${Date.now()}@example.org`;
+  await askForCode(page, email);
+  await expect(page.getByText(email)).toBeVisible();
+  const response = await fetch(`http://127.0.0.1:${MAIL_HTTP_PORT}/messages?to=${encodeURIComponent(email)}`);
+  expect(await response.json()).toEqual([]);
 });

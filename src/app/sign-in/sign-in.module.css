@@ -1,10 +1,23 @@
 /* One narrow column, readable on a phone and centered on wider screens. */
-.page {
-  margin-inline: auto;
-  max-width: var(--measure);
+.shell {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
+  padding-block: var(--space-6);
+}
+
+.column {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--measure);
+  margin-inline: auto;
+  padding-inline: var(--space-6);
+}
+
+.footer {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
 }
 
 .form {
@@ -19,6 +32,7 @@
 
 .intro {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .actions {
@@ -27,6 +41,12 @@
   gap: var(--space-3);
 }
 
-.code input {
-  font-family: var(--font-mono);
+.status {
+  margin: 0;
+}
+
+@media (max-width: 40em) {
+  .column {
+    padding-inline: var(--space-5);
+  }
 }

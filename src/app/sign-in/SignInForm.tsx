@@ -7,9 +7,12 @@ import { Alert, Button, TextField, type AlertTone } from "@/ui";
 import styles from "./sign-in.module.css";
 
 type Step = "email" | "code";
-type Notice = "newCodeSent" | "wrong" | "expired" | "tooMany" | "rate" | "failed";
+type Busy = "sending" | "sendingNew" | "signingIn" | null;
+type Notice = "newCodeSent" | "wrong" | "expired" | "tooMany" | "rate" | "failed" | "signInFailed";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Better Auth lets each code be tried this many times (src/lib/auth).
+const TRIES_PER_CODE = 3;
 // A pasted code may carry spaces or dashes; only the digits count.
 const digitsOf = (code: string) => code.replace(/[\s-]/g, "");
 
@@ -27,13 +30,13 @@ async function post(path: string, body: object): Promise<{ status: number; code?
   }
 }
 
-const noticeFor = (status: number, code?: string): Notice => {
+function noticeFor(status: number, code: string | undefined, failed: Notice): Notice {
   if (status === 429) return "rate";
   if (code === "INVALID_OTP") return "wrong";
   if (code === "OTP_EXPIRED") return "expired";
   if (code === "TOO_MANY_ATTEMPTS") return "tooMany";
-  return "failed";
-};
+  return failed;
+}
 
 const tones: Record<Notice, AlertTone> = {
   newCodeSent: "success",
@@ -42,6 +45,7 @@ const tones: Record<Notice, AlertTone> = {
   tooMany: "danger",
   rate: "warning",
   failed: "danger",
+  signInFailed: "danger",
 };
 
 export function SignInForm() {
@@ -50,15 +54,16 @@ export function SignInForm() {
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<Busy>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [wrongTries, setWrongTries] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
-  const moved = useRef(false);
+  const shownStep = useRef<Step>(step);
 
   // Moving to the other step puts focus on its heading, so screen readers read the new step.
   useEffect(() => {
-    if (moved.current) heading.current?.focus();
-    moved.current = true;
+    if (shownStep.current !== step) heading.current?.focus();
+    shownStep.current = step;
   }, [step]);
 
   const notices: Record<Notice, { title: string; body: string }> = {
@@ -68,23 +73,25 @@ export function SignInForm() {
     tooMany: { title: t("tooManyTitle"), body: t("tooManyBody") },
     rate: { title: t("rateTitle"), body: t("rateBody") },
     failed: { title: t("failedTitle"), body: t("failedBody") },
+    signInFailed: { title: t("signInFailedTitle"), body: t("signInFailedBody") },
   };
 
   async function sendCode(again: boolean) {
     if (busy) return;
-    setBusy(true);
+    setBusy(again ? "sendingNew" : "sending");
     setNotice(null);
     const result = await post("/email-otp/send-verification-otp", { email: email.trim(), type: "sign-in" });
-    setBusy(false);
-    if (result.status !== 200) return setNotice(noticeFor(result.status, result.code));
+    setBusy(null);
+    if (result.status !== 200) return setNotice(noticeFor(result.status, result.code, "failed"));
     setCode("");
+    setWrongTries(0);
     if (again) setNotice("newCodeSent");
     else setStep("code");
   }
 
   async function signIn() {
     if (busy) return;
-    setBusy(true);
+    setBusy("signingIn");
     setNotice(null);
     const result = await post("/sign-in/email-otp", { email: email.trim(), otp: digitsOf(code) });
     if (result.status === 200) {
@@ -92,13 +99,21 @@ export function SignInForm() {
       router.refresh();
       return;
     }
-    setBusy(false);
-    setNotice(noticeFor(result.status, result.code));
+    setBusy(null);
+    let next = noticeFor(result.status, result.code, "signInFailed");
+    if (next === "wrong") {
+      // The last allowed try used the code up; say so now rather than invite another try.
+      const tries = wrongTries + 1;
+      setWrongTries(tries);
+      if (tries >= TRIES_PER_CODE) next = "tooMany";
+    }
+    setNotice(next);
   }
 
   function startOver() {
     setNotice(null);
     setCode("");
+    setWrongTries(0);
     setStep("email");
   }
 
@@ -107,6 +122,12 @@ export function SignInForm() {
     <Alert tone={tones[notice]} title={notices[notice].title}>
       {notices[notice].body}
     </Alert>
+  );
+  // Always mounted, so screen readers announce the busy text.
+  const status = (
+    <p role="status" className={`ma-small ma-muted ${styles.status}`}>
+      {busy === "sending" ? t("sending") : busy === "sendingNew" ? t("sendingNew") : busy === "signingIn" ? t("signingIn") : ""}
+    </p>
   );
 
   if (step === "email") {
@@ -136,10 +157,11 @@ export function SignInForm() {
           validate={(value) => (EMAIL.test(value.trim()) ? null : t("emailError"))}
         />
         <div className={`${styles.actions}`}>
-          <Button type="submit" variant="primary" aria-busy={busy || undefined}>
-            {busy ? t("sending") : t("sendCode")}
+          <Button type="submit" variant="primary" isUnavailable={busy !== null}>
+            {busy === "sending" ? t("sending") : t("sendCode")}
           </Button>
         </div>
+        {status}
       </Form>
     );
   }
@@ -157,36 +179,35 @@ export function SignInForm() {
       </h1>
       <p className={`${styles.intro}`}>{t("codeSent", { email: email.trim() })}</p>
       {alert}
-      <div className={`${styles.code}`}>
-        <TextField
-          label={t("codeLabel")}
-          description={t("codeHelp")}
-          errorMessage={codeRejected ? notices[notice].title : t("codeError")}
-          name="code"
-          autoComplete="one-time-code"
-          inputMode="numeric"
-          isRequired
-          isInvalid={codeRejected}
-          value={code}
-          onChange={(value) => {
-            setCode(value);
-            if (codeRejected) setNotice(null);
-          }}
-          validate={(value) => (/^\d{6}$/.test(digitsOf(value)) ? null : t("codeError"))}
-        />
-      </div>
+      <TextField
+        label={t("codeLabel")}
+        description={t("codeHelp")}
+        errorMessage={notice === "wrong" ? t("wrongField") : codeRejected ? t("newCodeField") : t("codeError")}
+        name="code"
+        code
+        autoComplete="one-time-code"
+        inputMode="numeric"
+        isRequired
+        isInvalid={codeRejected}
+        value={code}
+        onChange={(value) => {
+          setCode(value);
+          if (notice === "wrong") setNotice(null);
+        }}
+        validate={(value) => (/^\d{6}$/.test(digitsOf(value)) ? null : t("codeError"))}
+      />
       <div className={`${styles.actions}`}>
-        <Button type="submit" variant="primary" aria-busy={busy || undefined}>
-          {busy ? t("signingIn") : t("signIn")}
+        <Button type="submit" variant="primary" isUnavailable={busy !== null}>
+          {busy === "signingIn" ? t("signingIn") : t("signIn")}
         </Button>
-        <Button onPress={() => void sendCode(true)}>{t("newCode")}</Button>
-        <Button
-          variant="quiet"
-          onPress={startOver}
-        >
+        <Button isUnavailable={busy !== null} onPress={() => void sendCode(true)}>
+          {busy === "sendingNew" ? t("sendingNew") : t("newCode")}
+        </Button>
+        <Button variant="quiet" onPress={startOver}>
           {t("otherEmail")}
         </Button>
       </div>
+      {status}
     </Form>
   );
 }

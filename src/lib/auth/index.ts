@@ -137,9 +137,53 @@ export async function withAuth<T>(clubId: string, fn: (auth: Auth, tx: ClubTrans
   return withClub(clubId, (tx) => current.run({ clubId, tx }, () => fn(instance, tx)));
 }
 
+// Code emails per email address, whatever client asks: Better Auth's own limits key on
+// X-Forwarded-For, which a client can set. Kept in memory, like Better Auth's limits.
+export const SIGN_IN_CODE_LIMIT = { max: 5, windowMinutes: 15 };
+const codeRequests = new Map<string, number[]>();
+
+function codeLimitReached(clubId: string, email: string, now = Date.now()): boolean {
+  const key = `${clubId}:${email.trim().toLowerCase()}`;
+  const since = now - SIGN_IN_CODE_LIMIT.windowMinutes * 60_000;
+  const recent = (codeRequests.get(key) ?? []).filter((at) => at > since);
+  if (recent.length >= SIGN_IN_CODE_LIMIT.max) {
+    codeRequests.set(key, recent);
+    return true;
+  }
+  codeRequests.set(key, [...recent, now]);
+  return false;
+}
+
+async function emailOf(request: Request): Promise<string | null> {
+  try {
+    const body = (await request.clone().json()) as { email?: unknown };
+    return typeof body.email === "string" ? body.email : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Answers a request to Better Auth's routes (/api/auth/...) for the club. */
-export function authHandler(clubId: string, request: Request): Promise<Response> {
+export async function authHandler(clubId: string, request: Request): Promise<Response> {
+  if (request.method === "POST" && new URL(request.url).pathname.endsWith("/email-otp/send-verification-otp")) {
+    const email = await emailOf(request);
+    // Checked before Better Auth runs, so a refused request leaves the member's current code working.
+    if (email && codeLimitReached(clubId, email)) {
+      return Response.json(
+        { code: "TOO_MANY_REQUESTS", message: "Too many codes asked for this address" },
+        { status: 429, headers: { "retry-after": String(SIGN_IN_CODE_LIMIT.windowMinutes * 60) } },
+      );
+    }
+  }
   return withAuth(clubId, (auth) => auth.handler(request));
+}
+
+/** The club this install serves (the first club, as for backups), or null before the installer has run. */
+export async function installClub(): Promise<{ id: string; name: string } | null> {
+  const [clubId] = await listClubIds();
+  if (!clubId) return null;
+  const [row] = await withClub(clubId, (tx) => tx.select({ id: club.id, name: club.name }).from(club).where(eq(club.id, clubId)));
+  return row ?? null;
 }
 
 /** Answers a request to /api/auth/... for the club this install serves; 404 before the install has a club. */
