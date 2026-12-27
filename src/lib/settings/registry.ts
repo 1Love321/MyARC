@@ -14,6 +14,27 @@ export const settingRegistry = {
     default: "UTC",
     secret: false,
   }),
+  /** Which transport delivers the club's email (P0-13); `none` until an administrator sets one up. */
+  "email.transport": defineSetting({ schema: z.enum(["none", "smtp", "brevo"]), default: "none", secret: false }),
+  /** The sender of the club's system email. */
+  "email.from": defineSetting({
+    schema: z.object({ name: z.string().max(200), address: z.union([z.literal(""), z.email()]) }),
+    default: { name: "", address: "" },
+    secret: false,
+  }),
+  /** The SMTP relay. `secure`: TLS from the start (port 465); otherwise STARTTLS. An empty username sends without authentication. */
+  "email.smtp": defineSetting({
+    schema: z.object({
+      host: z.string(),
+      port: z.number().int().min(1).max(65535),
+      secure: z.boolean(),
+      username: z.string(),
+    }),
+    default: { host: "", port: 587, secure: false, username: "" },
+    secret: false,
+  }),
+  "email.smtpPassword": defineSetting({ schema: z.string(), default: "", secret: true }),
+  "email.brevoApiKey": defineSetting({ schema: z.string(), default: "", secret: true }),
   /** When the worker writes a backup (P0-14): five cron fields in the club's time zone. Daily at 03:00. */
   "backup.schedule": defineSetting({
     schema: z
