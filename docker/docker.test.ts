@@ -165,3 +165,11 @@ describe("docker/entrypoint.sh --migrate", () => {
     expect(run.stderr).toContain("myarc_missing_database");
   });
 });
+
+describe("docker/entrypoint.sh restore", () => {
+  it("runs the restore command for `docker compose run --rm worker restore`", () => {
+    const run = spawnSync("sh", [ENTRYPOINT, "restore"], { encoding: "utf8", cwd: join(import.meta.dirname, "..") });
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain("Usage: docker compose run --rm worker restore <backup file>");
+  });
+});

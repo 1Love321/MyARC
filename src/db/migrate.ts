@@ -16,6 +16,8 @@ export const MIGRATION_LOCK = "myarc:migrate";
 
 /** Where the migrations and their bookkeeping table are; tests point these elsewhere. */
 export interface MigrateOptions {
+  /** Another database than DATABASE_URL's, such as the one a restore fills. */
+  connectionString?: string;
   migrationsFolder?: string;
   migrationsSchema?: string;
   migrationsTable?: string;
@@ -59,8 +61,8 @@ begin
   end loop;
 end $$;`;
 
-async function withConnection<T>(work: (client: pg.PoolClient) => Promise<T>): Promise<T> {
-  const pool = new pg.Pool({ connectionString: databaseUrl(), max: 1 });
+async function withConnection<T>(work: (client: pg.PoolClient) => Promise<T>, connectionString = databaseUrl()): Promise<T> {
+  const pool = new pg.Pool({ connectionString, max: 1 });
   try {
     const client = await pool.connect();
     try {
@@ -88,7 +90,7 @@ export async function migrate(options: MigrateOptions = {}): Promise<void> {
     } finally {
       await client.query("select pg_advisory_unlock(hashtext($1))", [MIGRATION_LOCK]).catch(() => undefined);
     }
-  });
+  }, options.connectionString);
 }
 
 /** How many migrations are not applied yet, decided the way Drizzle's migrator decides. */

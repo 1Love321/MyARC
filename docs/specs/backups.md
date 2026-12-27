@@ -42,6 +42,7 @@ Upload to S3-compatible storage (#30), a settings screen, encrypting archives, a
 - Restore turns the dump into SQL with `pg_restore --no-owner --no-privileges` and runs it with psql in the same transaction that drops the `public`, `drizzle` and `pgboss` schemas, so a failed restore leaves the database as it was; grants come from `migrate()`. The database password is not in the backup: the fresh install keeps its own.
 - Restore is run with the web app and worker stopped (the guide says how); it does not stop them itself.
 - The image installs Alpine's `postgresql18-client`, matching the `postgres:18-alpine` database.
+- Backup and restore need a database login that is a superuser or has BYPASSRLS (the Docker install's and CI's are), because they read every club; with any other login they stop first with a clear `RowSecurityError`, tested with such a login. The tests that run `pg_dump` are skipped where the login is held to row-level security, as in cloud sessions.
 - The round-trip unit test runs only where `pg_dump` is at least as new as the server; CI's check job has older client tools, so there the docker job's round trip is the proof.
 - `src/lib/settings` and `src/lib/secrets` now import with relative `.ts` paths so the worker can read settings under Node's TypeScript support. `src/db/backup.ts` may be imported only from `src/worker` (ESLint).
 - A failed backup is retried twice, five minutes apart.
