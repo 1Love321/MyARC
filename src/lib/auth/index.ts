@@ -11,6 +11,7 @@ import { sendEmailNow } from "@/lib/email";
 import { deriveKey } from "@/lib/secrets";
 import { getSetting, readSetting } from "@/lib/settings";
 import { settingRegistry } from "@/lib/settings/registry";
+import { factorsOf, GUARDED_PATHS, needsStrongSignIn, REFUSED_PATHS, STEP_UP_PATHS, stepsUp } from "./strong.ts";
 
 /**
  * Sign-in on Better Auth (P0-07, ADR 0016). Server code only. Every use of Better Auth goes
@@ -21,7 +22,8 @@ export class PersonEmailMissingError extends Error {
   override name = "PersonEmailMissingError";
 }
 
-const current = new AsyncLocalStorage<{ clubId: string; tx: ClubTransaction }>();
+// strongSession: whether sessions Better Auth creates during this request are strong (src/lib/auth/strong.ts).
+const current = new AsyncLocalStorage<{ clubId: string; tx: ClubTransaction; strongSession?: boolean }>();
 
 function scope() {
   const store = current.getStore();
@@ -78,12 +80,19 @@ function createAuth(address: string) {
     // Checked in every environment; Better Auth skips the origin check under test by default.
     advanced: { database: { generateId: "uuid" }, disableOriginCheck: false },
     telemetry: { enabled: false },
+    session: {
+      // Never taken from a request: set only by the session hook below.
+      additionalFields: { strong: { type: "boolean", required: false, defaultValue: false, input: false } },
+    },
     user: {
       additionalFields: {
         clubId: { type: "string", required: true, input: false, defaultValue: () => scope().clubId },
       },
     },
     databaseHooks: {
+      session: {
+        create: { before: async (data) => ({ data: { ...data, strong: scope().strongSession === true } }) },
+      },
       user: {
         update: {
           // Keep the person's name and email in step when Better Auth changes the user.
@@ -111,7 +120,8 @@ function createAuth(address: string) {
         // device's screen lock, fingerprint or face every time, so a passkey is a strong factor.
         authenticatorSelection: { residentKey: "required", userVerification: "required" },
       }),
-      twoFactor(),
+      // MyARC has no passwords; strong.ts decides who may turn the app on or off.
+      twoFactor({ allowPasswordless: true }),
       emailOTP({
         // People are added by the club; an unknown address gets no code and no user.
         disableSignUp: true,
@@ -163,6 +173,18 @@ function codeLimitReached(clubId: string, email: string, now = Date.now()): bool
   return false;
 }
 
+// Wrong app or backup codes per person. Better Auth limits attempts only in its own sign-in
+// challenge, not for a signed-in session stepping up, so a code-only session could otherwise guess.
+export const APP_CODE_LIMIT = { max: 5, windowMinutes: 15 };
+const appCodeFailures = new Map<string, number[]>();
+
+function appCodeFailuresOf(key: string, now = Date.now()): number[] {
+  const since = now - APP_CODE_LIMIT.windowMinutes * 60_000;
+  const recent = (appCodeFailures.get(key) ?? []).filter((at) => at > since);
+  appCodeFailures.set(key, recent);
+  return recent;
+}
+
 async function emailOf(request: Request): Promise<string | null> {
   try {
     const body = (await request.clone().json()) as { email?: unknown };
@@ -172,19 +194,31 @@ async function emailOf(request: Request): Promise<string | null> {
   }
 }
 
+/** The signed-in person, whether their session is strong and whether they need it to be (docs/specs/strong-sign-in.md). */
+export interface SignedInPerson {
+  id: string;
+  name: string;
+  email: string | null;
+  strong: boolean;
+  needsStrong: boolean;
+}
+
+async function personOfUser(tx: ClubTransaction, clubId: string, userId: string) {
+  const [row] = await tx
+    .select({ id: person.id, name: person.name, email: person.email })
+    .from(person)
+    .where(and(eq(person.clubId, clubId), eq(person.userId, userId)));
+  return row;
+}
+
 /** The person signed in with the request's session cookie, in the club, or null. */
-export function signedInPerson(
-  clubId: string,
-  headers: Headers,
-): Promise<{ id: string; name: string; email: string | null } | null> {
+export function signedInPerson(clubId: string, headers: Headers): Promise<SignedInPerson | null> {
   return withAuth(clubId, async (auth, tx) => {
     const session = await auth.api.getSession({ headers });
     if (!session) return null;
-    const [row] = await tx
-      .select({ id: person.id, name: person.name, email: person.email })
-      .from(person)
-      .where(and(eq(person.clubId, clubId), eq(person.userId, session.user.id)));
-    return row ?? null;
+    const row = await personOfUser(tx, clubId, session.user.id);
+    if (!row) return null;
+    return { ...row, strong: session.session.strong === true, needsStrong: await needsStrongSignIn(tx, clubId, row.id) };
   });
 }
 
@@ -217,7 +251,43 @@ export async function authHandler(clubId: string, request: Request): Promise<Res
       );
     }
   }
-  return withAuth(clubId, (auth) => auth.handler(request));
+  const path = new URL(request.url).pathname.replace(/^.*?\/api\/auth(?=\/)/, "");
+  if (REFUSED_PATHS.has(path)) return Response.json({ code: "NOT_FOUND", message: "Not found" }, { status: 404 });
+  return withAuth(clubId, async (auth, tx) => {
+    const stepUp = STEP_UP_PATHS.has(path);
+    const session = GUARDED_PATHS.has(path) || stepUp || path.startsWith("/two-factor/") ? await auth.api.getSession({ headers: request.headers }) : null;
+    const factors = session && (GUARDED_PATHS.has(path) || stepUp) ? await factorsOf(tx, clubId, session.user.id) : null;
+    const strong = session?.session.strong === true;
+    // Finishing turning the app on (its code while it is still off) adds a factor, like turning it on.
+    const guarded = GUARDED_PATHS.has(path) || (path === "/two-factor/verify-totp" && factors !== null && !factors.app);
+    const codeCheck = session !== null && (path === "/two-factor/verify-totp" || path === "/two-factor/verify-backup-code");
+    const failureKey = `${clubId}:${session?.user.id}`;
+    if (codeCheck && appCodeFailuresOf(failureKey).length >= APP_CODE_LIMIT.max) {
+      return Response.json(
+        { code: "TOO_MANY_ATTEMPTS", message: "Too many wrong codes" },
+        { status: 429, headers: { "retry-after": String(APP_CODE_LIMIT.windowMinutes * 60) } },
+      );
+    }
+    if (guarded && session && factors && !strong && (factors.passkeys > 0 || factors.app)) {
+      const who = await personOfUser(tx, clubId, session.user.id);
+      if (!who || (await needsStrongSignIn(tx, clubId, who.id))) {
+        return Response.json(
+          { code: "STRONG_SIGN_IN_REQUIRED", message: "Use your passkey or authenticator app first" },
+          { status: 403 },
+        );
+      }
+    }
+    // A passkey sign-in starts a strong session; Better Auth's two-factor routes replace the
+    // session when they change it, and the replacement keeps its strength.
+    const stepsUpNow = stepUp && stepsUp(path, factors);
+    scope().strongSession = path === "/passkey/verify-authentication" || stepsUpNow || (path.startsWith("/two-factor/") && strong);
+    const response = await auth.handler(request);
+    if (codeCheck && !response.ok && response.status < 500) appCodeFailuresOf(failureKey).push(Date.now());
+    if (response.ok && stepsUpNow && session) {
+      await tx.update(schema.session).set({ strong: true }).where(and(eq(schema.session.clubId, clubId), eq(schema.session.id, session.session.id)));
+    }
+    return response;
+  });
 }
 
 async function findPerson(tx: ClubTransaction, clubId: string, personId: string) {
