@@ -2,7 +2,7 @@
 // term stays on record. Every function runs inside the caller's withClub transaction, so a
 // change and its audit entry commit or roll back together. Queries filter on the club too;
 // row-level security is the second guard (ADR 0002).
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
 import { person, position, positionTerm, type ClubTransaction } from "@/db";
 import { recordAudit } from "@/lib/audit";
 
@@ -57,6 +57,7 @@ export async function createPosition(tx: ClubTransaction, actor: string, name: s
 /**
  * Hands a position to a new person on `date` (YYYY-MM-DD): the open term ends on that date and
  * the new term starts on it. The caller's transaction commits both, with one audit entry.
+ * Returns the new term's ID.
  */
 export async function movePosition(
   tx: ClubTransaction,
@@ -64,7 +65,7 @@ export async function movePosition(
   positionId: string,
   newPersonId: string,
   date: string,
-): Promise<void> {
+): Promise<string> {
   if (!UUID.test(positionId)) throw new PositionError("The position is not in this club");
   if (!UUID.test(newPersonId)) throw new PositionError("The person is not in this club");
   if (!isDate(date)) throw new PositionError("The date must be a calendar date (YYYY-MM-DD)");
@@ -106,6 +107,7 @@ export async function movePosition(
     before: { personId: open?.personId ?? null, termId: open?.id ?? null },
     after: { personId: newPersonId, termId: started!.id, date },
   });
+  return started!.id;
 }
 
 /** Every term of one position, or of all the club's positions, by position name then start date. */
@@ -127,4 +129,40 @@ export async function positionHistory(tx: ClubTransaction, positionId?: string):
     .innerJoin(person, and(eq(person.clubId, positionTerm.clubId), eq(person.id, positionTerm.personId)))
     .where(and(eq(positionTerm.clubId, clubId), positionId ? eq(positionTerm.positionId, positionId) : undefined))
     .orderBy(asc(position.name), asc(positionTerm.startDate), asc(positionTerm.createdAt));
+}
+
+/** A position with the person whose term covers today; personId, personName and startDate are null when it is vacant. */
+export type CurrentHolder = {
+  positionId: string;
+  positionName: string;
+  personId: string | null;
+  personName: string | null;
+  startDate: string | null;
+};
+
+/** Every position in the club, by name, with today's holder (the term `can` counts); the latest-started term if two cover today. */
+export async function currentHolders(tx: ClubTransaction): Promise<CurrentHolder[]> {
+  const clubId = await currentClub(tx);
+  const today = sql`current_date`;
+  return tx
+    .selectDistinctOn([position.name, position.id], {
+      positionId: position.id,
+      positionName: position.name,
+      personId: person.id,
+      personName: person.name,
+      startDate: positionTerm.startDate,
+    })
+    .from(position)
+    .leftJoin(
+      positionTerm,
+      and(
+        eq(positionTerm.clubId, position.clubId),
+        eq(positionTerm.positionId, position.id),
+        lte(positionTerm.startDate, today),
+        or(isNull(positionTerm.endDate), gt(positionTerm.endDate, today)),
+      ),
+    )
+    .leftJoin(person, and(eq(person.clubId, positionTerm.clubId), eq(person.id, positionTerm.personId)))
+    .where(eq(position.clubId, clubId))
+    .orderBy(asc(position.name), asc(position.id), desc(positionTerm.startDate));
 }

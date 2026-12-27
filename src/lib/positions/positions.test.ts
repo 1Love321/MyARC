@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { auditEntry, club, person, positionTerm, role, roleGrant, withClub, type ClubTransaction } from "@/db";
 import { migrate } from "@/db/migrate";
 import { can, defaultRolePermissions, grantRole, RoleGrantError, seedDefaultRoles, type Permission } from "@/lib/permissions";
-import { createPosition, heldPositions, movePosition, PositionError, positionHistory } from ".";
+import { createPosition, currentHolders, heldPositions, movePosition, PositionError, positionHistory } from ".";
 
 // Sample people only. Clubs and their rows stay after the run: terms and audit entries are never deleted.
 const clubA = randomUUID();
@@ -290,5 +290,44 @@ describe("cross-club isolation", () => {
       (tx: ClubTransaction) => tx.insert(roleGrant).values({ clubId: clubA, roleId: memberRole, positionId: inB }),
     ];
     for (const attempt of attempts) expect(await errorCode(inA(attempt))).toBe("23503");
+  });
+});
+
+describe("currentHolders (the positions screen, #22)", () => {
+  it("lists every position by name with today's holder and term start, or none when vacant", async () => {
+    const clubC = randomUUID();
+    const erin = randomUUID();
+    const frank = randomUUID();
+    const rows = await withClub(clubC, async (tx) => {
+      await tx.insert(club).values({ id: clubC, name: "Sample Club" });
+      await tx.insert(person).values([
+        { id: erin, clubId: clubC, name: "Erin N0CALL" },
+        { id: frank, clubId: clubC, name: "Frank N0CALL" },
+      ]);
+      const treasurer = await createPosition(tx, actor, "Treasurer");
+      await createPosition(tx, actor, "President");
+      const secretary = await createPosition(tx, actor, "Secretary");
+      await movePosition(tx, actor, treasurer, erin, daysFromToday(-30));
+      const frankTerm = await movePosition(tx, actor, treasurer, frank, daysFromToday(-2));
+      // movePosition returns the new term's ID.
+      expect((await positionHistory(tx, treasurer)).at(-1)!.termId).toBe(frankTerm);
+      // A move dated tomorrow: Erin still holds Secretary today.
+      await movePosition(tx, actor, secretary, erin, daysFromToday(-1));
+      await movePosition(tx, actor, secretary, frank, daysFromToday(1));
+      // An open term given an end date by hand, then a new holder: both terms cover today; the later one counts.
+      const vp = await createPosition(tx, actor, "Vice President");
+      await movePosition(tx, actor, vp, erin, daysFromToday(-5));
+      await tx.update(positionTerm).set({ endDate: daysFromToday(5) }).where(and(eq(positionTerm.positionId, vp), isNull(positionTerm.endDate)));
+      await movePosition(tx, actor, vp, frank, daysFromToday(-1));
+      return currentHolders(tx);
+    });
+    expect(rows.map(({ positionName, personName, startDate }) => ({ positionName, personName, startDate }))).toEqual([
+      { positionName: "President", personName: null, startDate: null },
+      { positionName: "Secretary", personName: "Erin N0CALL", startDate: daysFromToday(-1) },
+      { positionName: "Treasurer", personName: "Frank N0CALL", startDate: daysFromToday(-2) },
+      { positionName: "Vice President", personName: "Frank N0CALL", startDate: daysFromToday(-1) },
+    ]);
+    expect(rows[2]!.personId).toBe(frank);
+    expect(await inA(currentHolders)).not.toContainEqual(expect.objectContaining({ personId: erin }));
   });
 });
