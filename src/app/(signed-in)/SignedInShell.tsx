@@ -33,6 +33,7 @@ export async function SignedInShell({ current, children, allowWeak }: { current:
     officerHistory: tNav("officerHistory"),
     positions: tNav("positions"),
     about: tNav("about"),
+    strongSignIn: tNav("strongSignIn"),
   };
   const nav: NavItem[] = items.map(({ href, icon, label, group }) => ({
     href,
