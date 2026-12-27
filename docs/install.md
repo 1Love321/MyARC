@@ -167,7 +167,9 @@ The first time you open MyARC, it shows the setup wizard. Anyone who opens it fi
 
 The wizard has five short steps: the club's name and legal form, its state and time zone, the month its fiscal year starts, the first administrator's name and email address (use your own; you will be that administrator), and a page to check your answers. Choose **Create club** to finish.
 
-After the wizard, MyARC asks you to sign in with a code sent to your email address. **In this early version that doesn't work yet:** the code needs the club's email settings, and those can only be set after signing in. Until this is fixed, a new install is for trying the wizard. Your data is kept, so you can keep this install and sign in once an upgrade makes it possible.
+When the wizard finishes, you are signed in as the club's administrator and see the club's dashboard. This works only once, for the person the wizard creates.
+
+Next, set up the club's email: go to **Settings**, then **Email**. Until you do, nobody else can sign in, and neither can you once you sign out, because signing in sends a code by email.
 
 ## Backups
 

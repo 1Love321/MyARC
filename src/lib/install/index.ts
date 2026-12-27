@@ -1,11 +1,12 @@
 // The installer (P0-03): while the install has no club, install() creates it, its settings and
-// its first administrator in one transaction, auditing each step; afterwards it refuses.
+// its first administrator in one transaction, auditing each step, and signs that administrator
+// in (docs/specs/install-sign-in.md); afterwards it refuses.
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { person, role } from "@/db";
 import { AlreadyInstalledError, installedClubId, withNewClub } from "@/db/install";
 import { recordAudit } from "@/lib/audit";
-import { createUserForPersonIn } from "@/lib/auth";
+import { createSessionIn, createUserForPersonIn, type SessionCookie } from "@/lib/auth";
 import { grantRole, seedDefaultRoles } from "@/lib/permissions";
 import { writeSetting } from "@/lib/settings";
 import { ENTITY_TYPES, LOGO_MAX_BYTES, LOGO_TYPES, US_STATES } from "@/lib/settings/club-values";
@@ -55,10 +56,13 @@ export type InstallInput = {
 };
 export type InstallField = keyof z.input<typeof schema> | "logoAlt";
 export type InstallFieldError = { field: InstallField; code: "required" | "invalid" | "tooBig" };
+/** What the browser hears; the server action keeps the session cookie to itself. */
 export type InstallResult =
   | { ok: true; clubId: string; personId: string }
   | { ok: false; reason: "invalid"; errors: InstallFieldError[] }
   | { ok: false; reason: "already-installed" };
+/** install()'s answer: on success, also the new administrator's session cookie. */
+export type InstallOutcome = Exclude<InstallResult, { ok: true }> | (Extract<InstallResult, { ok: true }> & { sessionCookie: SessionCookie });
 
 // Too long text or too big a file; a number out of range is just invalid.
 const tooBig = (issue: z.core.$ZodIssue) => issue.code === "too_big" && (issue.origin === "string" || issue.origin === "file");
@@ -82,8 +86,8 @@ export function validateInstall(input: InstallInput): InstallFieldError[] {
   return parsed.success ? [] : fieldErrors(input, parsed.error);
 }
 
-/** Creates the club and its first administrator, or says why it didn't. */
-export async function install(input: InstallInput): Promise<InstallResult> {
+/** Creates the club and its first administrator and signs them in, or says why it didn't. */
+export async function install(input: InstallInput): Promise<InstallOutcome> {
   if ((await installState()) === "installed") return { ok: false, reason: "already-installed" };
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "invalid", errors: fieldErrors(input, parsed.error) };
@@ -121,7 +125,11 @@ export async function install(input: InstallInput): Promise<InstallResult> {
         .where(and(eq(role.clubId, clubId), eq(role.key, "administrator")));
       await grantRole(tx, actor, administrator!.id, { person: personId });
       await recordAudit(tx, { actor, action: "install.complete", targetType: "club", targetId: clubId });
-      return { ok: true, clubId, personId };
+      // The one session this path makes: for the user this very transaction created, so it can't
+      // be replayed or used once the club exists. It commits or rolls back with the install.
+      const sessionCookie = await createSessionIn(tx, clubId, userId);
+      await recordAudit(tx, { actor, action: "session.create", targetType: "user", targetId: userId, after: { personId, method: "install" } });
+      return { ok: true, clubId, personId, sessionCookie };
     });
   } catch (error) {
     if (error instanceof AlreadyInstalledError) return { ok: false, reason: "already-installed" };

@@ -28,7 +28,7 @@ The volunteer who installs MyARC, before anyone can sign in.
 - **Each step:** the MyARC lockup, the step list, "Step N of 5" above the step's heading, the step's fields, then Continue and Back.
 - **Error:** the summary at the top and the message under each field.
 - **Loading:** while "Create club" runs, the button says "Creating club…" and the form has `aria-busy="true"`.
-- **Success:** the browser goes to the home page.
+- **Success:** the browser goes to the home page; since #103 the new administrator arrives signed in, on the dashboard ([install-sign-in.md](install-sign-in.md)).
 - **Already installed:** an alert with a link to sign-in.
 - **Empty:** not applicable; every step starts with empty fields (fiscal year starts in January, as the glossary says).
 
@@ -38,7 +38,7 @@ None new. The wizard stores the installer's club settings through `installClub` 
 
 ## Out of scope
 
-Logo and colors (the branding screen, #26), call sign, the sign-in screen (#19), the dashboard (#21), signing the administrator in.
+Logo and colors (the branding screen, #26), call sign, the sign-in screen (#19), the dashboard (#21), signing the administrator in (added by #103, [install-sign-in.md](install-sign-in.md)).
 
 ## Assumptions
 

@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { createHmac } from "node:crypto";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -8,7 +9,7 @@ import * as schema from "@/db";
 import { club, person, user, withClub, type ClubTransaction } from "@/db";
 import { sendEmailNow } from "@/lib/email";
 import { deriveKey } from "@/lib/secrets";
-import { getSetting } from "@/lib/settings";
+import { getSetting, readSetting } from "@/lib/settings";
 import { settingRegistry } from "@/lib/settings/registry";
 
 /**
@@ -243,6 +244,40 @@ export function createUserForPersonIn(tx: ClubTransaction, clubId: string, perso
       .set({ userId: created.id })
       .where(and(eq(person.clubId, clubId), eq(person.id, personId)));
     return created.id;
+  });
+}
+
+/** A session cookie to set on the response: Better Auth's name, signed value and attributes. */
+export interface SessionCookie {
+  name: string;
+  value: string;
+  options: { httpOnly: boolean; secure: boolean; sameSite: "lax" | "strict" | "none"; path: string; maxAge: number };
+}
+
+/**
+ * Starts a session for a user in the caller's withClub transaction and returns the cookie that
+ * carries it, signed as Better Auth signs its own. Only the installer calls it, for the
+ * administrator it has just created in the same transaction (docs/specs/install-sign-in.md).
+ */
+export async function createSessionIn(tx: ClubTransaction, clubId: string, userId: string): Promise<SessionCookie> {
+  const instance = getAuth(await readSetting(tx, clubId, "club.address"));
+  return current.run({ clubId, tx }, async () => {
+    const context = await instance.$context;
+    const created = await context.internalAdapter.createSession(userId);
+    const { name, attributes } = context.authCookies.sessionToken;
+    const signature = createHmac("sha256", context.secret).update(created.token).digest("base64");
+    const sameSite = String(attributes.sameSite ?? "lax").toLowerCase() as SessionCookie["options"]["sameSite"];
+    return {
+      name,
+      value: `${created.token}.${signature}`,
+      options: {
+        httpOnly: attributes.httpOnly ?? true,
+        secure: attributes.secure ?? false,
+        sameSite,
+        path: attributes.path ?? "/",
+        maxAge: context.sessionConfig.expiresIn,
+      },
+    };
   });
 }
 

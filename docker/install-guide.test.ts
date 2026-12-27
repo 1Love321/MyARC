@@ -25,6 +25,10 @@ describe("docs/install.md", () => {
     expect(commands).toMatch(/^docker compose up -d --wait web worker$/m);
     expect(guide).toContain("http://localhost:3000/install");
     expect(guide).toMatch(/wizard/i);
+    // The wizard signs the administrator in (#103): no workaround, and email is the next step.
+    expect(guide).not.toMatch(/doesn't work yet/i);
+    expect(guide).toMatch(/you are signed in/i);
+    expect(guide).toMatch(/set up the club's email: go to \*\*Settings\*\*, then \*\*Email\*\*/);
   });
 
   it("covers backups, upgrades and where the master key lives, linking the operations docs", () => {

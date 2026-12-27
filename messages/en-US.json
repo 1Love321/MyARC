@@ -141,7 +141,8 @@
       "access": "Open the admin area",
       "settings": "Change club settings",
       "roles": "Grant and revoke roles",
-      "positions": "Move positions to new holders"
+      "positions": "Move positions to new holders",
+      "export": "Download all of the club’s data"
     },
     "membership": {
       "view": "See members and applications",
@@ -171,6 +172,7 @@
     "jobs": "Background jobs",
     "about": "About MyARC",
     "backups": "Backup storage",
+    "export": "Data export",
     "passkeys": "Passkeys",
     "branding": "Branding"
   },
@@ -536,6 +538,27 @@
     "serviceSaid": "The service said: {detail}"
   },
   "dataExport": {
+    "title": "Data export",
+    "intro": "Download all of the club’s data as a zip file. It holds a spreadsheet file (CSV) and a JSON file for each kind of record: people, positions and their holders, roles, settings and the audit log.",
+    "privacy": "The file holds members’ names and email addresses. Keep it private, and delete it when you’re done. Secret settings, such as passwords and keys, are never included.",
+    "start": "Start export",
+    "started": "Export started. This page updates when the file is ready.",
+    "failedToStart": "The export didn’t start. Try again in a few minutes.",
+    "latestTitle": "Latest export",
+    "none": "No export yet. Start one above.",
+    "status": {
+      "created": "Waiting",
+      "retry": "Waiting",
+      "active": "Running",
+      "completed": "Ready",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "requested": "Started {at}",
+    "finished": "Ready since {at}",
+    "failedHelp": "The export didn’t finish. Start it again. If it keeps failing, ask the person who runs your club’s MyARC server.",
+    "waitingHelp": "The file is being made. This page checks every few seconds.",
+    "download": "Download export",
     "columns": {
       "id": "ID",
       "name": "Name",
@@ -561,7 +584,10 @@
       "after": "After",
       "prev_hash": "Previous entry hash",
       "hash": "Entry hash"
-    }
+    },
+    "startAgain": "Start a new export",
+    "busy": "An export is already being made. You can start another when it finishes.",
+    "downloadGone": "The export file isn’t available any more. Start a new export."
   },
   "passkeys": {
     "pageTitle": "Passkeys",

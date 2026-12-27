@@ -28,6 +28,7 @@ export async function SignedInShell({ current, children }: { current: string; ch
     backups: tNav("backups"),
     email: tNav("email"),
     branding: tNav("branding"),
+    export: tNav("export"),
     officers: tNav("officers"),
     officerHistory: tNav("officerHistory"),
     positions: tNav("positions"),
