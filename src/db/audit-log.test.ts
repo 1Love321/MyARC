@@ -1,12 +1,17 @@
+import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { promisify } from "node:util";
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDb, getPool } from "./client.ts";
 import { migrate } from "./migrate.ts";
 import { auditEntry, club, withClub } from "./index.ts";
+import { listClubIds } from "./operator.ts";
 import { GENESIS_HASH, hashEntry } from "../lib/audit/hash.ts";
 import { recordAudit } from "../lib/audit/index.ts";
+import { verifyChain, verifyClub } from "../lib/audit/verify.ts";
 
+const run = promisify(execFile);
 const clubA = randomUUID();
 const clubB = randomUUID();
 
@@ -26,6 +31,16 @@ async function withTriggersOff(query: string, params: unknown[]) {
     throw error;
   } finally {
     client.release();
+  }
+}
+
+async function verifyCommand(...clubIds: string[]) {
+  try {
+    const { stdout } = await run(process.execPath, ["scripts/audit-verify.ts", ...clubIds]);
+    return { code: 0, output: stdout };
+  } catch (error) {
+    const failed = error as { code: number; stdout: string; stderr: string };
+    return { code: failed.code, output: failed.stdout + failed.stderr };
   }
 }
 
@@ -81,7 +96,7 @@ describe("recordAudit", () => {
     expect(rows.map((r) => r.seq)).toEqual(Array.from({ length: 20 }, (_, n) => n + 1));
     expect(rows[0]!.prevHash).toBe(GENESIS_HASH);
     for (const row of rows) expect(row.hash).toBe(hashEntry(row));
-    for (const [i, row] of rows.entries()) expect(row.prevHash).toBe(i === 0 ? GENESIS_HASH : rows[i - 1]!.hash);
+    expect(verifyChain(rows)).toEqual({ ok: true, count: 20 });
   });
 
   it("writes into the transaction's own club and rolls back with it", async () => {
@@ -103,5 +118,56 @@ describe("recordAudit", () => {
   it("returns the stored entry", async () => {
     const entry = await withClub(clubB, (tx) => recordAudit(tx, { actor: "system", action: "club.create", targetType: "club" }));
     expect(entry).toMatchObject({ clubId: clubB, seq: 2, targetId: null, before: null, after: null });
+  });
+});
+
+describe("pnpm audit:verify", () => {
+  it("exits 0 for intact chains, 1 naming an altered entry, and 1 naming the entry after a deleted one", async () => {
+    expect(await verifyClub(clubA)).toEqual({ ok: true, count: 20 });
+    let result = await verifyCommand(clubA, clubB);
+    expect(result).toEqual({ code: 0, output: expect.stringContaining(`${clubA}: 20 entries, chain intact`) });
+
+    await withTriggersOff(`update audit_entry set after = '{"dues": 999}' where club_id = $1 and seq = 5`, [clubA]);
+    result = await verifyCommand(clubA, clubB);
+    expect(result.code).toBe(1);
+    expect(result.output).toContain(`${clubA}: entry 5 was altered`);
+    expect(result.output).toContain(`${clubB}: 2 entries, chain intact`);
+
+    await withTriggersOff("delete from audit_entry where club_id = $1 and seq in (5, 10)", [clubA]);
+    result = await verifyCommand(clubA);
+    expect(result).toEqual({ code: 1, output: expect.stringContaining(`${clubA}: entry 6 follows a missing entry`) });
+  });
+
+  it("exits 2 for a club ID that is not a UUID or not a club", async () => {
+    expect(await verifyCommand("not-a-club")).toMatchObject({ code: 2, output: expect.stringContaining("not-a-club") });
+    const unknown = randomUUID();
+    expect(await verifyCommand(clubB, unknown)).toMatchObject({ code: 2, output: expect.stringContaining(`No club with ID ${unknown}`) });
+  });
+
+  it("with no club IDs, checks every club only when the connection role can see every club", async () => {
+    const { rows } = await getPool().query("select rolsuper or rolbypassrls as bypass from pg_roles where rolname = current_user");
+    const result = await verifyCommand();
+    if (rows[0].bypass) {
+      expect(await listClubIds()).toEqual(expect.arrayContaining([clubA, clubB]));
+      expect(result.code).toBe(1);
+      expect(result.output).toContain(`${clubA}: entry 6 follows a missing entry`);
+      expect(result.output).toContain(`${clubB}: 2 entries, chain intact`);
+    } else {
+      await expect(listClubIds()).rejects.toThrow(/pass club IDs/);
+      expect(result).toMatchObject({ code: 2, output: expect.stringContaining("pass club IDs") });
+    }
+  });
+
+  it("exits 2, not 1, when the database cannot be reached", async () => {
+    // The child inherits this process's environment; the pool here is already connected.
+    const saved = process.env.DATABASE_URL;
+    process.env.DATABASE_URL = "postgres://nobody:none@127.0.0.1:1/none";
+    try {
+      expect(await verifyCommand(clubB)).toMatchObject({ code: 2, output: expect.stringContaining("Could not check") });
+      expect(await verifyCommand()).toMatchObject({ code: 2, output: expect.stringContaining("Could not list clubs") });
+    } finally {
+      if (saved === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = saved;
+    }
   });
 });
