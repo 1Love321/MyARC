@@ -127,6 +127,18 @@ export async function enqueue(clubId: string, name: string, payload: object): Pr
   return id;
 }
 
+/**
+ * Adds a job for the club every time `cron` comes due in `timeZone`. A name has one schedule:
+ * calling this again replaces it.
+ */
+export async function scheduleJob(clubId: string, name: string, cron: string, payload: object, timeZone = "UTC"): Promise<void> {
+  checkClubId(clubId);
+  const b = await queue();
+  await ensureQueue(b, name);
+  const data: StoredData = { clubId, payload };
+  await b.schedule(name, cron, data, { tz: timeZone });
+}
+
 /** Runs `handler` for every job named `name`, inside withClub, retrying as `retry` says. */
 export async function registerHandler<P = unknown>(name: string, handler: JobHandler<P>, retry: RetryPolicy = {}): Promise<void> {
   const b = await queue();
