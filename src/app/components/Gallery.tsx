@@ -28,7 +28,7 @@ export function Gallery() {
   return (
     <div className={styles.sections}>
       <section aria-labelledby="form-heading" className={styles.section}>
-        <h2 id="form-heading" className={styles.heading}>
+        <h2 id="form-heading" className="ma-title-2">
           {t("formHeading")}
         </h2>
         <Form
@@ -77,7 +77,7 @@ export function Gallery() {
       </section>
 
       <section aria-labelledby="select-heading" className={styles.section}>
-        <h2 id="select-heading" className={styles.heading}>{t("selectHeading")}</h2>
+        <h2 id="select-heading" className="ma-title-2">{t("selectHeading")}</h2>
         <form aria-labelledby="select-heading" className={styles.section}>
           <Select label={t("selectLabel")} description={t("selectHelp")} name="state" options={states} value={state} onChange={setState} />
           <Select label={t("selectInvalidLabel")} options={states} isInvalid errorMessage={t("selectError")} />
@@ -85,7 +85,7 @@ export function Gallery() {
       </section>
 
       <section aria-labelledby="badges-heading" className={styles.section}>
-        <h2 id="badges-heading" className={styles.heading}>{t("badgesHeading")}</h2>
+        <h2 id="badges-heading" className="ma-title-2">{t("badgesHeading")}</h2>
         <div className={styles.row}>
           <StatusBadge tone="success">{t("badgeActive")}</StatusBadge>
           <StatusBadge tone="warning">{t("badgeGrace")}</StatusBadge>
@@ -95,12 +95,12 @@ export function Gallery() {
       </section>
 
       <section aria-labelledby="table-heading" className={styles.section}>
-        <h2 id="table-heading" className={styles.heading}>{t("tableHeading")}</h2>
+        <h2 id="table-heading" className="ma-title-2">{t("tableHeading")}</h2>
         <MembersTable />
       </section>
 
       <section aria-labelledby="alerts-heading" className={styles.section}>
-        <h2 id="alerts-heading" className={styles.heading}>{t("alertsHeading")}</h2>
+        <h2 id="alerts-heading" className="ma-title-2">{t("alertsHeading")}</h2>
         <Alert tone="info" title={t("alertInfoTitle")}>
           {t("alertInfoBody")}
         </Alert>
@@ -116,7 +116,7 @@ export function Gallery() {
       </section>
 
       <section aria-labelledby="dialog-heading" className={styles.section}>
-        <h2 id="dialog-heading" className={styles.heading}>{t("dialogHeading")}</h2>
+        <h2 id="dialog-heading" className="ma-title-2">{t("dialogHeading")}</h2>
         <div>
           <Button onPress={() => setConfirming(true)}>{t("dialogOpen")}</Button>
         </div>
