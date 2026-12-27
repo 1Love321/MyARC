@@ -4,14 +4,14 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { club, person, verification, withClub } from "../../src/db/index.ts";
 import { migrate } from "../../src/db/migrate.ts";
-import { listClubIds } from "../../src/db/operator.ts";
 import { createUserForPerson } from "../../src/lib/auth/index.ts";
+import { installedClubId } from "../../src/lib/install/index.ts";
 import { setSetting } from "../../src/lib/settings/index.ts";
 import { MAIL_SMTP_PORT } from "./mail-capture.ts";
 
 export async function seedClub(address: string): Promise<string> {
   await migrate();
-  let [clubId] = await listClubIds();
+  let clubId = await installedClubId();
   if (!clubId) {
     clubId = randomUUID();
     await withClub(clubId, (tx) => tx.insert(club).values({ id: clubId!, name: "Sample Radio Club" }));
@@ -37,4 +37,10 @@ export async function expireCode(clubId: string, email: string): Promise<void> {
   await withClub(clubId, (tx) =>
     tx.update(verification).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(verification.identifier, `sign-in-otp-${email}`)),
   );
+}
+
+/** Gives the club a logo: a 4 by 1 pixel teal PNG. */
+export async function setClubLogo(clubId: string): Promise<void> {
+  const sample = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAABCAIAAAB2XpiaAAAADUlEQVR4nGPgiUuGIwATgwM1Pb/ZcQAAAABJRU5ErkJggg==";
+  await setSetting(clubId, "club.logo", { type: "image/png", data: sample, alt: "Sample Radio Club" });
 }

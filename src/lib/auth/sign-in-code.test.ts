@@ -10,7 +10,7 @@ import { club, person, setting, user, verification, withClub } from "@/db";
 import { migrate } from "@/db/migrate";
 import { generateMasterKey } from "@/lib/secrets";
 import { setSetting } from "@/lib/settings";
-import { authHandler, createUserForPerson, withAuth } from ".";
+import { authHandler, createUserForPerson, signedInPerson, withAuth } from ".";
 
 const clubId = randomUUID();
 const address = "https://members.example.org";
@@ -143,6 +143,17 @@ describe("signing in with an emailed code", () => {
     expect(response.headers.get("set-cookie")).toMatch(/better-auth\.session_token=/);
     const body = (await response.json()) as { user: { email: string } };
     expect(body.user.email).toBe(email);
+  });
+
+  it("finds the signed-in person from the session cookie, and no one without it", async () => {
+    const email = await addMember();
+    const ip = client();
+    await sendCode(email, ip);
+    const response = await signIn(email, codeFor(email), ip);
+    const cookie = response.headers.get("set-cookie")!.split(";")[0]!;
+    const found = await signedInPerson(clubId, new Headers({ cookie }));
+    expect(found).toMatchObject({ name: "Sample Member", email });
+    expect(await signedInPerson(clubId, new Headers())).toBeNull();
   });
 
   it("stores the code hashed and lets it work for 10 minutes", async () => {

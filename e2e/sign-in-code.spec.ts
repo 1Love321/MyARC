@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
 import { MAIL_HTTP_PORT } from "./support/mail-capture.ts";
-import { addMember, expireCode, seedClub } from "./support/seed.ts";
+import { addMember, expireCode, seedClub, setClubLogo } from "./support/seed.ts";
 
 // WCAG 2.2 AA is the floor (ADR 0013).
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -35,6 +35,8 @@ async function codeFor(email: string): Promise<string> {
 }
 
 async function expectAccessible(page: Page) {
+  // Colors are checked at rest: a button's hover transition, left by a tap on a phone, can be mid-way.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
   const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
   expect(results.violations).toEqual([]);
 }
@@ -150,4 +152,16 @@ test("shows the same page for an address that isn't in the club, and emails noth
   await expect(page.getByText(email)).toBeVisible();
   const response = await fetch(`http://127.0.0.1:${MAIL_HTTP_PORT}/messages?to=${encodeURIComponent(email)}`);
   expect(await response.json()).toEqual([]);
+});
+
+// Sets the club's logo and leaves it set, so tests running in parallel never see it come and go.
+test("shows the club's logo when it has one, in both themes", async ({ page }, info) => {
+  await setClubLogo(clubId);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/sign-in");
+    await expect(page.getByRole("banner").getByRole("img", { name: "Sample Radio Club" })).toBeVisible();
+    await expectAccessible(page);
+    await page.screenshot({ path: `screenshots/sign-in-club-logo-${info.project.name}-${colorScheme}.png`, fullPage: true });
+  }
 });
