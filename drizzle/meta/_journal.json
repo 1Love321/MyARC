@@ -36,6 +36,13 @@
       "when": 1798351778329,
       "tag": "0004_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798353001932,
+      "tag": "0005_roles",
+      "breakpoints": true
     }
   ]
 }

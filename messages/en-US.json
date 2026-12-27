@@ -54,5 +54,30 @@
       "subject": "Test email from {clubName}",
       "body": "This is a test email from MyARC for {clubName}.\n\nIf you can read it, the club's email is set up correctly."
     }
+  },
+  "permissions": {
+    "admin": {
+      "access": "Open the admin area",
+      "settings": "Change club settings",
+      "roles": "Grant and revoke roles",
+      "positions": "Move positions to new holders"
+    },
+    "membership": {
+      "view": "See members and applications",
+      "manage": "Approve applications and change memberships"
+    },
+    "finance": {
+      "view": "See the ledger and financial reports",
+      "post": "Post journal entries"
+    },
+    "directory": {
+      "view": "See the member directory"
+    }
+  },
+  "roles": {
+    "administrator": "Administrator",
+    "treasurer": "Treasurer",
+    "membershipManager": "Membership manager",
+    "member": "Member"
   }
 }
