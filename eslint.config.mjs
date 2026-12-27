@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import i18next from "eslint-plugin-i18next";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 
 export default defineConfig([
@@ -23,6 +24,26 @@ export default defineConfig([
               message: "Use withClub from \"@/db\" so every query is scoped to a club.",
             },
           ],
+        },
+      ],
+    },
+  },
+  // Interface text comes from messages/en-US.json (P0-19): no literal text or user-facing
+  // attribute (alt, title, aria-label, placeholder...) in JSX. Attributes listed here hold code, not text.
+  {
+    files: ["src/app/**/*.{jsx,tsx}", "src/ui/**/*.{jsx,tsx}"],
+    plugins: { i18next },
+    rules: {
+      "i18next/no-literal-string": [
+        "error",
+        {
+          mode: "jsx-only",
+          "jsx-attributes": {
+            exclude: [
+              "className", "style", "type", "key", "id", "width", "height", "src", "href", "lang", "rel", "role",
+              "htmlFor", "name", "method", "action", "target", "as", "sizes", "autoComplete", "inputMode", "data-.+",
+            ],
+          },
         },
       ],
     },

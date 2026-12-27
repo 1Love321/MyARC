@@ -1,0 +1,10 @@
+{
+  "app": {
+    "name": "MyARC",
+    "description": "Club management for amateur radio clubs."
+  },
+  "home": {
+    "logoAlt": "MyARC",
+    "intro": "Club management for amateur radio clubs. Nothing to do here yet."
+  }
+}

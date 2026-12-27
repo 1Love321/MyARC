@@ -11,8 +11,9 @@ minimumReleaseAgeExclude:
   - next@16.5.3
   - '@next/eslint-plugin-next@16.5.3'
   - eslint-config-next@16.5.3
-
-# drizzle-kit brings esbuild, which ships its binary as an optional dependency;
-# its install script is not needed, so it stays off.
+# Install scripts that aren't needed: next-intl's optional message extractor (@parcel/watcher,
+# @swc/core) and drizzle-kit's esbuild, which ships its binary as an optional dependency.
 allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false
   esbuild: false
