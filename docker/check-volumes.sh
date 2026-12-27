@@ -4,7 +4,8 @@
 # serves, starts the worker once they are applied, and serves the app; removing the
 # containers but keeping the volumes keeps the data, the key and the password; and (P0-14)
 # `docker compose run --rm worker backup` writes an archive with the dump, uploads and key,
-# and a backup restored into a fresh install brings back the same rows, uploads and master key.
+# and a backup restored into a fresh install brings back the same rows, uploads and master key;
+# and the copy command in docs/operations/backup.md gives the same folder when run twice (#104).
 # Removes everything it created.
 # Usage: docker/check-volumes.sh  (from the repository root)
 set -eu
@@ -83,6 +84,13 @@ compose cp "worker:/var/lib/myarc/backups/$file" "$work/$file"
 tar -tzf "$work/$file" | grep -Eq '^(\./)?database\.dump$' || fail "the archive has no database dump"
 tar -tzf "$work/$file" | grep -Eq '^uploads/logo\.txt$' || fail "the archive has no uploads"
 tar -tzf "$work/$file" | grep -Eq '^master-key$' || fail "the archive has no master key"
+
+echo "== The documented copy command gives the same result when run twice (#104)"
+copy_cmd="$(grep -m1 '^docker compose cp worker:/var/lib/myarc/backups' docs/operations/backup.md)" || fail "docs/operations/backup.md has no copy command"
+sed 's/^ *//' docs/install.md | grep -qxF "$copy_cmd" || fail "docs/install.md and docs/operations/backup.md copy backups with different commands"
+mkdir "$work/copy"
+for run in 1 2; do (compose_file="$PWD/docker-compose.yml" && cd "$work/copy" && COMPOSE_FILE="$compose_file" sh -c "$copy_cmd") || fail "the copy command failed on run $run"; done
+[ "$(ls -A "$work/copy/myarc-backups")" = "$(compose exec -T worker ls -A /var/lib/myarc/backups)" ] || fail "running the copy command twice nested a folder: $(ls -AR "$work/copy/myarc-backups")"
 
 compose down --volumes
 compose up -d --wait --wait-timeout 300 web worker || fail "the fresh install did not become healthy"

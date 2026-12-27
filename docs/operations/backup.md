@@ -20,10 +20,10 @@ docker compose run --rm worker backup
 
 ## Copy backups off the machine
 
-A backup on the same disk does not survive the disk. Copy the files somewhere else regularly:
+A backup on the same disk does not survive the disk. Copy the files somewhere else regularly. This copies them into a `myarc-backups` folder; the trailing `/.` copies the files themselves, so running it again updates the same folder instead of nesting a second one inside it:
 
 ```sh
-docker compose cp worker:/var/lib/myarc/backups ./myarc-backups
+docker compose cp worker:/var/lib/myarc/backups/. ./myarc-backups
 ```
 
 ### Upload to S3-compatible storage
