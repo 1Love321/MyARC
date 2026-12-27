@@ -19,6 +19,7 @@ export async function SignedInShell({ current, children }: { current: string; ch
     passkeys: tNav("passkeys"),
     admin: tNav("admin"),
     officers: tNav("officers"),
+    officerHistory: tNav("officerHistory"),
   };
   const nav: NavItem[] = items.map(({ href, icon, label, group }) => ({
     href,
