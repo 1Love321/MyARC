@@ -46,3 +46,10 @@
   align-items: center;
   gap: var(--space-3);
 }
+
+/* Several sections on one page, such as a form and its test. */
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
