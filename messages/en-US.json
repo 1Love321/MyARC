@@ -181,7 +181,8 @@
     "export": "Data export",
     "passkeys": "Passkeys",
     "security": "Sign-in security",
-    "branding": "Branding"
+    "branding": "Branding",
+    "strongSignIn": "Strong sign-in"
   },
   "officerHistory": {
     "title": "Officer history",
@@ -743,5 +744,27 @@
     "errorTitle": "Sign-in security couldn't be loaded",
     "errorBody": "Nothing was changed. Try again in a moment.",
     "tryAgain": "Try again"
+  },
+  "strongSignInSettings": {
+    "title": "Strong sign-in",
+    "intro": "People with these roles or positions must sign in with a passkey or an authenticator app, not only an emailed code. Someone who gets into their email then can't take over the club.",
+    "rolesLegend": "Roles that need strong sign-in",
+    "positionsLegend": "Positions that need strong sign-in",
+    "positionsHelp": "Whoever holds a checked position needs strong sign-in from the day their term starts.",
+    "administrator": "Administrator",
+    "administratorAlways": "always on",
+    "missing": "{name} (no longer in this club)",
+    "noPositions": "Your club has no positions yet.",
+    "addPositions": "Add positions",
+    "save": "Save strong sign-in settings",
+    "saved": "Strong sign-in settings saved.",
+    "unchanged": "Nothing changed, so nothing was saved.",
+    "error": "The strong sign-in settings weren't saved.",
+    "errors": {
+      "administrator": "Administrators always need strong sign-in. Reload the page and save again.",
+      "unknown": "A role or position you chose no longer exists. Check the list and save again.",
+      "forbidden": "You can no longer change club settings, so nothing was saved.",
+      "failed": "Something went wrong. Try again in a few minutes."
+    }
   }
 }
