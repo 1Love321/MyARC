@@ -152,5 +152,36 @@
     "treasurer": "Treasurer",
     "membershipManager": "Membership manager",
     "member": "Member"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "admin": "Settings",
+    "officers": "Officers"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "emptyTitle": "Nothing needs you yet",
+    "emptyBody": "Renewals, payments and other tasks will show here when your club has them.",
+    "chooseModules": "Choose your club's modules",
+    "loading": "Loading your dashboard…"
+  },
+  "admin": {
+    "title": "Settings",
+    "modulesTitle": "Modules",
+    "modulesIntro": "Switch off the parts of MyARC your club doesn't use. Their menus, permissions and notifications go away for everyone. Nothing is deleted: switch a module back on and it returns as it was.",
+    "modulesLegend": "Modules that are on",
+    "save": "Save modules",
+    "saved": "Modules saved. Menus and permissions now follow these switches for everyone.",
+    "error": "The modules couldn't be saved.",
+    "errorFix": "Nothing was changed. Try again in a few minutes.",
+    "readOnly": "You can see which modules are on. To change them, ask an administrator.",
+    "on": "On",
+    "off": "Off",
+    "modules": {
+      "membership": "Membership",
+      "finance": "Finance",
+      "directory": "Member directory"
+    },
+    "forbidden": "You can no longer change club settings, so nothing was changed."
   }
 }

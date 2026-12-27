@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import messages from "../../messages/en-US.json" with { type: "json" };
-import { AppShell } from "./index";
+import { AppShell, type AppShellProps } from "./index";
 
 const nav = [
   { href: "/", label: "Home", icon: House },
@@ -13,15 +13,23 @@ const nav = [
 const intl = { locale: "en-US", timeZone: "UTC", messages } as const;
 const shell = { clubName: "Example Radio Club", nav, current: "/members", callsign: "N0CALL", children: "Members" };
 
-function renderShell() {
+function renderShell(props: Omit<AppShellProps, "children"> = shell) {
   return renderToStaticMarkup(
     <NextIntlClientProvider {...intl}>
-      <AppShell {...shell} />
+      <AppShell {...props}>{shell.children}</AppShell>
     </NextIntlClientProvider>,
   );
 }
 
 describe("AppShell", () => {
+  it("sets a callsign in the callsign face, and a name without a callsign in plain text", () => {
+    expect(renderShell()).toContain('<span class="ma-callsign">N0CALL</span>');
+    const { clubName, nav: items, current } = shell;
+    const html = renderShell({ clubName, nav: items, current, accountName: "Sample Member" });
+    expect(html).toContain("<span>Sample Member</span>");
+    expect(html).not.toContain("ma-callsign");
+  });
+
   it("puts the skip link first, then header, nav, main and footer", () => {
     const html = renderShell();
     const order = ['href="#main"', "<header", "<nav", "<main", "<footer"].map((tag) => html.indexOf(tag));

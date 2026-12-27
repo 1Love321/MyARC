@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { and, eq } from "drizzle-orm";
 import { Package } from "lucide-react";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { auditEntry, club, person, role, rolePermission, setting, withClub, type ClubTransaction } from "@/db";
 import { migrate } from "@/db/migrate";
+import { hasMessage } from "@/i18n/keys";
+import messages from "../../../messages/en-US.json";
 import { writeSetting } from "@/lib/settings";
 import { can, grantRole, isPermission, seedDefaultRoles, type Permission } from "@/lib/permissions";
 import {
@@ -15,6 +18,7 @@ import {
   moduleStates,
   notificationEnabled,
   registerModule,
+  saveModuleSwitches,
   setModuleEnabled,
 } from ".";
 
@@ -91,13 +95,31 @@ afterAll(async () => {
 });
 
 describe("module registry", () => {
-  it("declares admin as a core module and membership, finance and directory as switchable", () => {
+  it("declares dashboard and admin as core modules and membership, finance and directory as switchable", () => {
     expect(builtinModules.map((m) => [m.key, Boolean("core" in m && m.core)])).toEqual([
+      ["dashboard", true],
       ["admin", true],
       ["membership", false],
       ["finance", false],
       ["directory", false],
     ]);
+  });
+
+  it("gives every menu label and group a message, translated by the signed-in shell", () => {
+    const shell = readFileSync("src/app/(signed-in)/SignedInShell.tsx", "utf8");
+    const keys = builtinModules.flatMap((m) => ("menu" in m ? m.menu : []).flatMap((item) => [item.label, ...("group" in item ? [item.group] : [])]));
+    for (const key of new Set(keys)) {
+      expect(hasMessage(messages, `nav.${key}`), key).toBe(true);
+      expect(shell, key).toContain(`tNav("${key}")`);
+    }
+  });
+
+  it("names every switchable module on the admin page", () => {
+    const page = readFileSync("src/app/(signed-in)/admin/page.tsx", "utf8");
+    for (const m of builtinModules.filter((m) => !("core" in m && m.core))) {
+      expect(hasMessage(messages, `admin.modules.${m.key}`), m.key).toBe(true);
+      expect(page, m.key).toContain(`t("modules.${m.key}")`);
+    }
   });
 
   it("rejects a module whose keys don't start with its own key", () => {
@@ -187,6 +209,28 @@ describe("switches", () => {
     expect(await inA((tx) => isModuleOn(tx, "directory"))).toBe(false);
     expect(await withClub(clubB, (tx) => isModuleOn(tx, "directory"))).toBe(true);
     await inA((tx) => setModuleEnabled(tx, actor, "directory", true));
+  });
+});
+
+describe("saving the admin page's switches", () => {
+  const modulesAudit = () =>
+    inA((tx) =>
+      tx.select().from(auditEntry).where(and(eq(auditEntry.action, "setting.update"), eq(auditEntry.targetId, "club.modules"))),
+    );
+
+  it("refuses someone without admin.settings and changes nothing", async () => {
+    const before = (await modulesAudit()).length;
+    await expect(inA((tx) => saveModuleSwitches(tx, member, []))).rejects.toThrow(ModuleError);
+    expect(await inA((tx) => isModuleOn(tx, "finance"))).toBe(true);
+    expect((await modulesAudit()).length).toBe(before);
+  });
+
+  it("sets each switchable module from the ticked keys, ignores core and unknown keys, and audits with the person as actor", async () => {
+    await inA((tx) => saveModuleSwitches(tx, admin, ["membership", "directory", "inventory", "admin", "nonexistent"]));
+    expect(await inA((tx) => Promise.all(["finance", "membership", "admin"].map((key) => isModuleOn(tx, key))))).toEqual([false, true, true]);
+    expect((await modulesAudit()).at(-1)?.actor).toBe(admin);
+    await inA((tx) => saveModuleSwitches(tx, admin, ["membership", "directory", "inventory", "finance"]));
+    expect(await inA((tx) => isModuleOn(tx, "finance"))).toBe(true);
   });
 });
 
