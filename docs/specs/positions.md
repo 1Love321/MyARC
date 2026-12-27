@@ -23,7 +23,7 @@ Contributors writing later features (the positions screen in #22 and elections c
 
 ## Screens and states
 
-None. The officer history page from P0-09's done-when is part of the positions screen (#22); it reads `positionHistory`.
+None. The officer history page from P0-09's done-when is its own page (#23, docs/specs/officer-history.md); it reads `positionHistory`.
 
 ## Settings
 

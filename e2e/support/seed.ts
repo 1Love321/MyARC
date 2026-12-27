@@ -1,12 +1,13 @@
 // Prepares the database for the sign-in tests: the club the install serves, its address and a
 // transport that delivers to the local mail capture server. Sample data only.
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
-import { club, person, role, setting, verification, withClub } from "../../src/db/index.ts";
+import { and, eq, sql } from "drizzle-orm";
+import { club, person, position, role, setting, verification, withClub } from "../../src/db/index.ts";
 import { migrate } from "../../src/db/migrate.ts";
 import { createUserForPerson } from "../../src/lib/auth/index.ts";
 import { installedClubId } from "../../src/lib/install/index.ts";
 import { grantRole, seedDefaultRoles } from "../../src/lib/permissions/index.ts";
+import { createPosition, movePosition } from "../../src/lib/positions/index.ts";
 import { getSetting, setSetting } from "../../src/lib/settings/index.ts";
 import { MAIL_SMTP_PORT } from "./mail-capture.ts";
 
@@ -75,3 +76,26 @@ export async function clearClubLogo(clubId: string): Promise<void> {
 }
 
 const SAMPLE_LOGO = "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAYCAYAAABKtPtEAAAAcklEQVR4nO2SQQrAIAwEfUGf6MX/v6GSQyEIpVWThmZ3wKvuDJZCyBRHbWf0hk8R4acTvdGFN+JpQ6zIp4mwI58iAnQAC/kxguWd1tsYgAEYwEdePxQtyx/AAAwQG+B3QMsL8AEEaPkLaHkNrPgdcMLZ6VanUoPL2AaWAAAAAElFTkSuQmCC";
+
+/**
+ * Sample positions and terms for the officer history test, made once per club: Sample President
+ * held by Alex Sample, then Sam Example from 2025; Sample Treasurer held by Jordan Sample.
+ */
+export async function seedOfficerHistory(clubId: string): Promise<void> {
+  await withClub(clubId, async (tx) => {
+    // Phone and desktop workers seed at the same time; the lock makes the second one find the first's rows.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('e2e-officer-history'))`);
+    const [done] = await tx.select({ id: position.id }).from(position).where(and(eq(position.clubId, clubId), eq(position.name, "Sample President")));
+    if (done) return;
+    const people = await tx
+      .insert(person)
+      .values(["Alex Sample", "Sam Example", "Jordan Sample"].map((name) => ({ clubId, name, email: `n0call-${randomUUID()}@example.org` })))
+      .returning({ id: person.id });
+    const [alex, sam, jordan] = people.map((row) => row.id);
+    const president = await createPosition(tx, "system", "Sample President");
+    await movePosition(tx, "system", president, alex!, "2023-01-01");
+    await movePosition(tx, "system", president, sam!, "2025-01-01");
+    const treasurer = await createPosition(tx, "system", "Sample Treasurer");
+    await movePosition(tx, "system", treasurer, jordan!, "2024-03-15");
+  });
+}
