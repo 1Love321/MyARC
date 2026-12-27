@@ -64,6 +64,14 @@
   padding-left: var(--space-5);
 }
 
+/* A filter row: the field and its button side by side, wrapping on a phone. */
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
 /* Branding (P0-06). */
 .field,
 .color {

@@ -24,6 +24,7 @@ export async function SignedInShell({ current, children }: { current: string; ch
   const labels: Record<string, string> = {
     dashboard: tNav("dashboard"),
     admin: tNav("admin"),
+    jobs: tNav("jobs"),
     backups: tNav("backups"),
     email: tNav("email"),
     branding: tNav("branding"),
