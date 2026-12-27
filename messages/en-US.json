@@ -48,5 +48,11 @@
     "colPaid": "Paid this year",
     "tableEmpty": "No members yet. Add the first member to start the list.",
     "tableHeading": "Data table"
+  },
+  "email": {
+    "test": {
+      "subject": "Test email from {clubName}",
+      "body": "This is a test email from MyARC for {clubName}.\n\nIf you can read it, the club's email is set up correctly."
+    }
   }
 }
