@@ -194,12 +194,11 @@
     "primary": "Primary color",
     "secondary": "Accent color",
     "colorHelp": "A hex color such as #0d5c63. Leave it empty to use MyARC's colors.",
-    "contrastTitle": "As text on a light page, this color reaches {ratio}:1. Body text needs 4.5:1.",
-    "contrastBody": "{color} has the same hue and is easy to read. MyARC adjusts colors for the dark theme on its own.",
+    "contrastBody": "{color} has the same hue and is easy to read. MyARC uses it in place of your color until you choose another.",
     "applyFix": "Use {color}",
     "logo": "Logo",
     "logoHelp": "PNG, JPEG or WebP, up to 256 KB. It shows on a light background.",
-    "currentLogo": "Current logo",
+    "currentLogo": "Current logo: {alt}",
     "chooseLogo": "Choose a logo",
     "replaceLogo": "Replace the logo",
     "chosen": "Chosen: {name}. Save to use it.",
@@ -223,6 +222,10 @@
       "logoTooBig": "Choose an image of 256 KB or less.",
       "logoEmpty": "That file is empty. Choose another image.",
       "logoAlt": "Describe the logo, such as \"Sample Radio Club logo\"."
-    }
+    },
+    "contrastPrimary": "As text on a light page, this color reaches only {ratio}:1. Body text needs 4.5:1.",
+    "contrastAccent": "Text on a top bar in this color reaches only {ratio}:1. Body text needs 4.5:1.",
+    "applied": "{label} changed to {color}.",
+    "saving": "Saving branding…"
   }
 }

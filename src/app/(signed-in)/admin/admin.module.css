@@ -60,6 +60,35 @@
   display: flex;
   align-items: flex-end;
   gap: var(--space-3);
+  inline-size: 100%;
+}
+
+/* One width for every text field on the form. */
+.form :global(.ma-field) {
+  inline-size: 100%;
+}
+
+.colorRow :global(.ma-field) {
+  flex: 1;
+}
+
+.color {
+  inline-size: 100%;
+  max-inline-size: 28rem;
+}
+
+.errorList {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-5);
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .swatch {
@@ -88,5 +117,24 @@
 }
 
 .values dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
+}
+
+.values .swatch {
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+}
+
+/* The club's logo is made for light backgrounds: a light plate in dark themes too (ink is near-white there). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo {
+    background: var(--ink);
+  }
+}
+
+:root[data-theme="dark"] .logo {
+  background: var(--ink);
 }

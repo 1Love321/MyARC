@@ -40,7 +40,7 @@ export default async function BrandingPage({ searchParams }: { searchParams: Pro
       <div className="ma-pagehead">
         <h1 className="ma-title-1">{t("title")}</h1>
       </div>
-      <section className={styles.section} aria-label={t("title")}>
+      <section className={styles.section}>
         <p className="ma-muted">{t("intro")}</p>
         {saved && (
           <SaveResult>
@@ -61,9 +61,24 @@ export default async function BrandingPage({ searchParams }: { searchParams: Pro
               <dt>{t("callSign")}</dt>
               <dd className="ma-callsign">{data.callSign || t("none")}</dd>
               <dt>{t("primary")}</dt>
-              <dd>{data.colors.primary || t("default")}</dd>
+              <dd>
+                {data.colors.primary && <span className={styles.swatch} style={{ background: data.colors.primary }} aria-hidden />}
+                {data.colors.primary || t("default")}
+              </dd>
               <dt>{t("secondary")}</dt>
-              <dd>{data.colors.secondary || t("default")}</dd>
+              <dd>
+                {data.colors.secondary && <span className={styles.swatch} style={{ background: data.colors.secondary }} aria-hidden />}
+                {data.colors.secondary || t("default")}
+              </dd>
+              <dt>{t("logo")}</dt>
+              <dd>
+                {data.logo ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- served from the uploads volume, not optimized
+                  <img src={`/club-logo?v=${encodeURIComponent(data.logo.file)}`} alt={data.logo.alt} className={styles.logo} />
+                ) : (
+                  t("none")
+                )}
+              </dd>
             </dl>
           </>
         )}
