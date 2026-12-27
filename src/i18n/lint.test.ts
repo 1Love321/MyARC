@@ -21,5 +21,7 @@ describe("the literal-string lint rule", () => {
   it("allows text from the message file and non-text attributes", async () => {
     const code = 'export const Intro = ({ t }: { t: (key: string) => string }) => <p className="ma-main" id="x">{t("intro")}</p>;\n';
     expect(await literalStringErrors("src/app/sample.tsx", code)).toBe(0);
+    const props = 'export const B = ({ t }: { t: (key: string) => string }) => <Button variant="primary" aria-describedby="why"><StatusBadge tone="success">{t("a")}</StatusBadge></Button>;\n';
+    expect(await literalStringErrors("src/app/sample.tsx", props)).toBe(0);
   });
 }, 60_000);
