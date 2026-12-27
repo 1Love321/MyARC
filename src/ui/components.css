@@ -11,3 +11,10 @@
 .ma-btn-danger:hover { background: var(--danger); border-color: var(--danger); }
 
 .ma-alert-action { margin-top: var(--space-3); }
+
+/* Data table */
+.ma-table-wrap:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+/* The first column stays in view while the table scrolls sideways. */
+.ma-table th:first-child, .ma-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-raised); }
+.ma-sort { min-height: var(--control-height-compact); border-radius: var(--radius-sm); }
+.ma-sort[data-focus-visible] { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
