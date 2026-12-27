@@ -3,7 +3,7 @@
 // they are older it is skipped here and proved by docker/check-volumes.sh in CI's docker job.
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -155,10 +155,13 @@ describe.runIf(toolsReady)("backup and restore round trip", () => {
     expect(snapshot(target).counts["public.club"]).toBe(2);
     expect(readFileSync(join(root, "fresh-uploads/logo.png"), "utf8")).toBe("sample upload");
     expect(readFileSync(fresh.keyPath, "utf8")).toBe(readFileSync(join(root, "secrets/master-key"), "utf8"));
+    expect(statSync(fresh.keyPath).mode & 0o777).toBe(0o400);
     expect(psql(target, "select count(*) from pg_class where relname = 'club' and relforcerowsecurity")).toBe("1");
 
     writeFileSync(join(root, "fresh-uploads/added.txt"), "added after the restore");
     psql(target, `delete from setting where club_id = '${b}'`);
+    // The restored key is read-only (mode 400), so it is replaced rather than written over.
+    rmSync(fresh.keyPath);
     writeFileSync(fresh.keyPath, "a key changed after the restore");
     const changed = snapshot(target);
     await expect(restoreBackup(file, fresh)).rejects.toBeInstanceOf(RestoreRefusedError);
