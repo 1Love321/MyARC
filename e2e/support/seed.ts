@@ -8,7 +8,7 @@ import { createUserForPerson } from "../../src/lib/auth/index.ts";
 import { installedClubId } from "../../src/lib/install/index.ts";
 import { grantRole, seedDefaultRoles } from "../../src/lib/permissions/index.ts";
 import { createPosition, movePosition } from "../../src/lib/positions/index.ts";
-import { setSetting } from "../../src/lib/settings/index.ts";
+import { getSetting, setSetting } from "../../src/lib/settings/index.ts";
 import { MAIL_SMTP_PORT } from "./mail-capture.ts";
 
 export async function seedClub(address: string): Promise<string> {
@@ -20,11 +20,22 @@ export async function seedClub(address: string): Promise<string> {
   }
   await withClub(clubId, (tx) => seedDefaultRoles(tx, "system"));
   await setSetting(clubId, "club.address", address);
+  // Only once: the email settings test changes the SMTP port while other files seed in parallel.
+  if ((await getSetting(clubId, "email.transport")) !== "smtp") await sendToMailCapture(clubId, MAIL_SMTP_PORT);
+  return clubId;
+}
+
+/** Sends the club's email to the local mail capture server on the given SMTP port. */
+export async function sendToMailCapture(clubId: string, port: number): Promise<void> {
   await setSetting(clubId, "email.transport", "smtp");
-  await setSetting(clubId, "email.smtp", { host: "127.0.0.1", port: MAIL_SMTP_PORT, secure: false, username: "" });
+  await setSetting(clubId, "email.smtp", { host: "127.0.0.1", port, secure: false, username: "" });
   await setSetting(clubId, "email.smtpPassword", "");
   await setSetting(clubId, "email.from", { name: "Sample Radio Club", address: "club@example.org" });
-  return clubId;
+}
+
+/** Changes a member's email address, such as to one the mail capture server refuses. */
+export async function setMemberEmail(clubId: string, email: string, newEmail: string): Promise<void> {
+  await withClub(clubId, (tx) => tx.update(person).set({ email: newEmail }).where(and(eq(person.clubId, clubId), eq(person.email, email))));
 }
 
 /** A new person who can sign in, optionally granted one of the default roles; returns their email address. */
