@@ -1,10 +1,87 @@
-/* The positions screens: a List page. */
+/* The positions screens: a List page, and a Wizard of one column within measure. */
 .page {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
 }
 
-.page > p {
+.page > p,
+.page h2 {
   margin: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: var(--measure);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Links in tables and answer lists still get a full-size target. */
+.target {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+}
+
+.nameCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* The wizard's step list; the current step is marked with aria-current and weight, not color alone. */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--ink-muted);
+}
+
+.steps [aria-current="step"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Check your answers: each row is the question, the answer, then its Change link; stacked on phones. */
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.answers > div {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-1);
+}
+
+.answers dt {
+  color: var(--ink-muted);
+}
+
+.answers dd {
+  margin: 0;
+}
+
+@media (min-width: 40em) {
+  .answers > div {
+    grid-template-columns: 1fr 2fr 1fr;
+    gap: var(--space-4);
+    align-items: center;
+  }
+}
+
+.problem {
+  display: block;
 }
