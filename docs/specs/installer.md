@@ -46,7 +46,7 @@ The wizard screens and redirects (#18), the branding screen, call sign and movin
 - The audit actor is `"system"` for every step, since no one is signed in yet.
 - Fiscal year start is a month; the fiscal year starts on its first day.
 - Entity type is the legal form only (unincorporated association or nonprofit corporation); 501(c) status is a separate tax status for Phase 6.
-- Until the uploads volume exists (#26), the logo is kept in the `club.logo` setting as base64 with its type and alt text; 256 KB keeps that small. SVG is not accepted, since it can carry scripts.
+- The logo is written to the uploads volume through `src/lib/uploads` (#26, [branding.md](branding.md)) and the `club.logo` setting keeps its file name, type and alt text; it is limited to 256 KB. SVG is not accepted, since it can carry scripts.
 - Colors are stored lowercased. The contrast adjustment happens when the theme is built (`clubTheme`), so any `#rrggbb` color is accepted.
 - Validation codes are machine codes; the wizard (#18) turns them into messages from the message file.
 - The installer does not add the `/api/auth` route: nothing in this issue signs in.

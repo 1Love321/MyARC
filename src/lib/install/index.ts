@@ -10,6 +10,7 @@ import { grantRole, seedDefaultRoles } from "@/lib/permissions";
 import { writeSetting } from "@/lib/settings";
 import { ENTITY_TYPES, LOGO_MAX_BYTES, LOGO_TYPES, US_STATES } from "@/lib/settings/club-values";
 import { settingRegistry } from "@/lib/settings/registry";
+import { checkUpload, saveUpload, UploadError } from "@/lib/uploads";
 
 export type InstallState = "needs-install" | "installed";
 
@@ -20,13 +21,6 @@ export { installedClubId };
 export async function installState(): Promise<InstallState> {
   return (await installedClubId()) ? "installed" : "needs-install";
 }
-
-// The first bytes each accepted logo type starts with, so the type can't be claimed falsely.
-const SIGNATURES: Record<(typeof LOGO_TYPES)[number], (bytes: Buffer) => boolean> = {
-  "image/png": (b) => b.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex")),
-  "image/jpeg": (b) => b.subarray(0, 3).equals(Buffer.from("ffd8ff", "hex")),
-  "image/webp": (b) => b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP",
-};
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const color = z.union([z.literal(""), z.string().regex(/^#[0-9a-fA-F]{6}$/).transform((c) => c.toLowerCase())]).nullish();
@@ -42,9 +36,13 @@ const schema = z.object({
   logo: z
     .object({ type: z.enum(LOGO_TYPES), data: z.base64(), alt: text(200) })
     .superRefine((logo, ctx) => {
-      const bytes = Buffer.from(logo.data, "base64");
-      if (bytes.length > LOGO_MAX_BYTES) ctx.addIssue({ code: "too_big", origin: "file", maximum: LOGO_MAX_BYTES, message: "Logo too big" });
-      else if (!SIGNATURES[logo.type](bytes)) ctx.addIssue({ code: "custom", message: "Logo bytes don't match its type" });
+      try {
+        checkUpload("logo", Buffer.from(logo.data, "base64"), logo.type);
+      } catch (error) {
+        if (!(error instanceof UploadError)) throw error;
+        if (error.code === "tooBig") ctx.addIssue({ code: "too_big", origin: "file", maximum: LOGO_MAX_BYTES, message: "Logo too big" });
+        else ctx.addIssue({ code: "custom", message: "Logo bytes don't match its type" });
+      }
     })
     .nullish(),
   adminName: text(200),
@@ -99,7 +97,11 @@ export async function install(input: InstallInput): Promise<InstallResult> {
       await writeSetting(tx, clubId, "club.timeZone", answers.timeZone, actor);
       await writeSetting(tx, clubId, "club.fiscalYearStart", answers.fiscalYearStart, actor);
       await writeSetting(tx, clubId, "club.colors", { primary: answers.primaryColor ?? "", secondary: answers.secondaryColor ?? "" }, actor);
-      if (answers.logo) await writeSetting(tx, clubId, "club.logo", answers.logo, actor);
+      if (answers.logo) {
+        const { type, data, alt } = answers.logo;
+        const file = await saveUpload(tx, clubId, "logo", Buffer.from(data, "base64"), type);
+        await writeSetting(tx, clubId, "club.logo", { file, type, alt }, actor);
+      }
       await seedDefaultRoles(tx, actor);
 
       const [admin] = await tx

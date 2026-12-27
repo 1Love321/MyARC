@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineSetting } from "./define.ts";
-import { ENTITY_TYPES, LOGO_MAX_BYTES, LOGO_TYPES, US_STATES } from "./club-values.ts";
+import { ENTITY_TYPES, LOGO_TYPES, UPLOAD_FILE, US_STATES } from "./club-values.ts";
 
 const timeZones = new Set(["UTC", ...Intl.supportedValuesOf("timeZone")]);
 const color = z.union([z.literal(""), z.string().regex(/^#[0-9a-f]{6}$/, "Must be a lowercase #rrggbb color")]);
@@ -30,19 +30,21 @@ export const settingRegistry = {
   "club.fiscalYearStart": defineSetting({ schema: z.number().int().min(1).max(12), default: 1, secret: false }),
   /** The club's primary and secondary colors for clubTheme (P0-06); empty uses the design system's. */
   "club.colors": defineSetting({ schema: z.object({ primary: color, secondary: color }), default: { primary: "", secondary: "" }, secret: false }),
-  /** The club's logo as base64 with its type and alt text, until the uploads volume holds it (#26). */
+  /** The club's logo (P0-06): the file's name on the uploads volume (src/lib/uploads), its type and alt text. */
   "club.logo": defineSetting({
     schema: z.union([
       z.null(),
       z.object({
+        file: z.string().regex(UPLOAD_FILE),
         type: z.enum(LOGO_TYPES),
-        data: z.base64().max(Math.ceil(LOGO_MAX_BYTES / 3) * 4),
         alt: z.string().trim().min(1).max(200),
       }),
     ]),
     default: null,
     secret: false,
   }),
+  /** The folder uploaded files are kept in (P0-06): the uploads volume. Not edited in the admin area. */
+  "uploads.path": defineSetting({ schema: z.string().startsWith("/"), default: "/var/lib/myarc/uploads", secret: false }),
   /** Which modules are on (P0-05): module key to on or off. A module not named here uses its default; core modules are always on. */
   "club.modules": defineSetting({ schema: z.record(z.string(), z.boolean()), default: {}, secret: false }),
   /** Which transport delivers the club's email (P0-13); `none` until an administrator sets one up. */

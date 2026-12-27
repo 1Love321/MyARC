@@ -11,3 +11,7 @@ export const ENTITY_TYPES = ["unincorporatedAssociation", "nonprofitCorporation"
 /** Logo types the installer and branding accept. SVG is left out, since it can carry scripts. */
 export const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 export const LOGO_MAX_BYTES = 256 * 1024;
+
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+/** The names src/lib/uploads gives files: <club id>/<kind>-<uuid>.<ext>. */
+export const UPLOAD_FILE = new RegExp(`^(${UUID})/[a-z]+-${UUID}\\.(png|jpg|webp)$`);

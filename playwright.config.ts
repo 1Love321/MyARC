@@ -50,7 +50,8 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"], launchOptions }, testIgnore: [clubLogoTest, installTest], dependencies: ["install-desktop"] },
     // The club-logo test changes the club's logo, so it runs after every other test.
     { name: "desktop-logo", use: { ...devices["Desktop Chrome"], launchOptions }, testMatch: clubLogoTest, dependencies: ["desktop", "phone"] },
-    { name: "phone-logo", use: { ...devices["Pixel 7"], launchOptions }, testMatch: clubLogoTest, dependencies: ["desktop", "phone"] },
+    // After desktop-logo, so the two never change the logo at the same time.
+    { name: "phone-logo", use: { ...devices["Pixel 7"], launchOptions }, testMatch: clubLogoTest, dependencies: ["desktop-logo"] },
   ],
   webServer: [
     {
