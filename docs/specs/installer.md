@@ -42,7 +42,7 @@ The wizard screens and redirects (#18), the branding screen, call sign and movin
 - ESLint lets only `src/lib/install` import `src/db/install.ts`, and only test files import the test helper `src/db/scratch-database.ts`, which gives each installer test an empty database of its own.
 - Optional fields (colors, logo) may be left out, empty or `null`.
 - One install has one club. A hosted multi-club service needs another way to create clubs.
-- Settings and the user are written inside the installer's transaction through `setSettingIn` and `createUserForPersonIn`, transaction-taking forms of `setSetting` and `createUserForPerson`, which now wrap them.
+- Settings and the user are written inside the installer's transaction through `writeSetting` and `createUserForPersonIn`, the transaction-taking forms of `setSetting` and `createUserForPerson`.
 - The audit actor is `"system"` for every step, since no one is signed in yet.
 - Fiscal year start is a month; the fiscal year starts on its first day.
 - Entity type is the legal form only (unincorporated association or nonprofit corporation); 501(c) status is a separate tax status for Phase 6.

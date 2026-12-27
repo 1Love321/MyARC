@@ -7,7 +7,7 @@ import { AlreadyInstalledError, installedClubId, withNewClub } from "@/db/instal
 import { recordAudit } from "@/lib/audit";
 import { createUserForPersonIn } from "@/lib/auth";
 import { grantRole, seedDefaultRoles } from "@/lib/permissions";
-import { setSettingIn } from "@/lib/settings";
+import { writeSetting } from "@/lib/settings";
 import { ENTITY_TYPES, LOGO_MAX_BYTES, LOGO_TYPES, US_STATES } from "@/lib/settings/club-values";
 import { settingRegistry } from "@/lib/settings/registry";
 
@@ -85,13 +85,12 @@ export async function install(input: InstallInput): Promise<InstallResult> {
   try {
     return await withNewClub(answers.clubName, async (tx, clubId) => {
       await recordAudit(tx, { actor, action: "club.create", targetType: "club", targetId: clubId, after: { name: answers.clubName } });
-      const set = setSettingIn.bind(null, tx, clubId);
-      await set("club.state", answers.state, { actor });
-      await set("club.entityType", answers.entityType, { actor });
-      await set("club.timeZone", answers.timeZone, { actor });
-      await set("club.fiscalYearStart", answers.fiscalYearStart, { actor });
-      await set("club.colors", { primary: answers.primaryColor ?? "", secondary: answers.secondaryColor ?? "" }, { actor });
-      if (answers.logo) await set("club.logo", answers.logo, { actor });
+      await writeSetting(tx, clubId, "club.state", answers.state, actor);
+      await writeSetting(tx, clubId, "club.entityType", answers.entityType, actor);
+      await writeSetting(tx, clubId, "club.timeZone", answers.timeZone, actor);
+      await writeSetting(tx, clubId, "club.fiscalYearStart", answers.fiscalYearStart, actor);
+      await writeSetting(tx, clubId, "club.colors", { primary: answers.primaryColor ?? "", secondary: answers.secondaryColor ?? "" }, actor);
+      if (answers.logo) await writeSetting(tx, clubId, "club.logo", answers.logo, actor);
       await seedDefaultRoles(tx, actor);
 
       const [admin] = await tx

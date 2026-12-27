@@ -4,6 +4,8 @@
 import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { person, role, roleGrant, rolePermission, type ClubTransaction } from "@/db";
 import { recordAudit } from "@/lib/audit";
+import { moduleOfPermission } from "@/lib/modules/registry.ts";
+import { isModuleOn } from "@/lib/modules/state.ts";
 import { isPermission, type Permission } from "./catalog.ts";
 import defaultRoles from "./default-roles.json";
 
@@ -101,10 +103,14 @@ export async function revokeRole(tx: ClubTransaction, actor: string, roleId: str
   await recordAudit(tx, { actor, action: "role.revoke", targetType: "role", targetId: roleId, before: target.columns });
 }
 
-/** True when any role with this permission is granted to the person, a position they hold or a committee they belong to. */
+/**
+ * True when any role with this permission is granted to the person, a position they hold or a
+ * committee they belong to, and the module that declares the permission is on (P0-05).
+ */
 export async function can(tx: ClubTransaction, personId: string, permission: Permission): Promise<boolean> {
   if (!isPermission(permission)) throw new TypeError(`Unknown permission: ${String(permission)}`);
   if (!UUID.test(personId)) return false;
+  if (!(await isModuleOn(tx, moduleOfPermission(permission)!.key))) return false;
   const clubId = await currentClub(tx);
   const positions: string[] = [];
   const committees: string[] = [];
