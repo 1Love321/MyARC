@@ -94,6 +94,24 @@ describe("encryptSecret and decryptSecret", () => {
     expect(raw).toHaveLength(12 + 4 + 16);
   });
 
+  it("is AES-256-GCM under the myarc:secret-encryption subkey with v1: as additional data", async () => {
+    const { createDecipheriv } = await import("node:crypto");
+    const raw = Buffer.from(encryptSecret("N0CALL").slice(3), "base64url");
+    const decipher = createDecipheriv("aes-256-gcm", deriveKey("myarc:secret-encryption"), raw.subarray(0, 12));
+    decipher.setAAD(Buffer.from("v1:"));
+    decipher.setAuthTag(raw.subarray(raw.length - 16));
+    const text = Buffer.concat([decipher.update(raw.subarray(12, raw.length - 16)), decipher.final()]);
+    expect(text.toString("utf8")).toBe("N0CALL");
+  });
+
+  it("reports a missing master key as a MasterKeyError naming the path", () => {
+    const sealed = encryptSecret("api-key-123");
+    const path = join(dir, "gone");
+    process.env.MYARC_KEY_PATH = path;
+    expect(() => decryptSecret(sealed)).toThrow(MasterKeyError);
+    expect(() => decryptSecret(sealed)).toThrow(path);
+  });
+
   it("fails when any byte is changed", () => {
     const sealed = encryptSecret("api-key-123");
     const raw = Buffer.from(sealed.slice(3), "base64url");
@@ -110,6 +128,8 @@ describe("encryptSecret and decryptSecret", () => {
     ["unknown version", (s: string) => `v9:${s.slice(3)}`],
     ["no prefix", (s: string) => s.slice(3)],
     ["empty", () => ""],
+    ["not base64url", (s: string) => `${s.slice(0, 10)}+/${s.slice(10)}`],
+    ["padded", (s: string) => `${s}=`],
   ])("fails when %s", (_label, change) => {
     expect(() => decryptSecret(change(encryptSecret("api-key-123")))).toThrow(SecretDecryptError);
   });

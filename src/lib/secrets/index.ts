@@ -76,15 +76,21 @@ export function decryptSecret(sealed: string): string {
   if (!sealed.startsWith(VERSION)) {
     throw new SecretDecryptError("The secret has no known version prefix.");
   }
-  const raw = Buffer.from(sealed.slice(VERSION.length), "base64url");
+  const encoded = sealed.slice(VERSION.length);
+  const raw = Buffer.from(encoded, "base64url");
+  if (raw.toString("base64url") !== encoded) {
+    throw new SecretDecryptError("The secret is not valid base64url.");
+  }
   if (raw.length < NONCE_BYTES + TAG_BYTES) {
     throw new SecretDecryptError("The secret is too short to be valid.");
   }
   const nonce = raw.subarray(0, NONCE_BYTES);
   const tag = raw.subarray(raw.length - TAG_BYTES);
   const body = raw.subarray(NONCE_BYTES, raw.length - TAG_BYTES);
+  // Outside the try, so a missing or malformed key file gives its own MasterKeyError.
+  const key = deriveKey(ENCRYPTION_PURPOSE);
   try {
-    const decipher = createDecipheriv("aes-256-gcm", deriveKey(ENCRYPTION_PURPOSE), nonce, {
+    const decipher = createDecipheriv("aes-256-gcm", key, nonce, {
       authTagLength: TAG_BYTES,
     });
     decipher.setAAD(Buffer.from(VERSION));
