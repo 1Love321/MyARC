@@ -122,3 +122,18 @@ export const twoFactor = pgTable(
   },
   (t) => [index("two_factor_secret_idx").on(t.secret), index("two_factor_user_id_idx").on(t.userId), clubPolicy()],
 );
+
+/**
+ * One wrong authenticator-app or backup code from a signed-in person (docs/specs/strong-sign-in.md).
+ * Kept in the database so the lock survives a restart and holds across processes.
+ */
+export const wrongCode = pgTable(
+  "wrong_code",
+  {
+    id: id(),
+    clubId: clubId(),
+    userId: userId(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("wrong_code_user_id_created_at_idx").on(t.userId, t.createdAt), clubPolicy()],
+);

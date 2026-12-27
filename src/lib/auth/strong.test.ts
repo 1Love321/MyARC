@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, eq, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { club, passkey, person, role, session, setting, twoFactor, user, withClub } from "@/db";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { auditEntry, club, passkey, person, role, session, setting, twoFactor, user, withClub, wrongCode } from "@/db";
 import { migrate } from "@/db/migrate";
 import { grantRole, seedDefaultRoles } from "@/lib/permissions";
 import { createPosition, movePosition } from "@/lib/positions";
@@ -49,8 +49,8 @@ function needs(personId: string) {
   return withClub(clubId, (tx) => needsStrongSignIn(tx, clubId, personId));
 }
 
-function post(who: Someone, path: string, body: unknown = {}) {
-  return authHandler(
+function post(who: Someone, path: string, body: unknown = {}, handler = authHandler) {
+  return handler(
     clubId,
     new Request(`${address}/api/auth${path}`, {
       method: "POST",
@@ -86,6 +86,11 @@ function setStrong(who: Someone, strong: boolean) {
   return withClub(clubId, (tx) =>
     tx.update(session).set({ strong }).where(and(eq(session.clubId, clubId), eq(session.userId, who.userId))),
   );
+}
+
+async function wrongCodeCount(who: Someone) {
+  const rows = await withClub(clubId, (tx) => tx.select({ id: wrongCode.id }).from(wrongCode).where(eq(wrongCode.userId, who.userId)));
+  return rows.length;
 }
 
 async function today() {
@@ -257,6 +262,57 @@ describe("making a session strong", () => {
     for (let i = 0; i < 5; i++) expect((await post(admin, "/two-factor/verify-totp", { code: wrong })).status).toBe(401);
     expect((await post(admin, "/two-factor/verify-totp", { code: totp(totpURI) })).status).toBe(429);
     expect(await strongSessions(admin)).toEqual([false]);
+  });
+
+  it("keeps the count in the database: a reloaded auth module still refuses, and the lock ends after 15 minutes", async () => {
+    const admin = await someone("administrator");
+    await setStrong(admin, true);
+    const { totpURI, backupCodes } = await turnAppOn(admin);
+    await setStrong(admin, false);
+    const wrong = totp(totpURI) === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 4; i++) expect((await post(admin, "/two-factor/verify-totp", { code: wrong })).status).toBe(401);
+    expect((await post(admin, "/two-factor/verify-backup-code", { code: "wrong-code" })).status).toBe(401);
+    expect(await wrongCodeCount(admin)).toBe(5);
+
+    // As after a restart: a fresh copy of the module, with nothing in memory.
+    vi.resetModules();
+    const reloaded = (await import("./index.ts")).authHandler;
+    const refused = await post(admin, "/two-factor/verify-backup-code", { code: backupCodes[0] }, reloaded);
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({ code: "TOO_MANY_ATTEMPTS" });
+    expect(await strongSessions(admin)).toEqual([false]);
+
+    // Sixteen minutes on, the wrong codes no longer count.
+    await withClub(clubId, (tx) =>
+      tx.update(wrongCode).set({ createdAt: sql`${wrongCode.createdAt} - interval '16 minutes'` }).where(eq(wrongCode.userId, admin.userId)),
+    );
+    expect((await post(admin, "/two-factor/verify-backup-code", { code: backupCodes[0] }, reloaded)).status).toBe(200);
+    expect(await strongSessions(admin)).toEqual([true]);
+    expect(await wrongCodeCount(admin)).toBe(0);
+  });
+
+  it("audits each wrong code and the lock", async () => {
+    const admin = await someone("administrator");
+    await setStrong(admin, true);
+    const { totpURI } = await turnAppOn(admin);
+    await setStrong(admin, false);
+    const wrong = totp(totpURI) === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 4; i++) await post(admin, "/two-factor/verify-totp", { code: wrong });
+    await post(admin, "/two-factor/verify-backup-code", { code: "wrong-code" });
+    await post(admin, "/two-factor/verify-totp", { code: wrong });
+    const entries = await withClub(clubId, (tx) =>
+      tx
+        .select({ actor: auditEntry.actor, action: auditEntry.action, targetType: auditEntry.targetType, after: auditEntry.after })
+        .from(auditEntry)
+        .where(and(eq(auditEntry.clubId, clubId), eq(auditEntry.targetId, admin.personId)))
+        .orderBy(auditEntry.seq),
+    );
+    const codes = entries.filter((entry) => entry.action.startsWith("code."));
+    expect(codes).toEqual([
+      ...[1, 2, 3, 4].map((attempts) => ({ actor: admin.personId, action: "code.wrong", targetType: "person", after: { kind: "app", attempts } })),
+      { actor: admin.personId, action: "code.wrong", targetType: "person", after: { kind: "backup", attempts: 5 } },
+      { actor: admin.personId, action: "code.lock", targetType: "person", after: { minutes: 15 } },
+    ]);
   });
 });
 
