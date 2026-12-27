@@ -28,3 +28,4 @@ Each decision starts as **Proposed**, copied from the planning documents. When t
 | [0018](0018-tooling.md) | Tooling and versions | Accepted |
 | [0019](0019-contributions.md) | Contribution terms: no CLA or DCO for now | Accepted |
 | [0020](0020-interface-text.md) | Interface text: next-intl and eslint-plugin-i18next | Accepted |
+| [0021](0021-ui-libraries.md) | Interface libraries: React Aria Components and lucide-react | Accepted |

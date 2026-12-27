@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import "@/ui/tokens.css";
 import "../../docs/design/system/components/bundle.css";
+import "@/ui/components.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("app");
