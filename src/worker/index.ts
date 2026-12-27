@@ -2,12 +2,7 @@
 import { registerHandler, startJobs, stopJobs } from "../lib/jobs/index.ts";
 import { handlers } from "./handlers.ts";
 
-await startJobs({ worker: true });
-for (const { name, handler, retry } of handlers) {
-  await registerHandler(name, handler, retry);
-}
-console.log(`Worker started with ${handlers.length} job handler(s).`);
-
+// Signal handlers come first, so a stop request during start-up still stops gracefully.
 let stopping = false;
 async function stop(signal: string) {
   if (stopping) return;
@@ -23,3 +18,9 @@ async function stop(signal: string) {
 }
 process.on("SIGTERM", () => void stop("SIGTERM"));
 process.on("SIGINT", () => void stop("SIGINT"));
+
+await startJobs({ worker: true });
+for (const { name, handler, retry } of handlers) {
+  await registerHandler(name, handler, retry);
+}
+console.log(`Worker started with ${handlers.length} job handler(s).`);
