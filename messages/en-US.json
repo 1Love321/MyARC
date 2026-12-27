@@ -165,7 +165,21 @@
     "dashboard": "Dashboard",
     "admin": "Settings",
     "officers": "Officers",
-    "positions": "Positions"
+    "positions": "Positions",
+    "officerHistory": "Officer history"
+  },
+  "officerHistory": {
+    "title": "Officer history",
+    "holder": "Holder",
+    "start": "Start date",
+    "end": "End date",
+    "current": "Current",
+    "upcoming": "Upcoming",
+    "empty": "No position has had a holder yet. Holders show here once an administrator fills a position.",
+    "positionEmpty": "No one has held this position yet.",
+    "errorTitle": "Officer history couldn’t be loaded",
+    "errorBody": "Try again in a few minutes. If it keeps happening, tell your club’s administrator.",
+    "tryAgain": "Try again"
   },
   "dashboard": {
     "title": "Dashboard",
