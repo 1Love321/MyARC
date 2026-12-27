@@ -2,6 +2,7 @@
 Same commands in bash and PowerShell. Node.js version is in .nvmrc (26 LTS); pnpm 12 (`npm install -g pnpm@12.29.0`).
 - Install: pnpm install
 - Database for development: docker compose up -d db (in cloud sessions there is no Docker; the setup script starts PostgreSQL locally)
+- Apply database migrations: pnpm db:migrate; after changing src/db/schema/, generate one with pnpm db:generate --name <topic>
 - Dev server: pnpm dev (http://localhost:3000)
 - Type-check: pnpm typecheck
 - Lint: pnpm lint (warnings fail)
@@ -20,7 +21,7 @@ Same commands in bash and PowerShell. Node.js version is in .nvmrc (26 LTS); pnp
 
 # Conventions
 - Use the terms in docs/glossary.md in code and UI text
-- Every table has club_id; every query is scoped by it
+- Every table has club_id (use clubIdColumn() and clubPolicy() from src/db); app code reaches the database only through withClub from @/db
 - Settings live in the database and the admin UI, never in new env vars
 - UI uses only components from src/ui and tokens from the design system in docs/design/system/
 - Money is integer cents in a double-entry ledger; reverse a posted entry, never edit it
