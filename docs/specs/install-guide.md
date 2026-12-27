@@ -45,4 +45,4 @@ None.
 - Sample hardware advice (a Raspberry Pi 4 or 5 with 4 GB, a VM with 2 GB of memory) is a suggestion, not a measured minimum.
 - Sample values only: the server address `203.0.113.10` (a documentation address) and the user name `club`.
 - The guide starts MyARC with `docker compose up -d --wait web worker`, the form `docker/check-volumes.sh` runs in CI, rather than plain `docker compose up -d --wait`, which also waits on the one-shot `init` service.
-- Backups are copied off the server in two steps: `docker compose cp worker:/var/lib/myarc/backups/. ./myarc-backups` on the server (the trailing `/.` copies the files into the folder, so running it again doesn't nest a second folder), then `scp` from the volunteer's computer. `docs/operations/backup.md` still shows the form without `/.`; that is left to its own change.
+- Backups are copied off the server in two steps: `docker compose cp worker:/var/lib/myarc/backups/. ./myarc-backups` on the server (the trailing `/.` copies the files into the folder, so running it again doesn't nest a second folder), then `scp` from the volunteer's computer. `docs/operations/backup.md` shows the same command (#104).
