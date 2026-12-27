@@ -1,6 +1,8 @@
 // Prepares the database for the sign-in tests: the club the install serves, its address and a
 // transport that delivers to the local mail capture server. Sample data only.
 import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { and, eq, sql } from "drizzle-orm";
 import { club, person, position, role, setting, verification, withClub } from "../../src/db/index.ts";
 import { migrate } from "../../src/db/migrate.ts";
@@ -9,6 +11,7 @@ import { installedClubId } from "../../src/lib/install/index.ts";
 import { grantRole, seedDefaultRoles } from "../../src/lib/permissions/index.ts";
 import { createPosition, movePosition } from "../../src/lib/positions/index.ts";
 import { getSetting, setSetting } from "../../src/lib/settings/index.ts";
+import { saveUpload } from "../../src/lib/uploads/index.ts";
 import { MAIL_SMTP_PORT } from "./mail-capture.ts";
 
 export async function seedClub(address: string): Promise<string> {
@@ -20,6 +23,8 @@ export async function seedClub(address: string): Promise<string> {
   }
   await withClub(clubId, (tx) => seedDefaultRoles(tx, "system"));
   await setSetting(clubId, "club.address", address);
+  // Only the container can write to the uploads volume; the app and the tests share this folder.
+  await setSetting(clubId, "uploads.path", join(tmpdir(), "myarc-e2e-uploads"));
   // Only once: the email settings test changes the SMTP port while other files seed in parallel.
   if ((await getSetting(clubId, "email.transport")) !== "smtp") await sendToMailCapture(clubId, MAIL_SMTP_PORT);
   return clubId;
@@ -105,7 +110,8 @@ export async function clubNameOf(clubId: string): Promise<string> {
 
 /** Gives the club a logo: a teal circle on a transparent ground, 64 by 24 pixels. */
 export async function setClubLogo(clubId: string): Promise<void> {
-  await setSetting(clubId, "club.logo", { type: "image/png", data: SAMPLE_LOGO, alt: "Sample Radio Club" });
+  const file = await withClub(clubId, (tx) => saveUpload(tx, clubId, "logo", Buffer.from(SAMPLE_LOGO, "base64"), "image/png"));
+  await setSetting(clubId, "club.logo", { file, type: "image/png", alt: "Sample Radio Club" });
 }
 
 /** Removes the club's logo: no row means no logo, as before the installer stored one. */

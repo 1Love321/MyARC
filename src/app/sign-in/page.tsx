@@ -43,7 +43,7 @@ export default async function SignInPage() {
         {clubLogo ? (
           // The club's logo is made for light backgrounds, so it sits on a light plate in both themes.
           <Image
-            src={`data:${clubLogo.type};base64,${clubLogo.data}`}
+            src={`/club-logo?v=${encodeURIComponent(clubLogo.file)}`}
             alt={branding.name || clubLogo.alt}
             width={320}
             height={96}
