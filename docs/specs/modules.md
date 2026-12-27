@@ -28,7 +28,8 @@ Part 2 (screens):
 8. The dashboard at `/` (Dashboard page type) is inside AppShell with the person's menu, and shows an empty state.
 9. The admin area at `/admin` lists the modules with a switch each. Only people with `admin.settings` can change a switch; people with `admin.access` only see the switches read-only; others get a not-found page. Each change is audited (criterion 3).
 10. Playwright with axe (WCAG 2.2 AA) passes on both screens in the phone and desktop projects, light and dark; screenshots are saved in `screenshots/`.
-11. Adding an admin settings page (such as the backup storage screen in #30) means adding one menu item to the admin module and one route under `src/app/(signed-in)/admin/`.
+11. Adding an admin settings page (such as the backup storage screen in #30) means adding one menu item to the admin module in `src/lib/modules/registry.ts`, its label to `SignedInShell.tsx` and `messages/en-US.json`, and one route under `src/app/(signed-in)/admin/` that renders `SignedInShell` and checks its permission.
+12. Anyone signed out who opens `/` or `/admin` is sent to the sign-in page.
 
 ## Screens and states
 
@@ -52,3 +53,13 @@ Part 2: dashboard (empty state), admin modules page (list of switches; saving, s
 - A permission or notification type key starts with its module key (`inventory.view`, `inventory.lowStock`); `defineModule` rejects one that doesn't.
 - The settings store gains `readSetting(tx, …)` and `writeSetting(tx, …)` so a switch change, its permission check and its audit entry share one transaction; `getSetting` and `setSetting` keep working as before.
 - Menu item labels are message keys; the page translates them.
+- Part 2: the switches are checkboxes ("Modules that are on") with one "Save modules" button, because `src/ui` has a Checkbox and no switch component; a form with one primary action also follows the Form page type.
+- Part 2: a new core module, `dashboard`, owns the Dashboard menu item, so every signed-in person sees it.
+- Part 2: until people have callsigns (Phase 1), the top bar shows the person's name in plain text: AppShell gains an optional `accountName`, shown when there is no `callsign`, so a name is never set in the all-caps callsign face.
+- Part 2: someone without `admin.access` gets a not-found page at `/admin`, so the page doesn't reveal itself; someone with `admin.access` but not `admin.settings` sees the modules with On or Off badges.
+- Part 2: after a save the page reloads at `/admin?saved=1`, `?error=forbidden` (the person lost `admin.settings`) or `?error=1` (any other failure), and shows the alert under the Save button, focused so screen readers read it; the address then drops the query so a reload doesn't repeat it. A failed save changes nothing, because all switches are saved in one transaction.
+- Part 2: switching a module off isn't confirmed in a dialog: nothing is deleted and switching it back on restores it, which the page says, and `src/ui` has no dialog yet.
+- Part 2: the nav item and page title say "Settings" (the name docs/design/system/brand/3-layout.md uses); the route stays `/admin`.
+- Part 2: the dashboard's empty state links people with `admin.access` to the module switches as a first step.
+- Part 2: the home page test moved to the sign-in page, because `/` now needs a signed-in person; the language and description checks moved with it. The "MyARC" logo heading and the "Nothing to do here yet" line on `/` are gone.
+- Part 2: the dashboard has a loading state (`(dashboard)/loading.tsx`). `/admin` has none: a loading boundary streams the page, which sends a 200 status before the page can answer not found.

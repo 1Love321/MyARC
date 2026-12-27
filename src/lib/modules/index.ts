@@ -2,9 +2,9 @@
 // items, permissions and notification types vanish for every role. Server code only.
 import type { ClubTransaction } from "@/db";
 import { can, type Permission } from "@/lib/permissions";
-import type { ModuleMenuItem } from "./define.ts";
+import { ModuleError, type ModuleMenuItem } from "./define.ts";
 import { moduleOfNotification } from "./registry.ts";
-import { isModuleOn, moduleStates } from "./state.ts";
+import { isModuleOn, moduleStates, setModuleEnabled } from "./state.ts";
 
 export { defineModule, definePermissions, ModuleError, type ModuleDefinition, type ModuleMenuItem } from "./define.ts";
 export { builtinModules, listModules, moduleByKey, registerModule } from "./registry.ts";
@@ -27,4 +27,16 @@ export async function notificationEnabled(tx: ClubTransaction, type: string): Pr
   const definition = moduleOfNotification(type);
   if (!definition) throw new TypeError(`Unknown notification type: ${type}`);
   return isModuleOn(tx, definition.key);
+}
+
+/**
+ * Saves the admin page's switches for the person: every switchable module is on exactly when its
+ * key is in `on`; other keys are ignored. Needs admin.settings; each change is audited with the person as actor.
+ */
+export async function saveModuleSwitches(tx: ClubTransaction, personId: string, on: Iterable<string>): Promise<void> {
+  if (!(await can(tx, personId, "admin.settings"))) throw new ModuleError("Changing modules needs the admin.settings permission");
+  const ticked = new Set(on);
+  for (const { module } of await moduleStates(tx)) {
+    if (!module.core) await setModuleEnabled(tx, personId, module.key, ticked.has(module.key));
+  }
 }

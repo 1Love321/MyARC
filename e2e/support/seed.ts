@@ -2,10 +2,11 @@
 // transport that delivers to the local mail capture server. Sample data only.
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { club, person, setting, verification, withClub } from "../../src/db/index.ts";
+import { club, person, role, setting, verification, withClub } from "../../src/db/index.ts";
 import { migrate } from "../../src/db/migrate.ts";
 import { createUserForPerson } from "../../src/lib/auth/index.ts";
 import { installedClubId } from "../../src/lib/install/index.ts";
+import { grantRole, seedDefaultRoles } from "../../src/lib/permissions/index.ts";
 import { setSetting } from "../../src/lib/settings/index.ts";
 import { MAIL_SMTP_PORT } from "./mail-capture.ts";
 
@@ -16,6 +17,7 @@ export async function seedClub(address: string): Promise<string> {
     clubId = randomUUID();
     await withClub(clubId, (tx) => tx.insert(club).values({ id: clubId!, name: "Sample Radio Club" }));
   }
+  await withClub(clubId, (tx) => seedDefaultRoles(tx, "system"));
   await setSetting(clubId, "club.address", address);
   await setSetting(clubId, "email.transport", "smtp");
   await setSetting(clubId, "email.smtp", { host: "127.0.0.1", port: MAIL_SMTP_PORT, secure: false, username: "" });
@@ -24,11 +26,17 @@ export async function seedClub(address: string): Promise<string> {
   return clubId;
 }
 
-/** A new person who can sign in; returns their email address. */
-export async function addMember(clubId: string): Promise<string> {
+/** A new person who can sign in, optionally granted one of the default roles; returns their email address. */
+export async function addMember(clubId: string, roleKey?: string): Promise<string> {
   const email = `n0call-${randomUUID()}@example.org`;
   const [row] = await withClub(clubId, (tx) => tx.insert(person).values({ clubId, name: "Sample Member", email }).returning());
   await createUserForPerson(clubId, row!.id);
+  if (roleKey) {
+    await withClub(clubId, async (tx) => {
+      const [found] = await tx.select({ id: role.id }).from(role).where(and(eq(role.clubId, clubId), eq(role.key, roleKey)));
+      await grantRole(tx, "system", found!.id, { person: row!.id });
+    });
+  }
   return email;
 }
 
