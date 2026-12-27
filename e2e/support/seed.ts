@@ -44,9 +44,9 @@ export async function setMemberEmail(clubId: string, email: string, newEmail: st
 }
 
 /** A new person who can sign in, optionally granted one of the default roles; returns their email address. */
-export async function addMember(clubId: string, roleKey?: string): Promise<string> {
+export async function addMember(clubId: string, roleKey?: string, name = "Sample Member"): Promise<string> {
   const email = `n0call-${randomUUID()}@example.org`;
-  const [row] = await withClub(clubId, (tx) => tx.insert(person).values({ clubId, name: "Sample Member", email }).returning());
+  const [row] = await withClub(clubId, (tx) => tx.insert(person).values({ clubId, name, email }).returning());
   await createUserForPerson(clubId, row!.id);
   if (roleKey) {
     await withClub(clubId, async (tx) => {
@@ -55,6 +55,44 @@ export async function addMember(clubId: string, roleKey?: string): Promise<strin
     });
   }
   return email;
+}
+
+/** The person ID behind a member's email address. */
+export async function personIdOf(clubId: string, email: string): Promise<string> {
+  const [row] = await withClub(clubId, (tx) => tx.select({ id: person.id }).from(person).where(and(eq(person.clubId, clubId), eq(person.email, email))));
+  return row!.id;
+}
+
+/** The position with this name, created (and granted the role) if the club doesn't have it yet; returns its ID. */
+export async function ensurePosition(clubId: string, name: string, roleKey?: string): Promise<string> {
+  // Tests run side by side: if another one created it first, read theirs.
+  return createOrFindPosition(clubId, name, roleKey).catch(() => createOrFindPosition(clubId, name, roleKey));
+}
+
+function createOrFindPosition(clubId: string, name: string, roleKey?: string): Promise<string> {
+  return withClub(clubId, async (tx) => {
+    const [found] = await tx.select({ id: position.id }).from(position).where(and(eq(position.clubId, clubId), eq(position.name, name)));
+    if (found) return found.id;
+    const id = await createPosition(tx, "system", name);
+    if (roleKey) {
+      const [granted] = await tx.select({ id: role.id }).from(role).where(and(eq(role.clubId, clubId), eq(role.key, roleKey)));
+      await grantRole(tx, "system", granted!.id, { position: id });
+    }
+    return id;
+  });
+}
+
+/** Today as the database sees it (YYYY-MM-DD), as the positions screen and permissions use it. */
+export async function dbToday(clubId: string): Promise<string> {
+  const { rows } = await withClub(clubId, (tx) => tx.execute<{ today: string }>(sql`select current_date::text as today`));
+  return rows[0]!.today;
+}
+
+/** Hands the position to the member from today, as the screen would. */
+export async function givePosition(clubId: string, positionId: string, email: string): Promise<void> {
+  const personId = await personIdOf(clubId, email);
+  const today = await dbToday(clubId);
+  await withClub(clubId, (tx) => movePosition(tx, "system", positionId, personId, today));
 }
 
 /** Makes the member's current sign-in code run out now. */
