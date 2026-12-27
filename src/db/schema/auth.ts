@@ -42,6 +42,8 @@ export const session = pgTable(
     expiresAt: at("expires_at").notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
+    // Started with a passkey, or stepped up with one or the authenticator app (src/lib/auth/strong.ts).
+    strong: boolean("strong").notNull().default(false),
     createdAt: at("created_at").notNull().defaultNow(),
     updatedAt: at("updated_at").notNull().defaultNow(),
   },

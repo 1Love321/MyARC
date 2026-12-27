@@ -22,6 +22,12 @@ export const settingRegistry = {
     default: "http://localhost:3000",
     secret: false,
   }),
+  /** Who must sign in with a passkey or authenticator app (P0-07, docs/specs/strong-sign-in.md): role keys and position names. */
+  "auth.strongSignIn": defineSetting({
+    schema: z.object({ roles: z.array(z.string().min(1)), positions: z.array(z.string().trim().min(1)) }),
+    default: { roles: ["administrator", "treasurer"], positions: ["Treasurer"] },
+    secret: false,
+  }),
   /** The club's state (P0-03), set by the installer; empty until then. */
   "club.state": defineSetting({ schema: z.union([z.literal(""), z.enum(US_STATES)]), default: "", secret: false }),
   /** The club's legal form, set by the installer; empty until then. */

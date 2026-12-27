@@ -1,0 +1,58 @@
+# Strong sign-in for administrators and the treasurer
+
+Requirements: P0-07
+Issue: #24
+
+## The job
+
+People who hold the Administrator role or the Treasurer position use a passkey or an authenticator app, not only an emailed code, before they reach any officer page, so someone who gets into their email can't take over the club ([0016](../adr/0016-sign-in.md)).
+
+## Who uses it
+
+Administrators and the treasurer (and anyone else the setting names). Members who don't need it see no change.
+
+## Acceptance criteria
+
+1. The `auth.strongSignIn` setting lists the role keys and position names that need strong sign-in; it defaults to the `administrator` and `treasurer` roles and the `Treasurer` position. A person needs it when a role in the list reaches them (granted to them, to a position they hold today or a committee they belong to) or they hold a listed position today (names compared without case).
+2. A sign-in is **strong** when the session was started with a passkey, or the person used their authenticator app (or a backup code) in it, or added their first passkey or authenticator app in it. A session started with only an emailed code is not strong. The installer's session is not strong.
+3. A person who needs strong sign-in and whose session is not strong is sent to `/account/security` before any signed-in page loads (pages, server actions and the export download), except `/account/security` and `/account/passkeys`. The check runs on every request, so a person who gains the Treasurer position mid-session is sent there on their next page.
+4. While their session is not strong, a person who needs strong sign-in and already has a passkey or authenticator app can't add or remove passkeys, turn the authenticator app on or off, or make new backup codes (403, `STRONG_SIGN_IN_REQUIRED`). They use what they have; adding a new one would let anyone with their email in. Better Auth's `get-totp-uri`, `send-otp` and `verify-otp` routes are refused for everyone (MyARC doesn't use them).
+5. `/account/security` ("Sign-in security", in everyone's menu) shows, when strong sign-in is needed and missing, a warning that names why. If the person has a passkey, the primary action is "Use your passkey", which signs in again with it and goes to `/`. If they have none, it links to "Add a passkey" (`/account/passkeys`), which makes the session strong for their first passkey, and offers the authenticator app.
+6. Authenticator app (Better Auth's twoFactor plugin, TOTP, no password): "Set up an authenticator app" shows the setup key as text and as an `otpauth://` link, and a "Code from your app" field (`autocomplete="one-time-code"`, numbers only). A right code turns it on, makes the session strong and shows ten backup codes once, with a note to keep them somewhere safe; leaving the page doesn't show them again. A wrong code says so and leaves it off.
+7. When the app is on and the session isn't strong, the page asks for the code from the app, or a backup code instead; a right one makes the session strong and goes to `/`.
+8. No step asks the person to solve a puzzle or recall anything from memory: codes are read from the app or a saved list and can be pasted.
+9. The new administrator the wizard signs in lands on `/account/security` and can add a passkey or set up the app there, so the first administrator can't be locked out.
+10. Unit tests cover the setting's default, required by role, by position, through a role on a position, not required, and the route guard. End-to-end tests (phone and desktop, light and dark, axe WCAG 2.2 AA) cover a member who isn't asked, an administrator sent to the page who adds a passkey and reaches an officer page, the authenticator app with backup codes, and a member given the Treasurer position mid-session.
+
+## Screens and states
+
+`/account/security`, a member screen inside the signed-in shell:
+
+- **Needed and missing:** a warning alert, "Your roles need a passkey or an authenticator app", above the choices.
+- **Passkeys:** how many passkeys the person has; "Use your passkey" (primary when needed) or "Add a passkey".
+- **Authenticator app, off:** "Set up an authenticator app" (secondary), then the setup key, link, code field and "Turn on".
+- **Authenticator app, on, session not strong:** the code field and "Continue", and "Use a backup code instead".
+- **Authenticator app, on, session strong:** "Your authenticator app is on."
+- **Backup codes:** shown once after turning the app on, in a list, with "Continue".
+- **Busy and errors:** each button reads "…" while it works; a wrong code or failure shows an alert next to its form.
+
+## Settings
+
+| Key | Value | Default | Secret |
+| --- | --- | --- | --- |
+| `auth.strongSignIn` | `{ roles: string[], positions: string[] }`: role keys and position names that need strong sign-in | `{ roles: ["administrator", "treasurer"], positions: ["Treasurer"] }` | no |
+
+## Out of scope
+
+An admin screen to change `auth.strongSignIn` (it is a database setting, read and written through `src/lib/settings`), turning the authenticator app off from the page, recovering a person who lost every passkey and backup code (another administrator removes them: a later issue), a QR code for the setup key, remembering a device, and emailing a second code.
+
+## Assumptions
+
+- The default also names the `treasurer` role, so someone granted it directly is covered, not only the holder of the Treasurer position.
+- Positions are named, not identified, in the setting, since a default can't know a club's position IDs. Renaming a position takes it out of the list.
+- The session's strength is a `strong` column on Better Auth's `session` table (an additional field, never set from a request body). Better Auth's own two-factor challenge doesn't run for emailed-code sign-in, so MyARC marks sessions itself in `src/lib/auth/strong.ts`.
+- A person's first passkey or authenticator app makes their emailed-code session strong. That is how the first administrator, and anyone newly given the role, gets in; after that, only using a passkey or the app does.
+- The route guard applies only while the person needs strong sign-in: members keep adding and removing passkeys from a code sign-in as before. A passkey or app a member adds before they become an officer counts for them later.
+- Turning the app on uses Better Auth's `allowPasswordless` (MyARC has no passwords) and its default ten backup codes and 30-second, six-digit codes.
+- The setup key is shown as text and a link rather than a QR code, which screen-reader users can't read; a QR code needs a new library and can come later.
+- The work is split into two pull requests: part 1 is the server side (setting, session strength, route guard, unit tests); part 2 the redirect, the page and its end-to-end tests.
