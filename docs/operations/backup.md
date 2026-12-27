@@ -26,6 +26,15 @@ A backup on the same disk does not survive the disk. Copy the files somewhere el
 docker compose cp worker:/var/lib/myarc/backups ./myarc-backups
 ```
 
+### Upload to S3-compatible storage
+
+MyARC can also send each backup to a bucket on Amazon S3 or an S3-compatible service such as Backblaze B2, Cloudflare R2, Wasabi or MinIO. It is off by default. The `backup.storage` setting holds whether it is on, the endpoint (leave it empty for Amazon S3), the region, the bucket and the access key ID; `backup.storageSecretKey` holds the secret key, encrypted with the master key. The admin area will have a screen for these settings with a "Test connection" button.
+
+- Give MyARC a key that can only write to that one bucket.
+- After each backup, the worker uploads the file under its own name. If the upload fails, it tries again up to 5 times over a few hours; a failed upload shows its error on the job.
+- MyARC does not remove old files from the bucket. Set a lifecycle rule on the bucket to delete them after the number of days you want.
+- The uploaded file holds the master key, like every backup. Keep the bucket private.
+
 ## Restore
 
 On a fresh install (or the same one), from the folder that holds `docker-compose.yml`:
