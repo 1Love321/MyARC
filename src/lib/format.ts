@@ -15,6 +15,18 @@ export function formatDate(value: Date, options: DateFormatOptions): string {
   return dateTime(options, { dateStyle: "long" }).format(value);
 }
 
+/**
+ * "January 1, 2025" for a calendar date stored as YYYY-MM-DD, such as a position term's start.
+ * It has no time, so it is formatted in UTC and never shifts a day with the club's time zone.
+ */
+export function formatCalendarDate(value: string, options: { locale?: string } = {}): string {
+  const parsed = new Date(`${value}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    throw new RangeError(`Not a calendar date: ${value}`);
+  }
+  return formatDate(parsed, { ...options, timeZone: "UTC" });
+}
+
 /** "2:30 AM" */
 export function formatTime(value: Date, options: DateFormatOptions): string {
   return dateTime(options, { timeStyle: "short" }).format(value);

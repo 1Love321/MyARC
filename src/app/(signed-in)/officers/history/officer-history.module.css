@@ -1,0 +1,17 @@
+/* A List page: one section per position, spaced by the design system's steps. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.section h2 {
+  margin: 0;
+}

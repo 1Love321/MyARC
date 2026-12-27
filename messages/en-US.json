@@ -156,7 +156,16 @@
   "nav": {
     "dashboard": "Dashboard",
     "admin": "Settings",
-    "officers": "Officers"
+    "officers": "Officers",
+    "officerHistory": "Officer history"
+  },
+  "officerHistory": {
+    "title": "Officer history",
+    "holder": "Holder",
+    "start": "Start date",
+    "end": "End date",
+    "current": "Current",
+    "empty": "No position has had a holder yet. Holders show here once positions are filled."
   },
   "dashboard": {
     "title": "Dashboard",
