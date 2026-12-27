@@ -167,6 +167,7 @@
     "officers": "Officers",
     "officerHistory": "Officer history",
     "email": "Email",
+    "positions": "Positions",
     "about": "About MyARC"
   },
   "officerHistory": {
@@ -258,6 +259,17 @@
     "fixSmtp": "Check the server, port, TLS setting, username and password with your email provider, and that it lets the from address send to your address. Save, then send the test again.",
     "fixBrevo": "Check the API key, and that the from address is a verified sender in Brevo, save, then send the test again.",
     "notSetUpTitle": "Email isn't set up."
+  },
+  "positions": {
+    "title": "Positions",
+    "intro": "Who holds each position today. A position's access goes with it to the new holder.",
+    "count": "{count, plural, =0 {No positions} one {# position} other {# positions}}, {vacant} vacant.",
+    "position": "Position",
+    "holder": "Holder",
+    "started": "Holder since",
+    "vacant": "Vacant",
+    "empty": "No positions yet. They appear here when your club adds them.",
+    "readOnly": "To move a position, ask an administrator."
   },
   "about": {
     "title": "About MyARC",
