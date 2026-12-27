@@ -12,7 +12,7 @@ Same commands in bash and PowerShell. Node.js version is in .nvmrc (26 LTS); pnp
 - Development database URL: postgres://myarc:myarc-dev-only@localhost:5432/myarc
 
 # Workflow
-- Never commit to main. People work on fix/<topic> or feature/<topic>; scheduled runs use claude/<issue>-<topic> and follow .claude/worker.md. Open a pull request.
+- Never commit to main. People work on fix/<topic> or feature/<topic>; unattended runs use claude/<issue>-<topic>, follow .claude/worker.md and merge their own pull request once CI passes on the merged commit.
 - Follow docs/README.md, "Building one feature with Claude Code": spec, plan, tests first, proof, review, pull request.
 - Read the spec in docs/specs/, the related decisions in docs/adr/ and the phase requirements in docs/requirements/ before planning.
 - Keep each pull request to one issue; write "Closes #<number>" in its description.
