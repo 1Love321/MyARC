@@ -20,7 +20,7 @@ Contributors and scheduled Claude Code runs writing later features. No screen; t
 5. A job whose handler throws is retried as configured; once retries run out it is kept in state `failed` with the last error message. Failed and completed jobs are kept for 30 days.
 6. `listJobs(clubId, { state?, limit? })` returns that club's jobs only, newest first, as `{ id, name, state, attempts, createdAt, finishedAt, error }`.
 7. `retryJob(clubId, name, jobId)` puts a failed job of that club back in the queue and returns `true`; for a job of another club, or one that is not failed, it returns `false` and changes nothing.
-8. `pnpm worker` starts the worker: it starts the queue with maintenance on, registers the handlers listed in `src/worker/handlers.ts`, prints "Worker started", and on SIGTERM or SIGINT stops gracefully and exits 0.
+8. `pnpm worker` starts the worker: it waits for pending database migrations (as the placeholder from #11 did), starts the queue with maintenance on, registers the handlers listed in `src/worker/handlers.ts`, prints "Worker started", and on SIGTERM or SIGINT stops gracefully and exits 0.
 9. A test runs a job end to end against PostgreSQL: enqueue, the handler runs inside `withClub`, the job is completed.
 
 ## Screens and states

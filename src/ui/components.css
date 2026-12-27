@@ -1,0 +1,13 @@
+/* Additions to docs/design/system/components/bundle.css for React Aria Components. Tokens only. */
+
+/* React Aria hides the native checkbox input, so the box is drawn on a span. */
+.ma-check-box { display: grid; place-content: center; flex: none; box-sizing: border-box; width: var(--icon-lg); height: var(--icon-lg); border: 2px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--on-brand); }
+.ma-check-mark { width: var(--icon-md); height: var(--icon-md); visibility: hidden; }
+.ma-check[data-selected] .ma-check-box { background: var(--brand); border-color: var(--brand); }
+.ma-check[data-selected] .ma-check-mark { visibility: visible; }
+.ma-check[data-focus-visible] .ma-check-box { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+
+/* bundle.css lets .ma-btn:hover override the danger fill; keep the fill so the text stays readable. */
+.ma-btn-danger:hover { background: var(--danger); border-color: var(--danger); }
+
+.ma-alert-action { margin-top: var(--space-3); }

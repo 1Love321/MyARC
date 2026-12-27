@@ -1,4 +1,5 @@
 // pnpm worker: runs background jobs (P0-12). Started from the same image as the web app.
+import { waitForMigrations } from "../db/migrate.ts";
 import { registerHandler, startJobs, stopJobs } from "../lib/jobs/index.ts";
 import { handlers } from "./handlers.ts";
 
@@ -19,6 +20,8 @@ async function stop(signal: string) {
 process.on("SIGTERM", () => void stop("SIGTERM"));
 process.on("SIGINT", () => void stop("SIGINT"));
 
+// The web container applies migrations at start (docs/specs/upgrades.md); wait for it.
+await waitForMigrations({ onWait: () => console.log("Waiting for database migrations to finish.") });
 await startJobs({ worker: true });
 for (const { name, handler, retry } of handlers) {
   await registerHandler(name, handler, retry);
