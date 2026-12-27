@@ -1,7 +1,9 @@
 #!/bin/sh
-# Checks P0-02 against a real Docker daemon (run by CI): a fresh `docker compose up -d`
-# generates the secrets and serves the app; removing the containers but keeping the
-# volumes keeps the data, the key and the password. Removes everything it created.
+# Checks P0-02 and P0-15 against a real Docker daemon (run by CI): a fresh
+# `docker compose up -d` generates the secrets, applies the migrations before the web app
+# serves, starts the worker once they are applied, and serves the app; removing the
+# containers but keeping the volumes keeps the data, the key and the password.
+# Removes everything it created.
 # Usage: docker/check-volumes.sh  (from the repository root)
 set -eu
 
@@ -19,8 +21,20 @@ applied_migrations() {
 }
 check_app() {
   curl -fsS -o /dev/null http://localhost:3000/ || fail "the web app does not answer on port 3000"
-  # Migrations connect over TCP with the generated password, through the entrypoint.
-  compose exec -T web myarc-entrypoint node src/db/migrate.ts || fail "the web container cannot reach the database"
+  # The web container applied the migrations at start (over TCP with the generated
+  # password), before the server logged that it was ready.
+  web_log="$(compose logs --no-color --no-log-prefix web)"
+  applied="$(printf '%s\n' "$web_log" | grep -n 'Database migrations applied.' | tail -1 | cut -d: -f1)"
+  ready="$(printf '%s\n' "$web_log" | grep -n 'Ready' | tail -1 | cut -d: -f1)"
+  [ -n "$applied" ] || fail "the web container did not apply the migrations at start"
+  [ -n "$ready" ] && [ "$applied" -lt "$ready" ] || fail "the web server started before the migrations were applied"
+  # The worker has no healthcheck, so give it a few seconds to log that it started.
+  tries=0
+  until compose logs --no-color --no-log-prefix worker | grep -q 'Worker started.'; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 30 ] || fail "the worker did not start"
+    sleep 1
+  done
 }
 
 cleanup
@@ -33,7 +47,7 @@ compose ps
 check_app
 first_keys="$(fingerprint)"
 first_count="$(applied_migrations)"
-[ "$first_count" -gt 0 ] || fail "no migrations were recorded"
+[ "$first_count" -eq "$(ls drizzle/*.sql | wc -l)" ] || fail "the migrations were not all recorded at start"
 echo "Migrations recorded: $first_count"
 
 echo "== Remove the containers, keep the volumes"
@@ -43,4 +57,4 @@ check_app
 [ "$(fingerprint)" = "$first_keys" ] || fail "the master key or database password changed"
 [ "$(applied_migrations)" = "$first_count" ] || fail "the recorded migrations changed"
 
-echo "PASS: data, master key and database password survived recreating the containers"
+echo "PASS: migrations ran at start; data, master key and database password survived recreating the containers"
