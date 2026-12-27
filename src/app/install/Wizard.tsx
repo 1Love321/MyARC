@@ -42,6 +42,8 @@ export function Wizard() {
   const heading = useRef<HTMLHeadingElement>(null);
   const summary = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
+  // After a Change, Continue goes straight back to Check your answers.
+  const [changing, setChanging] = useState(false);
 
   // A new step or new errors move focus, so screen readers say where the volunteer is.
   useEffect(() => {
@@ -90,12 +92,16 @@ export function Wizard() {
       if (result.ok) return router.replace("/");
       setBusy(false);
       if (result.reason === "already-installed") return setAlreadyInstalled(true);
-      return go(Math.min(...result.errors.map((e) => stepOf(e.field)).filter((i) => i >= 0)), result.errors);
+      // The first step with an error; an error outside the steps stays on this one.
+      const first = STEPS.findIndex((_, i) => result.errors.some((e) => stepOf(e.field) === i));
+      return go(first >= 0 ? first : step, result.errors);
     }
     const fields: readonly string[] = STEPS[step]!.fields;
     const stepErrors = (await checkInstall(form())).filter((e) => fields.includes(e.field));
     setBusy(false);
-    go(stepErrors.length ? step : step + 1, stepErrors);
+    if (stepErrors.length) return go(step, stepErrors);
+    if (changing) setChanging(false);
+    go(changing ? LAST : step + 1);
   }
 
   const field = (name: Field) => {
@@ -179,7 +185,14 @@ export function Wizard() {
                 <dt>{text[name]}</dt>
                 <dd>{display(name)}</dd>
                 <dd>
-                  <Button variant="quiet" compact aria-label={t("changeLabel", { field: text[name] })} onPress={() => go(i)}>
+                  <Button
+                    variant="quiet"
+                    aria-label={t("changeLabel", { field: text[name] })}
+                    onPress={() => {
+                      setChanging(true);
+                      go(i);
+                    }}
+                  >
                     {t("change")}
                   </Button>
                 </dd>

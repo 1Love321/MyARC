@@ -12,13 +12,16 @@
 .summary:focus { outline: none; }
 .summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .summaryList { margin: 0; padding-left: var(--space-5); }
-.answers { grid-template-columns: max-content 1fr auto; align-items: center; }
+.actions > * { white-space: nowrap; }
+.answers { grid-template-columns: max-content minmax(0, 1fr) auto; align-items: center; }
+.answers dd { overflow-wrap: anywhere; }
 .answer { display: contents; }
 /* Back and Continue sit in a bar fixed to the bottom, so they are in the same place on every step.
    The form and the page's scroll padding leave room for it, so a focused field is never hidden under it. */
 .wizard { padding-bottom: calc(var(--control-height) + var(--space-7)); }
 :global(html):has(.wizard) { scroll-padding-bottom: calc(var(--control-height) + var(--space-7)); }
-.actions { position: fixed; inset: auto 0 0; z-index: 1; display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-6); border-top: 1px solid var(--line); background: var(--surface-raised); }
+/* Two equal columns, so Continue and Back keep their places whatever their labels say. */
+.actions { position: fixed; inset: auto 0 0; z-index: 1; display: grid; grid-template-columns: repeat(2, calc(var(--space-8) * 2.5)); gap: var(--space-3); padding: var(--space-3) var(--space-6); border-top: 1px solid var(--line); background: var(--surface-raised); }
 
 /* Shows the lockup that matches the active theme, as on the home page. */
 .logo { display: block; height: var(--space-7); width: auto; }
@@ -35,5 +38,8 @@
   .header { padding: var(--space-3) var(--space-5); }
   .steps { display: none; }
   .actions { padding-inline: var(--space-5); }
-  .actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .actions { grid-template-columns: 1fr 1fr; }
+  /* Each answer stacks: label, answer, then Change. */
+  .answers { grid-template-columns: minmax(0, 1fr); }
+  .answers dt { margin-top: var(--space-3); }
 }

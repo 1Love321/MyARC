@@ -102,10 +102,17 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(answers).toContainText(text);
     }
     await expect(page.getByRole("button", { name: m.create })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    expect((await page.getByRole("button", { name: m.changeLabel.replace("{field}", m.clubName) }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expectNoViolations(page);
     await shoot(page, "check", colorScheme);
 
-    // Change goes back to the step; Back goes one step back.
+    // Change goes back to the step, and Continue returns to Check your answers.
+    await page.getByRole("button", { name: m.changeLabel.replace("{field}", m.state) }).click();
+    await expectStep(page, 1);
+    await page.getByRole("button", { name: m.continue }).click();
+    await expectStep(page, 4);
+    // Back goes one step back.
     await page.getByRole("button", { name: m.changeLabel.replace("{field}", m.state) }).click();
     await expectStep(page, 1);
     await page.getByRole("button", { name: m.back }).click();
@@ -114,8 +121,23 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("completes the wizard with the keyboard alone and lands on the home page", async ({ page }) => {
+test("completes the wizard with the keyboard alone and lands on the home page", async ({ page, context }) => {
   test.skip(device() !== "desktop", "The phone project walks the steps; the desktop project installs.");
+  // A second wizard, left open at Check your answers, is told the club exists once the first one installs.
+  const other = await context.newPage();
+  await other.goto("/install");
+  await other.getByLabel(m.clubName).fill("Sample Amateur Radio Club");
+  await choose(other, m.entityType, m.entityTypes.unincorporatedAssociation);
+  await other.getByRole("button", { name: m.continue }).click();
+  await choose(other, m.state, m.states.AZ);
+  await choose(other, m.timeZone, m.timeZones["America/Phoenix"]);
+  await other.getByRole("button", { name: m.continue }).click();
+  await other.getByRole("button", { name: m.continue }).click();
+  await other.getByLabel(m.adminName).fill("Sample Administrator");
+  await other.getByLabel(m.adminEmail).fill("n0call@example.org");
+  await other.getByRole("button", { name: m.continue }).click();
+  await expectStep(other, 4);
+
   await page.goto("/install");
 
   async function tabTo(label: string, role: "textbox" | "select" | "button") {
@@ -155,6 +177,10 @@ test("completes the wizard with the keyboard alone and lands on the home page", 
 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("main").getByText(messages.home.intro)).toBeVisible();
+
+  await other.getByRole("button", { name: m.create }).click();
+  await expect(other.getByRole("alert").filter({ hasText: m.alreadyInstalled })).toBeVisible();
+  await expect(other.getByRole("link", { name: m.signIn })).toHaveAttribute("href", "/sign-in");
 });
 
 test("once installed, the wizard sends people to sign-in", async ({ page }) => {
