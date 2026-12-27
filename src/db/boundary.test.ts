@@ -25,6 +25,16 @@ describe("database boundary", () => {
     expect(await restrictedImportErrors(code, "src/app/example.ts")).toHaveLength(1);
   });
 
+  it("lint keeps the installer's cross-club helpers to the installer and the scratch database to tests", async () => {
+    const installDb = 'import { withNewClub } from "@/db/install";';
+    const scratch = 'import { useScratchDatabase } from "@/db/scratch-database";';
+    expect(await restrictedImportErrors(installDb, "src/app/example.ts")).toHaveLength(1);
+    expect(await restrictedImportErrors(installDb, "src/lib/install/index.ts")).toHaveLength(0);
+    expect(await restrictedImportErrors(scratch, "src/lib/install/index.ts")).toHaveLength(1);
+    expect(await restrictedImportErrors(scratch, "src/app/example.ts")).toHaveLength(1);
+    expect(await restrictedImportErrors(scratch, "src/lib/install/install.test.ts")).toHaveLength(0);
+  });
+
   it("lint allows withClub from @/db outside src/db, and the connection inside src/db", async () => {
     expect(await restrictedImportErrors('import { withClub } from "@/db";', "src/app/example.ts")).toHaveLength(0);
     expect(await restrictedImportErrors('import { getDb } from "./client.ts";', "src/db/example.ts")).toHaveLength(0);

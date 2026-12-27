@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { defineSetting } from "./define.ts";
+import { ENTITY_TYPES, LOGO_MAX_BYTES, LOGO_TYPES, US_STATES } from "./club-values.ts";
 
 const timeZones = new Set(["UTC", ...Intl.supportedValuesOf("timeZone")]);
+const color = z.union([z.literal(""), z.string().regex(/^#[0-9a-f]{6}$/, "Must be a lowercase #rrggbb color")]);
 
 /**
  * Every club setting (P0-04). Add a feature's settings here: a key (area.camelCaseName),
@@ -12,6 +14,27 @@ export const settingRegistry = {
   "club.timeZone": defineSetting({
     schema: z.string().refine((zone) => timeZones.has(zone), "Must be an IANA time zone name"),
     default: "UTC",
+    secret: false,
+  }),
+  /** The club's state (P0-03), set by the installer; empty until then. */
+  "club.state": defineSetting({ schema: z.union([z.literal(""), z.enum(US_STATES)]), default: "", secret: false }),
+  /** The club's legal form, set by the installer; empty until then. */
+  "club.entityType": defineSetting({ schema: z.union([z.literal(""), z.enum(ENTITY_TYPES)]), default: "", secret: false }),
+  /** The month (1 to 12) the club's fiscal year starts on its first day; January by default. */
+  "club.fiscalYearStart": defineSetting({ schema: z.number().int().min(1).max(12), default: 1, secret: false }),
+  /** The club's primary and secondary colors for clubTheme (P0-06); empty uses the design system's. */
+  "club.colors": defineSetting({ schema: z.object({ primary: color, secondary: color }), default: { primary: "", secondary: "" }, secret: false }),
+  /** The club's logo as base64 with its type and alt text, until the uploads volume holds it (#26). */
+  "club.logo": defineSetting({
+    schema: z.union([
+      z.null(),
+      z.object({
+        type: z.enum(LOGO_TYPES),
+        data: z.base64().max(Math.ceil(LOGO_MAX_BYTES / 3) * 4),
+        alt: z.string().trim().min(1).max(200),
+      }),
+    ]),
+    default: null,
     secret: false,
   }),
   /** Which transport delivers the club's email (P0-13); `none` until an administrator sets one up. */
