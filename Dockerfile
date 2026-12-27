@@ -23,7 +23,7 @@ FROM node:${NODE_VERSION}-alpine AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000
 WORKDIR /app
 COPY --from=prod-deps /app/node_modules ./node_modules
-COPY --from=build /app/package.json /app/next.config.ts ./
+COPY --from=build /app/package.json /app/next.config.ts /app/CHANGELOG.md ./
 COPY --from=build /app/.next ./.next
 COPY --from=build /app/public ./public
 COPY --from=build /app/messages ./messages
@@ -36,4 +36,4 @@ RUN mkdir -p /run/myarc-secrets && chown node:node /run/myarc-secrets
 USER node
 EXPOSE 3000
 ENTRYPOINT ["myarc-entrypoint"]
-CMD ["node_modules/.bin/next", "start", "--hostname", "0.0.0.0", "--port", "3000"]
+CMD ["--migrate", "node_modules/.bin/next", "start", "--hostname", "0.0.0.0", "--port", "3000"]
