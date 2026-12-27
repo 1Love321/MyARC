@@ -1,0 +1,63 @@
+# Builds the MyARC image for amd64 and arm64 (P0-01, docs/specs/release-images.md).
+# A pushed v* tag publishes ghcr.io/hawkaz/myarc:<version> and :latest with GITHUB_TOKEN;
+# a pull request builds both platforms and pushes nothing.
+name: Release image
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    name: Build amd64 and arm64 images
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: docker/setup-qemu-action@v4.4.0
+
+      - uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Image tags and labels
+        id: meta
+        uses: docker/metadata-action@v6.2.0
+        with:
+          images: ghcr.io/hawkaz/myarc
+          tags: |
+            type=semver,pattern={{version}}
+            type=ref,event=pr
+          flavor: |
+            latest=auto
+          labels: |
+            org.opencontainers.image.title=MyARC
+            org.opencontainers.image.licenses=AGPL-3.0-only
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build, and push on a tag
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
