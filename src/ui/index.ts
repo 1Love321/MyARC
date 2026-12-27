@@ -1,4 +1,5 @@
 export { Alert, type AlertProps, type AlertTone } from "./Alert";
+export { AppShell, type AppShellProps, type NavItem } from "./AppShell";
 export { Button, type ButtonProps, type ButtonVariant } from "./Button";
 export { Checkbox, type CheckboxProps } from "./Checkbox";
 export { DataTable, nextSort, type DataTableColumn, type DataTableProps, type SortDescriptor } from "./DataTable";
