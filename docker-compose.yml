@@ -63,7 +63,7 @@ services:
 
   worker:
     <<: *app
-    command: ["node", "src/worker.ts"]
+    command: ["node", "src/worker/index.ts"]
 
   # Development only. This password is for a local database that listens only on this computer.
   dev-db:

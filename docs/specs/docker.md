@@ -35,12 +35,12 @@ None. `DATABASE_URL` and `MYARC_KEY_PATH` are set by the entrypoint from the sec
 
 - Publishing amd64 and arm64 images (#10); until then Compose builds the image locally.
 - Running migrations automatically at start: see [upgrades.md](upgrades.md) (#11).
-- The job queue and real worker (#12); the `worker` command starts a placeholder that waits for jobs.
+- The job queue and real worker (#12, `docs/specs/job-queue.md`).
 - The install guide (#33) and backups of the secrets volume (#29).
 
 ## Assumptions
 
-- The worker is `node src/worker.ts`, a placeholder that logs that it started and exits cleanly on SIGTERM or SIGINT; #12 replaces its body with pg-boss.
+- The worker is `node src/worker/index.ts` (`pnpm worker`), the pg-boss job queue from #12 (`docs/specs/job-queue.md`); it exits cleanly on SIGTERM or SIGINT.
 - The image tag is `myarc:local` with a `build` section, so `docker compose up -d` builds it when it is missing; #10 switches to the published image.
 - Alpine is used (smaller, and Next.js runs on musl); the image runs as the `node` user. Only `init` runs as root, to give the files to that user.
 - `db-password` is readable by every user in the containers that mount it, because PostgreSQL reads it as its own `postgres` user; the volume is mounted read-only and only in `db`, `web` and `worker`.
