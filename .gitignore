@@ -22,7 +22,7 @@ secrets/
 
 # Local data from running the app
 data/
-backups/
+/backups/
 *.dump
 *.sql.gz
 
