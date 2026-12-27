@@ -47,6 +47,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     "email.send": t("names.emailSend"),
     "backup.create": t("names.backupCreate"),
     "backup.upload": t("names.backupUpload"),
+    "export.create": t("names.exportCreate"),
   };
   let jobs: JobSummary[] | null = null;
   try {

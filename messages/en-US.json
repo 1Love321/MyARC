@@ -239,7 +239,8 @@
     "names": {
       "emailSend": "Send email",
       "backupCreate": "Make backup",
-      "backupUpload": "Upload backup"
+      "backupUpload": "Upload backup",
+      "exportCreate": "Make data export"
     },
     "empty": "No jobs yet. Jobs appear here when the club sends email or makes a backup.",
     "emptyFiltered": "No jobs in this state. Choose All states to see every job.",
