@@ -47,6 +47,23 @@
   gap: var(--space-3);
 }
 
+/* Several sections on one page, such as a form and its test. */
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
+
+/* Fields fill the column, up to their own maximum width, so they line up. */
+.form > :global(.ma-field) {
+  align-self: stretch;
+}
+
+.errorList {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
 /* Branding (P0-06). */
 .field,
 .color {
@@ -75,11 +92,6 @@
 .color {
   inline-size: 100%;
   max-inline-size: 28rem;
-}
-
-.errorList {
-  margin: var(--space-2) 0 0;
-  padding-inline-start: var(--space-5);
 }
 
 .visuallyHidden {
