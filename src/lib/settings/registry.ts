@@ -14,6 +14,8 @@ export const settingRegistry = {
     default: "UTC",
     secret: false,
   }),
+  /** Which modules are on (P0-05): module key to on or off. A module not named here uses its default; core modules are always on. */
+  "club.modules": defineSetting({ schema: z.record(z.string(), z.boolean()), default: {}, secret: false }),
   /** Which transport delivers the club's email (P0-13); `none` until an administrator sets one up. */
   "email.transport": defineSetting({ schema: z.enum(["none", "smtp", "brevo"]), default: "none", secret: false }),
   /** The sender of the club's system email. */
