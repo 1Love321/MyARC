@@ -63,7 +63,13 @@
     "selectHelp": "Where the club meets.",
     "selectAz": "Arizona",
     "selectCa": "California",
-    "selectNm": "New Mexico"
+    "selectNm": "New Mexico",
+    "selectHeading": "Select",
+    "selectCo": "Colorado",
+    "selectNv": "Nevada",
+    "selectUt": "Utah",
+    "selectInvalidLabel": "Mailing state",
+    "selectError": "Choose the state the club gets mail in"
   },
   "shell": {
     "skip": "Skip to main content",

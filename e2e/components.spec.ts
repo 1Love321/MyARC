@@ -98,13 +98,17 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     test("chooses from a select with the keyboard alone", async ({ page }) => {
       await page.goto("/components");
-      const select = page.getByRole("button", { name: m.selectLabel });
+      const label = page.getByText(m.selectLabel, { exact: true });
+      const select = page.locator(".ma-select", { has: label }).getByRole("button");
       expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await select.focus();
       await expectFocusRing(select);
       await page.keyboard.press("Enter");
       const list = page.getByRole("listbox");
       await expect(list).toBeVisible();
+      // The list opens below the button, so the label stays in view.
+      expect((await list.boundingBox())!.y).toBeGreaterThanOrEqual((await select.boundingBox())!.y + 40);
+      await expect(label).toBeInViewport();
       await expectNoViolations(page);
       await page.screenshot({ path: `screenshots/select-${test.info().project.name}-${colorScheme}.png` });
       for (const option of await list.getByRole("option").all()) {
@@ -115,8 +119,14 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(list).toBeHidden();
       await expect(select).toContainText(m.selectCa);
       await expect(select).toBeFocused();
+      // The form submits the chosen value under the select's name.
+      const submitted = await page.locator("form", { has: select }).evaluate((form) => new FormData(form as HTMLFormElement).get("state"));
+      expect(submitted).toBe("CA");
       await page.keyboard.press("Space");
-      await expect(page.getByRole("option", { name: m.selectCa })).toHaveAttribute("aria-selected", "true");
+      const chosen = page.getByRole("option", { name: m.selectCa });
+      await expect(chosen).toHaveAttribute("aria-selected", "true");
+      // Chosen shows with a check icon, not color alone.
+      await expect(chosen.locator("svg.ma-icon")).toHaveCount(1);
       await page.keyboard.press("Escape");
       await expect(list).toBeHidden();
     });

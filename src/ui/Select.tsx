@@ -1,5 +1,5 @@
 "use client";
-import { ChevronDown, CircleAlert } from "lucide-react";
+import { Check, ChevronDown, CircleAlert } from "lucide-react";
 import {
   Button,
   FieldError,
@@ -29,6 +29,8 @@ export interface SelectProps extends Omit<AriaSelectProps<SelectOption>, "classN
   errorMessage?: string;
 }
 
+const below = "bottom start";
+
 /** One choice from a list: docs/design/system/components/Select/README.md. */
 export function Select({ label, options, description, errorMessage, value, onChange, ...props }: SelectProps) {
   return (
@@ -56,11 +58,17 @@ export function Select({ label, options, description, errorMessage, value, onCha
           </>
         )}
       </FieldError>
-      <Popover className="ma-select-popover">
+      {/* Opens below, never over the label; React Aria limits its height to the room there. */}
+      <Popover className="ma-select-popover" placement={below} shouldFlip={false}>
         <ListBox className="ma-select-list" items={options}>
           {(option) => (
             <ListBoxItem className="ma-select-option" id={option.id} textValue={option.label}>
-              {option.label}
+              {({ isSelected }) => (
+                <>
+                  {option.label}
+                  {isSelected && <Check className="ma-icon" aria-hidden />}
+                </>
+              )}
             </ListBoxItem>
           )}
         </ListBox>

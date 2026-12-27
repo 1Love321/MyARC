@@ -16,7 +16,10 @@ export function Gallery() {
   const states = [
     { id: "AZ", label: t("selectAz") },
     { id: "CA", label: t("selectCa") },
+    { id: "CO", label: t("selectCo") },
+    { id: "NV", label: t("selectNv") },
     { id: "NM", label: t("selectNm") },
+    { id: "UT", label: t("selectUt") },
   ];
 
   return (
@@ -68,7 +71,14 @@ export function Gallery() {
           {sent && <p>{t("unavailablePressed")}</p>}
         </div>
         <TextField label={t("emailLabel")} type="email" defaultValue={t("emailValue")} isInvalid errorMessage={t("emailError")} />
-        <Select label={t("selectLabel")} description={t("selectHelp")} options={states} value={state} onChange={setState} />
+      </section>
+
+      <section aria-labelledby="select-heading" className={styles.section}>
+        <h2 id="select-heading" className={styles.heading}>{t("selectHeading")}</h2>
+        <form aria-labelledby="select-heading" className={styles.section}>
+          <Select label={t("selectLabel")} description={t("selectHelp")} name="state" options={states} value={state} onChange={setState} />
+          <Select label={t("selectInvalidLabel")} options={states} isInvalid errorMessage={t("selectError")} />
+        </form>
       </section>
 
       <section aria-labelledby="badges-heading" className={styles.section}>
