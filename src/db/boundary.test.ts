@@ -11,7 +11,7 @@ async function restrictedImportErrors(code: string, filePath: string) {
 
 describe("database boundary", () => {
   it("exports withClub and the schema, but no connection or query helper", () => {
-    expect(Object.keys(api).sort()).toEqual(["club", "clubIdColumn", "withClub"]);
+    expect(Object.keys(api).sort()).toEqual(["club", "clubIdColumn", "setting", "withClub"]);
   });
 
   it.each([
