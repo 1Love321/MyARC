@@ -60,6 +60,9 @@ describe("Select", () => {
     expect(button).toBeLessThan(error);
     expect(html).toMatch(/<button[^>]*class="ma-input ma-select-button"/);
     expect(html.slice(button)).toMatch(/class="ma-error"[^>]*>.*<svg[^>]*ma-icon/);
+    const errorId = /class="ma-error" id="([^"]+)"/.exec(html)?.[1];
+    expect(errorId).toBeTruthy();
+    expect(/<button[^>]*aria-describedby="([^"]+)"/.exec(html)?.[1]).toContain(errorId);
   });
 
   it("submits its value with a form when it has a name", () => {
