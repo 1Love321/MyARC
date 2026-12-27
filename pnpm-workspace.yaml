@@ -11,3 +11,7 @@ minimumReleaseAgeExclude:
   - next@16.5.3
   - '@next/eslint-plugin-next@16.5.3'
   - eslint-config-next@16.5.3
+# next-intl pulls these in for its optional message extractor; their install scripts aren't needed.
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false
