@@ -47,7 +47,26 @@
     "colStatus": "Status",
     "colPaid": "Paid this year",
     "tableEmpty": "No members yet. Add the first member to start the list.",
-    "tableHeading": "Data table"
+    "tableHeading": "Data table",
+    "shellTitle": "App shell",
+    "shellIntro": "3 members, 1 in grace period",
+    "shellClub": "Example Radio Club",
+    "shellContact": "Contact the club",
+    "navHome": "Home",
+    "navMembership": "My membership",
+    "navEvents": "Events",
+    "navOfficers": "Officers",
+    "navMembers": "Members",
+    "navPayments": "Payments",
+    "navSettings": "Settings"
+  },
+  "shell": {
+    "skip": "Skip to main content",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "menu": "Menu",
+    "navLabel": "Main navigation",
+    "poweredBy": "Powered by MyARC"
   },
   "email": {
     "test": {

@@ -12,6 +12,43 @@
 
 .ma-alert-action { margin-top: var(--space-3); }
 
+/* App shell: docs/design/system/brand/3-layout.md. Breakpoints in em follow the member's text size. */
+.ma-skip { position: absolute; top: var(--space-2); left: var(--space-2); z-index: 2; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--brand); font-weight: 600; transform: translateY(-200%); }
+.ma-skip:focus { transform: none; outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.ma-shell { position: relative; min-height: 100vh; grid-template-rows: auto 1fr auto; }
+.ma-sidebar { display: flex; flex-direction: column; }
+.ma-sidebar > .ma-nav { flex: 1; }
+.ma-nav-section, .ma-nav-list { display: flex; flex-direction: column; gap: var(--space-1); }
+.ma-nav-list { margin: 0; padding: 0; list-style: none; }
+.ma-nav a:focus-visible, .ma-club:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+.ma-powered { display: inline-flex; align-items: center; gap: var(--space-2); }
+.ma-main:focus { outline: none; }
+.ma-main:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+/* Clubs may change header and on-header, so the menu button keeps to them, also on hover. */
+.ma-menu-button .ma-btn-quiet { color: inherit; padding-inline: var(--space-2); }
+.ma-menu-button .ma-btn-quiet:hover { background: transparent; text-decoration: underline; }
+.ma-topbar, .ma-footer { flex-wrap: wrap; }
+.ma-topbar { min-height: var(--topbar-height); padding-block: var(--space-2); gap: var(--space-2) var(--space-4); }
+.ma-club { flex: 1 1 auto; min-width: 0; }
+.ma-club svg { flex: none; }
+.ma-scrim { position: fixed; inset: 0; z-index: 3; background: var(--scrim); }
+.ma-drawer { position: fixed; inset: 0 auto 0 0; width: var(--sidebar-width); max-width: 85%; overflow-y: auto; background: var(--surface-raised); box-shadow: var(--shadow-overlay); }
+.ma-drawer-dialog { outline: none; }
+.ma-drawer-dialog > div { padding: var(--space-3); }
+.ma-drawer .ma-nav { border-right: 0; padding: var(--space-2) 0; }
+@media (min-width: 64em) {
+  .ma-menu-button { display: none; }
+}
+@media (max-width: 63.99em) {
+  .ma-shell { grid-template-columns: minmax(0, 1fr); }
+  .ma-sidebar { display: none; }
+  .ma-footer { grid-column: 1; }
+}
+@media (max-width: 39.99em) {
+  .ma-main { padding: var(--space-5); }
+  .ma-footer { padding: var(--space-4) var(--space-5); }
+}
+
 /* Data table */
 .ma-table-wrap:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 /* The first column stays in view while the table scrolls sideways. */
