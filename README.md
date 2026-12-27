@@ -7,7 +7,7 @@
 
 MyARC is free, open-source software for running an amateur radio club from one place: members and dues, the treasurer's books, email lists, meetings and elections, events, equipment and filings. Each club runs its own copy with Docker and puts its own logo and colors on it.
 
-> **Status: planning.** There is no code yet. The plans, requirements and design are in [`docs/`](docs/README.md), and building starts with [Phase 0](docs/requirements/phase-0.md).
+> **Status: early development.** [Phase 0](docs/requirements/phase-0.md), the foundations, is being built and isn't ready for a club's real data yet. You can already [install it](docs/install.md) to try the setup wizard. The plans, requirements and design are in [`docs/`](docs/README.md).
 
 ## Why
 
@@ -31,6 +31,7 @@ Each phase ends with a gate a real club must pass. See the [phase plan](docs/pha
 
 ## Get involved
 
+- **Install it:** follow the [install guide](docs/install.md) for a cloud VM or a Raspberry Pi.
 - **Try it, test it, report problems:** open an [issue](https://github.com/hawkaz/MyARC/issues/new/choose).
 - **Help build it:** read [CONTRIBUTING.md](CONTRIBUTING.md) first. No experience with shared projects is needed; it explains every step.
 - **Found a security problem?** Don't open an issue. Follow [SECURITY.md](SECURITY.md).
