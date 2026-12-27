@@ -18,7 +18,7 @@ The volunteer who installs MyARC, through the first-run wizard (#18). No screen 
 3. Invalid input changes nothing and returns `{ ok: false, reason: "invalid", errors }`, one entry per invalid field with the field's name and a code: `required`, `invalid` or `tooBig`.
 4. Valid input creates the club with its name and stores the state, entity type, time zone, fiscal year start, colors and, when given, the logo as club settings (`club.state`, `club.entityType`, `club.timeZone`, `club.fiscalYearStart`, `club.colors`, `club.logo`).
 5. It creates the default roles, a person with the administrator's name and email, a user for that person, and grants the person the Administrator role, so `can(person, "admin.settings")` is true. It returns `{ ok: true, clubId, personId }`.
-6. Each step writes an audit entry in the new club's chain (`club.create`, `setting.update` for each setting stored, `role.create`, `person.create`, `user.create`, `role.grant`, `install.complete`), and `verifyClub` finds the chain intact.
+6. Each step writes an audit entry in the new club's chain (`club.create`, `setting.update` for each setting stored, `role.create`, `person.create`, `user.create`, `role.grant`, `install.complete`, then `session.create` since #103), and `verifyClub` finds the chain intact.
 7. All of it runs in one transaction: if any step fails, no club, person, user or setting remains, and the installer is still available.
 8. Once a club exists, `install` returns `{ ok: false, reason: "already-installed" }` for any input, valid or not, and changes nothing. Two installs started at the same time create exactly one club.
 9. The server action `installClub` in `src/app/install/actions.ts` reads the wizard's form fields (and the logo as an uploaded file) and returns `install`'s result.
@@ -33,7 +33,7 @@ New club settings, with defaults for a club that has not set them: `club.state` 
 
 ## Out of scope
 
-The wizard screens and redirects (#18), the branding screen, call sign and moving the logo to the uploads volume (#26), tax status (Phase 6), signing the administrator in (#19 and later sign-in issues).
+The wizard screens and redirects (#18), the branding screen, call sign and moving the logo to the uploads volume (#26), tax status (Phase 6), signing the administrator in (#19 and later sign-in issues; the installer itself signs the first administrator in since #103, see [install-sign-in.md](install-sign-in.md)).
 
 ## Assumptions
 

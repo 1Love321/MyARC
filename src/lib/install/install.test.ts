@@ -8,10 +8,10 @@ import { auditEntry, club, person, role, session, setting, user, withClub } from
 import { useScratchDatabase, withLimitedLogin } from "@/db/scratch-database";
 import { InstallRoleError } from "@/db/install";
 import { verifyClub } from "@/lib/audit/verify";
-import { signedInPerson } from "@/lib/auth";
+import { createSessionIn, signedInPerson } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { generateMasterKey } from "@/lib/secrets";
-import { getSetting } from "@/lib/settings";
+import { getSetting, setSetting } from "@/lib/settings";
 import { readUpload } from "@/lib/uploads";
 import { install, installState, type InstallInput } from ".";
 
@@ -173,6 +173,17 @@ describe("install", () => {
     expect(await signedInPerson(clubId, cookieHeader(forged))).toBeNull();
   });
 
+  it("makes the cookie Secure, with Better Auth's __Secure- name, when the club address is https", async () => {
+    const result = await install(valid());
+    if (!result.ok) throw new Error(JSON.stringify(result));
+    const { clubId, personId } = result;
+    await setSetting(clubId, "club.address", "https://members.example.org");
+    const [admin] = await withClub(clubId, (tx) => tx.select().from(person));
+    const cookie = await withClub(clubId, (tx) => createSessionIn(tx, clubId, admin!.userId!));
+    expect(cookie).toMatchObject({ name: "__Secure-better-auth.session_token", options: { secure: true, httpOnly: true, sameSite: "lax" } });
+    expect(await signedInPerson(clubId, cookieHeader(cookie))).toMatchObject({ id: personId });
+  });
+
   it("leaves colors and logo unset when they are left out", async () => {
     const result = await install({ ...valid(), primaryColor: "", secondaryColor: undefined, logo: undefined });
     if (!result.ok) throw new Error(JSON.stringify(result));
@@ -319,6 +330,7 @@ describe("installClub", () => {
 
   it("sets no cookie when the install is refused", async () => {
     expect(await installClub(null, form({ ...fields, clubName: "" }))).toMatchObject({ ok: false, reason: "invalid" });
+    expect(cookieJar.set).toEqual([]);
     await installClub(null, form(fields));
     cookieJar.set = [];
     expect(await installClub(null, form(fields))).toEqual({ ok: false, reason: "already-installed" });

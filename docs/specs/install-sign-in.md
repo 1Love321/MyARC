@@ -41,3 +41,4 @@ Requiring a passkey or second factor of administrators (#24), signing in with a 
 - The cookie is signed like Better Auth's own (`<token>.<base64 HMAC-SHA-256 of the token with the Better Auth secret>`), using Better Auth's cookie name and attributes from its context, so Better Auth reads it unchanged.
 - The audit action is `session.create` with `method: "install"`, so a later sign-in audit can use the same action with other methods.
 - The session gets Better Auth's default lifetime (7 days) and no IP address or user agent, since it is created outside a Better Auth request.
+- `createSessionIn` is exported from `src/lib/auth` because the installer needs it inside its own transaction; its only caller is `install()`, and it must stay that way (a review check, not a code guard).

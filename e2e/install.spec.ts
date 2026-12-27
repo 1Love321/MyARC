@@ -193,6 +193,7 @@ test("completes the wizard with the keyboard alone and lands on the dashboard si
   const dashboard = page.getByRole("heading", { level: 1, name: messages.dashboard.title });
   await expect(dashboard).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText("Sample Administrator", { exact: true }).first()).toBeVisible();
   expect(await getSetting((await installedClubId())!, "email.transport")).toBe("none");
   const viewport = page.viewportSize()!;
   for (const colorScheme of ["light", "dark"] as const) {
