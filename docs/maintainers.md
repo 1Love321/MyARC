@@ -6,6 +6,8 @@ How the people who approve and merge changes keep the project healthy. Contribut
 
 Nothing reaches `main` without a pull request and a review. The `main` branch is protected so that even maintainers go through a pull request; this keeps a record of every change and catches mistakes before they ship.
 
+From December 27, 2026, unattended Claude Code runs merge their own pull requests once CI passes on the merged commit, without waiting for a human review (see [.claude/worker.md](../.claude/worker.md)). Maintainers review after the fact and revert or fix anything wrong with a new pull request.
+
 ## Reviewing a pull request
 
 1. Open the pull request and read its description and the issue it closes.
@@ -19,7 +21,7 @@ Be kind and specific. A first-time contributor who gets a friendly review comes 
 
 ## Repository settings to keep
 
-- **Rules → Rulesets:** a ruleset on `main` that requires a pull request with one approval and a code owner review, and blocks force pushes and deletion.
+- **Rules → Rulesets:** a ruleset on `main` that requires a pull request and the CI check "Type-check, lint, unit, end-to-end and accessibility" to pass, allows squash merges only, and blocks force pushes and deletion. No approval is required while unattended runs merge their own pull requests.
 - **General → Pull Requests:** allow squash merging only, and turn on automatically deleting head branches.
 - **Security:** private vulnerability reporting and Dependabot alerts on.
 - **.github/CODEOWNERS:** lists who must review. Add each new maintainer there.
