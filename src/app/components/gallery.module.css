@@ -1,6 +1,5 @@
 .sections { display: flex; flex-direction: column; gap: var(--space-7); margin-top: var(--space-6); }
 .section { display: flex; flex-direction: column; gap: var(--space-4); }
-.heading { margin: 0; font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
 .status { margin: 0; min-height: var(--space-5); }
 .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .row p { margin: 0; }
