@@ -257,7 +257,8 @@
     "fixNoEmail": "Your account has no email address. Add one, then send the test again.",
     "fixSmtp": "Check the server, port, TLS setting, username and password with your email provider, and that it lets the from address send to your address. Save, then send the test again.",
     "fixBrevo": "Check the API key, and that the from address is a verified sender in Brevo, save, then send the test again.",
-    "notSetUpTitle": "Email isn't set up.",
+    "notSetUpTitle": "Email isn't set up."
+  },
   "branding": {
     "title": "Branding",
     "intro": "Your club's name, call sign, colors and logo appear on every page. MyARC adjusts colors where needed so text stays readable in light and dark themes.",
