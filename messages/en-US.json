@@ -168,6 +168,7 @@
     "officerHistory": "Officer history",
     "email": "Email",
     "positions": "Positions",
+    "jobs": "Background jobs",
     "about": "About MyARC",
     "backups": "Backup storage"
   },
@@ -209,6 +210,50 @@
       "directory": "Member directory"
     },
     "forbidden": "You can no longer change club settings, so nothing was changed."
+  },
+  "jobs": {
+    "title": "Background jobs",
+    "intro": "Email, backups and other work the app does in the background. A failed job keeps its error, and you can retry it once the cause is fixed.",
+    "count": "{count, plural, one {# job is listed, newest first.} other {# jobs are listed, newest first.}}",
+    "tableLabel": "Jobs",
+    "stateLabel": "State",
+    "allStates": "All states",
+    "filter": "Show jobs",
+    "columns": {
+      "job": "Job",
+      "state": "State",
+      "attempts": "Attempts",
+      "error": "Last error",
+      "created": "Added",
+      "finished": "Finished",
+      "action": "Action"
+    },
+    "states": {
+      "created": "Queued",
+      "retry": "Waiting to retry",
+      "active": "Running",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "names": {
+      "emailSend": "Send email",
+      "backupCreate": "Make backup",
+      "backupUpload": "Upload backup"
+    },
+    "empty": "No jobs yet. Jobs appear here when the club sends email or makes a backup.",
+    "emptyFiltered": "No jobs in this state. Choose All states to see every job.",
+    "notFinished": "Not yet",
+    "retry": "Retry job",
+    "retried": "Job queued again. It runs within a minute.",
+    "notRetried": "That job couldn't be retried.",
+    "notRetriedFix": "It may have been retried already. Nothing was changed.",
+    "forbidden": "You can no longer change club settings, so nothing was changed.",
+    "readOnly": "To retry a failed job, ask an administrator.",
+    "loadError": "Jobs couldn't be loaded.",
+    "loadErrorFix": "Try again in a few minutes.",
+    "timeZone": "Times are in the club's time zone, {zone}.",
+    "retryNamed": "Retry job {job}, added {added}"
   },
   "emailSettings": {
     "title": "Email",
