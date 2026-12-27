@@ -15,12 +15,16 @@ const d = messages.dataExport;
 const PATH = "/admin/export";
 
 let clubId: string;
+const startButton = (page: Page) => page.getByRole("button", { name: new RegExp(`^(${d.start}|${d.startAgain})$`) });
 
 test.beforeAll(async ({ baseURL }) => {
   clubId = await seedClub(new URL(baseURL!).origin);
 });
 
+// The mouse moves off any button and transitions finish first, so axe never measures a hover blend.
 async function expectAccessible(page: Page) {
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))));
   const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
   expect(results.violations).toEqual([]);
 }
@@ -43,7 +47,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.goto(PATH);
     await expect(page.getByRole("heading", { level: 1, name: d.title })).toBeVisible();
     // Which start button shows depends on whether another test's export has finished.
-    await expect(page.getByRole("button", { name: new RegExp(`^(${d.start}|${d.startAgain})$`) })).toBeVisible();
+    await expect(startButton(page)).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: d.latestTitle })).toBeVisible();
     await expectAccessible(page);
     await shot(page, "data-export", info.project.name, colorScheme);
@@ -55,7 +59,8 @@ test("starting an export, following its status and downloading the zip", async (
   const email = await addMember(clubId, "administrator");
   await signIn(page, email);
   await page.goto(PATH);
-  await page.getByRole("button", { name: d.start }).click();
+  // An earlier try may have left a finished export behind.
+  await startButton(page).click();
   await expect(page.getByText(d.started)).toBeVisible();
   await expect(page.getByRole("status").getByText(d.status.created)).toBeVisible();
   // One export at a time: while it waits, starting another is unavailable and says why.
