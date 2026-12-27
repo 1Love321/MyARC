@@ -49,3 +49,4 @@ None.
 - CI connects as a superuser, so the no-argument command's exit-2 branch is tested only where the role is ordinary (cloud sessions); the test checks whichever branch the role allows.
 - Listing every club for the no-argument command lives in `src/db/operator.ts`, which is not exported from `@/db`, because it needs the connection role and cannot go through `withClub`.
 - The verify command exits 2 for a usage problem (bad club ID, clubs not listable), so a script can tell it apart from a broken chain (exit 1).
+- With no club IDs, a club deleted between listing and checking is skipped rather than reported.

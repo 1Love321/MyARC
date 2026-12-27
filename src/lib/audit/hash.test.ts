@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GENESIS_HASH, canonicalJson, hashEntry, type HashedFields } from "./hash.ts";
+import { verifyChain } from "./verify.ts";
 
 const createdAt = new Date("2026-12-27T12:00:00.000Z");
 
@@ -52,5 +53,36 @@ describe("hashEntry", () => {
     const [first] = chain(1);
     expect(hashEntry({ ...first!, actor: "N0CALL/2" })).not.toBe(first!.hash);
     expect(hashEntry({ ...first!, prevHash: "1".repeat(64) })).not.toBe(first!.hash);
+  });
+});
+
+describe("verifyChain", () => {
+  it("accepts an intact chain and an empty one", () => {
+    expect(verifyChain(chain(3))).toEqual({ ok: true, count: 3 });
+    expect(verifyChain([])).toEqual({ ok: true, count: 0 });
+  });
+
+  it("names an altered entry", () => {
+    const entries = chain(3);
+    entries[1] = { ...entries[1]!, after: { callsign: "N0CALL", dues: 999 } };
+    expect(verifyChain(entries)).toEqual({ ok: false, seq: 2, problem: "altered" });
+  });
+
+  it("names the entry after a deleted one", () => {
+    const entries = chain(3);
+    entries.splice(1, 1);
+    expect(verifyChain(entries)).toEqual({ ok: false, seq: 3, problem: "missing" });
+  });
+
+  it("names an entry whose link was rehashed to hide a deletion", () => {
+    const entries = chain(3);
+    const third = { ...entries[2]!, seq: 2 };
+    entries.splice(1, 2, { ...third, hash: hashEntry(third) });
+    expect(verifyChain(entries)).toEqual({ ok: false, seq: 2, problem: "missing" });
+  });
+
+  it("names a first entry that does not start from the genesis value", () => {
+    const entries = chain(3).slice(1);
+    expect(verifyChain(entries)).toEqual({ ok: false, seq: 2, problem: "missing" });
   });
 });
