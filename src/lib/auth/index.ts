@@ -107,9 +107,10 @@ async function findPerson(tx: ClubTransaction, clubId: string, personId: string)
   return row;
 }
 
-/** Gives a person a sign-in identity with their name and email; returns the user's ID. */
-export function createUserForPerson(clubId: string, personId: string): Promise<string> {
-  return withAuth(clubId, async (instance, tx) => {
+/** Gives a person a sign-in identity with their name and email, in the caller's withClub transaction; returns the user's ID. */
+export function createUserForPersonIn(tx: ClubTransaction, clubId: string, personId: string): Promise<string> {
+  const instance = getAuth();
+  return current.run({ clubId, tx }, async () => {
     const found = await findPerson(tx, clubId, personId);
     if (found.userId) return found.userId;
     if (!found.email) throw new PersonEmailMissingError("A person needs an email address to sign in");
@@ -121,6 +122,11 @@ export function createUserForPerson(clubId: string, personId: string): Promise<s
       .where(and(eq(person.clubId, clubId), eq(person.id, personId)));
     return created.id;
   });
+}
+
+/** createUserForPersonIn in a transaction of its own. */
+export function createUserForPerson(clubId: string, personId: string): Promise<string> {
+  return withClub(clubId, (tx) => createUserForPersonIn(tx, clubId, personId));
 }
 
 /** Changes a person's name and email, and their user's to match (the user's email in lowercase, as Better Auth keeps it). */
