@@ -9,6 +9,7 @@ ENV CI=true
 RUN npm install -g pnpm@12.29.0 && npm cache clean --force
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY patches ./patches
 RUN pnpm install --frozen-lockfile --prod
 
 # The build output is plain JavaScript, so it is built once on the builder's own platform
@@ -18,6 +19,7 @@ ENV NEXT_TELEMETRY_DISABLED=1 CI=true
 RUN npm install -g pnpm@12.29.0 && npm cache clean --force
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY patches ./patches
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build && rm -rf .next/cache

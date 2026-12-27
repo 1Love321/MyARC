@@ -16,6 +16,12 @@ export const settingRegistry = {
     default: "UTC",
     secret: false,
   }),
+  /** The web address members use to reach MyARC, such as https://members.example.org (P0-07): an http or https origin. */
+  "club.address": defineSetting({
+    schema: z.url({ protocol: /^https?$/ }).refine((url) => URL.parse(url)?.origin === url.replace(/\/$/, ""), "Must be an origin, with no path or user"),
+    default: "http://localhost:3000",
+    secret: false,
+  }),
   /** The club's state (P0-03), set by the installer; empty until then. */
   "club.state": defineSetting({ schema: z.union([z.literal(""), z.enum(US_STATES)]), default: "", secret: false }),
   /** The club's legal form, set by the installer; empty until then. */

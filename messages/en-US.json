@@ -72,6 +72,10 @@
     "test": {
       "subject": "Test email from {clubName}",
       "body": "This is a test email from MyARC for {clubName}.\n\nIf you can read it, the club's email is set up correctly."
+    },
+    "signInCode": {
+      "subject": "Your sign-in code: {code}",
+      "body": "Your sign-in code for {clubName} is:\n\n{code}\n\nType it or paste it on the sign-in page. It works for {minutes} minutes. If it runs out, ask for a new code on the same page.\n\nIf you didn't ask to sign in, you can ignore this email."
     }
   },
   "permissions": {
