@@ -16,7 +16,10 @@ test("shows the club's logo, with the club's name as its text, in both themes", 
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       await page.goto("/sign-in");
-      await expect(page.getByRole("banner").getByRole("img", { name: clubName, exact: true })).toBeVisible();
+      const image = page.getByRole("banner").getByRole("img", { name: clubName, exact: true });
+      await expect(image).toBeVisible();
+      await expect(image).toHaveAttribute("src", /^\/club-logo\?v=/);
+      await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
       await expect(page.getByRole("banner").getByText(messages.signIn.logoAlt, { exact: true })).toHaveCount(0);
       const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
       expect(results.violations).toEqual([]);

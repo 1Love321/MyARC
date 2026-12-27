@@ -48,4 +48,5 @@ Logo contrast checks, cropping or resizing the logo, SVG logos, a favicon from t
 - The logo file is written inside the setting's transaction; if the transaction then fails, the file stays behind unused. That is harmless and rare, so there is no clean-up job.
 - `uploads.path` is a per-club setting, as the issue asks, but nothing edits it yet; backups and restore still copy the uploads volume itself.
 - Tests and end-to-end runs set `uploads.path` to a temporary folder, since only the container can write to `/var/lib/myarc/uploads`.
+- The sign-in page keeps naming the logo image with the club's name (as #19 decided), falling back to the logo's alt text when the club has no name.
 - Phase 0 is unreleased, so the `club.logo` setting changes shape with no data migration.
