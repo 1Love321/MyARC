@@ -1,0 +1,99 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import messages from "../messages/en-US.json" with { type: "json" };
+
+const m = messages.components;
+const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+async function expectNoViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
+  expect(results.violations).toEqual([]);
+}
+
+async function expectFocusRing(control: Locator, ring: Locator = control) {
+  await expect(control).toBeFocused();
+  const outline = await ring.evaluate((el) => getComputedStyle(el).outline);
+  expect(outline).toMatch(/solid 3px|3px solid/);
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`components page, ${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("has no accessibility violations and big enough targets", async ({ page }) => {
+      await page.goto("/components");
+      await expect(page.getByRole("heading", { level: 1, name: m.title })).toBeVisible();
+      for (const word of [m.badgeActive, m.badgeGrace, m.badgeLapsed, m.badgePending]) {
+        const badge = page.locator(".ma-badge", { hasText: word });
+        await expect(badge.locator("svg.ma-icon")).toHaveCount(1);
+      }
+      const targets = [
+        ...(await page.locator(".ma-btn").all()),
+        page.getByRole("textbox", { name: m.callsignLabel }),
+        page.locator(".ma-check"),
+      ];
+      for (const target of targets) {
+        expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      // The always-invalid email field shows the error state with its icon.
+      await expect(page.getByRole("textbox", { name: m.emailLabel })).toHaveAttribute("aria-invalid", "true");
+      await expect(page.locator(".ma-error", { hasText: m.emailError }).locator("svg.ma-icon")).toHaveCount(1);
+      await expectNoViolations(page);
+      await page.screenshot({ path: `screenshots/components-${test.info().project.name}-${colorScheme}.png`, fullPage: true });
+    });
+
+    test("works with the keyboard alone", async ({ page }) => {
+      await page.goto("/components");
+      const callsign = page.getByRole("textbox", { name: m.callsignLabel });
+      const check = page.getByRole("checkbox", { name: m.directoryLabel });
+      const save = page.getByRole("button", { name: m.save });
+      const preview = page.getByRole("button", { name: m.preview });
+
+      // Submitting with an empty callsign shows the error, with its icon, under the field.
+      await callsign.focus();
+      await expectFocusRing(callsign);
+      await page.keyboard.press("Tab");
+      await expectFocusRing(check, page.locator(".ma-check-box"));
+      await page.keyboard.press("Space");
+      await expect(check).toBeChecked();
+      await page.keyboard.press("Tab");
+      await expectFocusRing(save);
+      await page.keyboard.press("Enter");
+      await expect(callsign).toHaveAttribute("aria-invalid", "true");
+      await expect(page.locator(".ma-error", { hasText: m.callsignError }).locator("svg.ma-icon")).toHaveCount(1);
+      await expect(callsign).toBeFocused();
+      await expectNoViolations(page);
+
+      await page.keyboard.type("n0call");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Space");
+      const status = page.locator("form p[role=status]");
+      await expect(status).toHaveText(m.saved.replace("{callsign}", "N0CALL"));
+      await expect(callsign).not.toHaveAttribute("aria-invalid", "true");
+      await expectNoViolations(page);
+
+      // Preview and Edit answer both Enter and Space; each press changes the status message.
+      for (const key of ["Enter", "Space"]) {
+        for (const [button, done] of [
+          [preview, m.previewDone],
+          [page.getByRole("button", { name: m.edit }), m.editDone],
+        ] as const) {
+          await button.focus();
+          await expectFocusRing(button);
+          await page.keyboard.press(key);
+          await expect(status).toHaveText(done);
+        }
+      }
+
+      // An unavailable button stays focusable but ignores Enter and Space.
+      const unavailable = page.getByRole("button", { name: m.unavailable });
+      await unavailable.focus();
+      await expectFocusRing(unavailable);
+      await expect(unavailable).toHaveAttribute("aria-disabled", "true");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Space");
+      await expect(page.getByText(m.unavailablePressed)).toHaveCount(0);
+    });
+  });
+}
