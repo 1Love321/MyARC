@@ -156,7 +156,8 @@
   "nav": {
     "dashboard": "Dashboard",
     "admin": "Settings",
-    "officers": "Officers"
+    "officers": "Officers",
+    "backups": "Backup storage"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -183,5 +184,49 @@
       "directory": "Member directory"
     },
     "forbidden": "You can no longer change club settings, so nothing was changed."
+  },
+  "backups": {
+    "title": "Backup storage",
+    "intro": "After each backup, MyARC can send a copy to a bucket on Amazon Simple Storage Service (S3) or another S3-compatible service, so the backup survives losing this machine.",
+    "keyAdvice": "Use a key that can only write to this bucket. Each backup holds the club's master key, so keep the bucket private.",
+    "legend": "Where backups go",
+    "enabled": "Upload each backup to storage",
+    "endpoint": "Endpoint",
+    "endpointHelp": "Leave empty for Amazon S3. For another service, enter its S3 address, such as https://s3.example.org.",
+    "region": "Region",
+    "regionHelp": "Such as us-east-1. Leave empty if your service doesn't use one.",
+    "bucket": "Bucket",
+    "accessKeyId": "Access key ID",
+    "secretKey": "Secret key",
+    "secretKeySaved": "A secret key is saved. Leave this empty to keep it.",
+    "secretKeyNone": "No secret key is saved yet.",
+    "save": "Save storage settings",
+    "saving": "Saving…",
+    "saved": "Backup storage saved. Test the connection below to check it.",
+    "error": "The backup storage settings weren't saved.",
+    "fieldFix": "{field}: {fix}",
+    "errors": {
+      "endpoint": "Enter an address that starts with https:// or http://, without a username or password, or leave it empty for Amazon S3.",
+      "region": "Enter a region of 100 characters or fewer.",
+      "bucket": "Enter the bucket's name.",
+      "accessKeyId": "Enter the access key ID.",
+      "secretKey": "Enter the secret key."
+    },
+    "forbidden": "You can no longer change club settings, so nothing was saved.",
+    "failed": "Nothing was saved. Try again in a few minutes.",
+    "testTitle": "Check the connection",
+    "testIntro": "Writes a small test file to the bucket with the saved settings. Save any changes first.",
+    "test": "Test connection",
+    "testing": "Testing the connection…",
+    "connected": "Connected. MyARC can write to the bucket.",
+    "testFailed": "The connection test failed.",
+    "reasons": {
+      "notConfigured": "Save a bucket, an access key ID and a secret key first.",
+      "unreachable": "MyARC couldn't reach the endpoint. Check the address and that the service is up.",
+      "refused": "The service refused the keys. Check the access key ID and secret key, and that the key may write to the bucket.",
+      "noBucket": "The service has no bucket by that name. Check the bucket and the region.",
+      "failed": "The service answered with an error. Check the settings and try again."
+    },
+    "serviceSaid": "The service said: {detail}"
   }
 }

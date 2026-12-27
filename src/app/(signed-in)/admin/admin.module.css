@@ -46,3 +46,10 @@
   align-items: center;
   gap: var(--space-3);
 }
+
+/* A page with more than one section. */
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
