@@ -3,7 +3,7 @@ import { useFormatter, useMessages, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { InstallField, InstallFieldError } from "@/lib/install";
-import { US_STATES } from "@/lib/settings/club-values";
+import { ENTITY_TYPES, US_STATES } from "@/lib/settings/club-values";
 import { Alert, Button, Select, TextField } from "@/ui";
 import { checkInstall, installClub } from "./actions";
 import styles from "./install.module.css";
@@ -20,7 +20,6 @@ const STEPS = [
 ] as const satisfies { key: string; fields: Field[] }[];
 const LAST = STEPS.length - 1;
 const TIME_ZONES = ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles", "America/Anchorage", "America/Adak", "Pacific/Honolulu"] as const;
-const ENTITY_TYPES = ["unincorporatedAssociation", "nonprofitCorporation"] as const;
 const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1));
 const empty: Answers = { clubName: "", entityType: "", state: "", timeZone: "", fiscalYearStart: "1", adminName: "", adminEmail: "" };
 
@@ -62,7 +61,7 @@ export function Wizard() {
   // A code with no message of its own falls back to the field's "required" message.
   const message = ({ field, code }: InstallFieldError) => {
     const messages: Partial<Record<InstallFieldError["code"], string>> = text.errors[field as Field] ?? {};
-    return messages[code] ?? messages.required ?? "";
+    return messages[code] ?? messages.required ?? text.errors.other;
   };
   const help: Partial<Record<Field, string>> = { clubName: text.clubNameHelp, entityType: text.entityTypeHelp, state: text.stateHelp, adminEmail: text.adminEmailHelp };
   const errorFor = (field: Field) => errors.find((e) => e.field === field);
@@ -161,7 +160,8 @@ export function Wizard() {
                       href={`#field-${error.field}`}
                       onClick={(event) => {
                         event.preventDefault();
-                        if (stepOf(error.field) !== step) setStep(stepOf(error.field));
+                        const target = stepOf(error.field);
+                        if (target >= 0 && target !== step) setStep(target);
                         requestAnimationFrame(() => focusField(error.field));
                       }}
                     >

@@ -34,7 +34,11 @@ async function shoot(page: Page, name: string, colorScheme: string) {
   await page.screenshot({ path: `screenshots/install-${name}-${device()}-${colorScheme}.png`, fullPage: true });
 }
 
-test("a fresh install sends any page to the wizard", async ({ page }) => {
+test("a fresh install sends any page to the wizard", async ({ page, request }) => {
+  // The app's own files and its API are not pages.
+  for (const path of ["/icons/favicon-32.png", "/favicon.ico", "/api/auth/ok"]) {
+    expect((await request.get(path, { maxRedirects: 0 })).status(), path).not.toBe(307);
+  }
   for (const path of ["/", "/components", "/no-such-page"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/install$/);
@@ -56,9 +60,14 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(summary.locator("..")).toBeFocused();
     await expect(page.getByLabel(m.clubName)).toHaveAttribute("aria-invalid", "true");
     await expect(page.locator(".ma-error", { hasText: m.errors.clubName.required })).toBeVisible();
-    await expect(page.locator(".ma-error", { hasText: m.errors.entityType.required })).toBeVisible();
+    const entityError = page.locator(".ma-error", { hasText: m.errors.entityType.required });
+    await expect(entityError).toBeVisible();
+    // A select's button can't carry aria-invalid; its message is tied to it instead.
+    expect(await selectButton(page, m.entityType).getAttribute("aria-describedby")).toContain(await entityError.getAttribute("id"));
     await expectNoViolations(page);
     await shoot(page, "error", colorScheme);
+    await summary.getByRole("link", { name: m.errors.entityType.required }).click();
+    await expect(selectButton(page, m.entityType)).toBeFocused();
     await summary.getByRole("link", { name: m.errors.clubName.required }).click();
     await expect(page.getByLabel(m.clubName)).toBeFocused();
 
@@ -73,6 +82,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expectStep(page, 1);
     // Back and Continue stay in the same place on every step.
     expect(await page.getByRole("button", { name: m.continue }).boundingBox()).toEqual(continueBox);
+    const backBox = await page.getByRole("button", { name: m.back }).boundingBox();
     await choose(page, m.state, m.states.AZ);
     await choose(page, m.timeZone, m.timeZones["America/Phoenix"]);
     await expectNoViolations(page);
@@ -101,7 +111,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     for (const text of ["Sample Amateur Radio Club", m.entityTypes.unincorporatedAssociation, m.states.AZ, "July", "n0call@example.org"]) {
       await expect(answers).toContainText(text);
     }
-    await expect(page.getByRole("button", { name: m.create })).toBeVisible();
+    expect(await page.getByRole("button", { name: m.create }).boundingBox()).toEqual(continueBox);
+    expect(await page.getByRole("button", { name: m.back }).boundingBox()).toEqual(backBox);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     expect((await page.getByRole("button", { name: m.changeLabel.replace("{field}", m.clubName) }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expectNoViolations(page);

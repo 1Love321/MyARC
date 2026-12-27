@@ -28,10 +28,11 @@ export default defineConfig({
     trace: "off",
     launchOptions,
   },
+  // A retry can't undo an install, so the wizard projects don't retry.
   // The phone walks the wizard, the desktop completes it, then every other test runs on the installed app.
   projects: [
-    { name: "install-phone", testMatch: installSpec, use: { ...devices["Pixel 7"], launchOptions } },
-    { name: "install-desktop", testMatch: installSpec, dependencies: ["install-phone"], use: { ...devices["Desktop Chrome"], launchOptions } },
+    { name: "install-phone", testMatch: installSpec, retries: 0, use: { ...devices["Pixel 7"], launchOptions } },
+    { name: "install-desktop", testMatch: installSpec, retries: 0, dependencies: ["install-phone"], use: { ...devices["Desktop Chrome"], launchOptions } },
     { name: "desktop", testIgnore: installSpec, dependencies: ["install-desktop"], use: { ...devices["Desktop Chrome"], launchOptions } },
     { name: "phone", testIgnore: installSpec, dependencies: ["install-desktop"], use: { ...devices["Pixel 7"], launchOptions } },
   ],

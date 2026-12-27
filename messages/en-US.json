@@ -191,7 +191,8 @@
         "required": "Enter your email address",
         "invalid": "Enter an email address like n0call@example.org",
         "tooBig": "Email address must be 254 characters or fewer"
-      }
+      },
+      "other": "Check your answers and try again"
     },
     "states": {
       "AL": "Alabama",
