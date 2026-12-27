@@ -1,9 +1,9 @@
 "use server";
-// The first-run wizard's server action (P0-03); the screens come with #18.
-import { install, type InstallResult } from "@/lib/install";
+// The first-run wizard's server actions (P0-03).
+import { install, validateInstall, type InstallFieldError, type InstallInput, type InstallResult } from "@/lib/install";
 
-/** Installs from the wizard's form: text fields by name, and the logo as an uploaded file. */
-export async function installClub(_previous: InstallResult | null, form: FormData): Promise<InstallResult> {
+/** The wizard's answers from its form: text fields by name, and the logo as an uploaded file. */
+async function answersFrom(form: FormData): Promise<InstallInput> {
   const field = (name: string) => {
     const value = form.get(name);
     return typeof value === "string" ? value : undefined;
@@ -14,7 +14,7 @@ export async function installClub(_previous: InstallResult | null, form: FormDat
     file instanceof File && file.size > 0
       ? { type: file.type, data: Buffer.from(await file.arrayBuffer()).toString("base64"), alt: field("logoAlt") ?? "" }
       : undefined;
-  return install({
+  return {
     clubName: field("clubName"),
     state: field("state"),
     entityType: field("entityType"),
@@ -25,5 +25,15 @@ export async function installClub(_previous: InstallResult | null, form: FormDat
     logo,
     adminName: field("adminName"),
     adminEmail: field("adminEmail"),
-  });
+  };
+}
+
+/** Installs from the wizard's form. */
+export async function installClub(_previous: InstallResult | null, form: FormData): Promise<InstallResult> {
+  return install(await answersFrom(form));
+}
+
+/** Checks the wizard's answers so far without installing; the wizard keeps the current step's errors. */
+export async function checkInstall(form: FormData): Promise<InstallFieldError[]> {
+  return validateInstall(await answersFrom(form));
 }
