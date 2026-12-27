@@ -137,3 +137,31 @@ describe("docker/entrypoint.sh", () => {
     expect(run.stdout).toBe("\n/run/myarc-secrets/master-key");
   });
 });
+
+describe("docker/entrypoint.sh --migrate", () => {
+  const cwd = join(import.meta.dirname, "..");
+  // The database the other database tests use (CLAUDE.md), reached the way the image reaches it.
+  const databaseUrl = () => process.env.DATABASE_URL || "postgres://myarc:myarc-dev-only@localhost:5432/myarc";
+
+  function start(url: string) {
+    const env = { ...process.env, DATABASE_URL: url };
+    return spawnSync("sh", [ENTRYPOINT, "--migrate", "echo", "web started"], { encoding: "utf8", env, cwd });
+  }
+
+  it("applies the migrations, then runs the command", () => {
+    const run = start(databaseUrl());
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.stdout).toMatch(/Database migrations applied\.\n(.*\n)*web started\n$/);
+  });
+
+  it("stops with a clear message, without running the command, when migrations fail", () => {
+    const url = new URL(databaseUrl());
+    url.pathname = "/myarc_missing_database";
+    const run = start(url.toString());
+    expect(run.status).not.toBe(0);
+    expect(run.stdout).not.toContain("web started");
+    expect(run.stderr).toContain("Database migrations failed");
+    expect(run.stderr).toContain("left the database as it was");
+    expect(run.stderr).toContain("myarc_missing_database");
+  });
+});
