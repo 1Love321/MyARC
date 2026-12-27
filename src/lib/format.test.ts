@@ -1,8 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateTime, formatMoney, formatTime } from "./format";
+import { formatCalendarDate, formatDate, formatDateTime, formatMoney, formatTime } from "./format";
 
 // 2026-03-08 09:30 UTC: the morning US daylight saving time starts.
 const instant = new Date("2026-03-08T09:30:00Z");
+
+describe("formatCalendarDate", () => {
+  it("shows a YYYY-MM-DD calendar date in the medium date style, on the same day", () => {
+    expect(formatCalendarDate("2025-01-01")).toBe("Jan 1, 2025");
+    expect(formatCalendarDate("2024-12-31")).toBe("Dec 31, 2024");
+    expect(formatCalendarDate("2025-01-01", { locale: "en-GB" })).toBe("1 Jan 2025");
+  });
+
+  it("rejects anything that is not a real calendar date", () => {
+    for (const bad of ["2027-02-30", "2025-1-1", "", "January 1, 2025", "2025-01-01T00:00:00Z"]) {
+      expect(() => formatCalendarDate(bad), bad).toThrow(RangeError);
+    }
+  });
+});
 
 describe("date and time helpers", () => {
   it("format in the time zone they are given", () => {
