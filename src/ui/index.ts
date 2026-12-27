@@ -2,6 +2,7 @@ export { Alert, type AlertProps, type AlertTone } from "./Alert";
 export { AppShell, type AppShellProps, type NavItem } from "./AppShell";
 export { Button, type ButtonProps, type ButtonVariant } from "./Button";
 export { Checkbox, type CheckboxProps } from "./Checkbox";
+export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
 export { DataTable, nextSort, type DataTableColumn, type DataTableProps, type SortDescriptor } from "./DataTable";
 export { Select, type SelectOption, type SelectProps } from "./Select";
 export { StatusBadge, type StatusBadgeProps, type StatusTone } from "./StatusBadge";

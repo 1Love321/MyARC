@@ -3,7 +3,7 @@ import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Form } from "react-aria-components";
-import { Alert, Button, Checkbox, Select, StatusBadge, TextField } from "@/ui";
+import { Alert, Button, Checkbox, ConfirmDialog, Select, StatusBadge, TextField } from "@/ui";
 import styles from "./gallery.module.css";
 import { MembersTable } from "./MembersTable";
 
@@ -13,6 +13,9 @@ export function Gallery() {
   const [status, setStatus] = useState("");
   const [sent, setSent] = useState(false);
   const [state, setState] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
   const states = [
     { id: "AZ", label: t("selectAz") },
     { id: "CA", label: t("selectCa") },
@@ -110,6 +113,36 @@ export function Gallery() {
         <Alert tone="danger" title={t("alertDangerTitle")}>
           {t("alertDangerBody")}
         </Alert>
+      </section>
+
+      <section aria-labelledby="dialog-heading" className={styles.section}>
+        <h2 id="dialog-heading" className={styles.heading}>{t("dialogHeading")}</h2>
+        <div>
+          <Button onPress={() => setConfirming(true)}>{t("dialogOpen")}</Button>
+        </div>
+        <ConfirmDialog
+          isOpen={confirming}
+          onOpenChange={(open) => {
+            setConfirming(open);
+            setDeleteFailed(false);
+          }}
+          title={t("dialogTitle")}
+          confirmLabel={t("dialogConfirm")}
+          cancelLabel={t("dialogCancel")}
+          // A sample: deleting takes a moment, then fails, to show the busy and error states.
+          onConfirm={() => {
+            setDeleting(true);
+            setDeleteFailed(false);
+            setTimeout(() => {
+              setDeleting(false);
+              setDeleteFailed(true);
+            }, 1500);
+          }}
+          busyText={deleting ? t("dialogBusy") : undefined}
+          error={deleteFailed ? t("dialogError") : undefined}
+        >
+          {t("dialogBody")}
+        </ConfirmDialog>
       </section>
     </div>
   );

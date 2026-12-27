@@ -51,13 +51,14 @@ async function sendSignInCode(email: string, code: string) {
 }
 
 function createAuth(address: string) {
+  const site = new URL(address);
   const secret = deriveKey("myarc:better-auth").toString("base64url");
   return betterAuth({
     appName: "MyARC",
     // Set from the club.address setting, so BETTER_AUTH_URL is never read. The read of
     // BETTER_AUTH_TRUSTED_ORIGINS is removed by patches/better-auth@1.7.32.patch.
     baseURL: address,
-    trustedOrigins: [new URL(address).origin],
+    trustedOrigins: [site.origin],
     rateLimit: { enabled: true, storage: "memory" },
     // Both options are set so Better Auth never falls back to BETTER_AUTH_SECRET(S).
     secret,
@@ -100,7 +101,15 @@ function createAuth(address: string) {
       },
     },
     plugins: [
-      passkey(),
+      passkey({
+        // The relying party is the club's address: its host name and origin, never an env var.
+        rpID: site.hostname,
+        rpName: "MyARC",
+        origin: site.origin,
+        // Discoverable passkeys, so a member can sign in without typing an email first, and the
+        // device's screen lock, fingerprint or face every time, so a passkey is a strong factor.
+        authenticatorSelection: { residentKey: "required", userVerification: "required" },
+      }),
       twoFactor(),
       emailOTP({
         // People are added by the club; an unknown address gets no code and no user.
@@ -175,6 +184,23 @@ export function signedInPerson(
       .from(person)
       .where(and(eq(person.clubId, clubId), eq(person.userId, session.user.id)));
     return row ?? null;
+  });
+}
+
+export interface PasskeySummary {
+  id: string;
+  name: string | null;
+  createdAt: string;
+}
+
+/** The signed-in person's passkeys, oldest first, or null when no one is signed in. */
+export function passkeysOf(clubId: string, headers: Headers): Promise<PasskeySummary[] | null> {
+  return withAuth(clubId, async (auth) => {
+    if (!(await auth.api.getSession({ headers }))) return null;
+    const rows = await auth.api.listPasskeys({ headers });
+    return rows
+      .map((row) => ({ id: row.id, name: row.name ?? null, createdAt: new Date(row.createdAt).toISOString() }))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   });
 }
 
