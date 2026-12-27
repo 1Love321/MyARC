@@ -48,7 +48,7 @@ export function ReleaseNotes({ releases, labels }: { releases: Release[] | null;
             {release.date && <p className="ma-muted">{labels.released(release.date)}</p>}
             {release.sections.map((section) => (
               <div key={section.heading} className={styles.notes}>
-                <h3 className={styles.heading}>{section.heading}</h3>
+                <h3 className="ma-label">{section.heading}</h3>
                 <ul>
                   {section.items.map((item, index) => (
                     <li key={index}>{withCode(item)}</li>

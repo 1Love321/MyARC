@@ -267,6 +267,6 @@
     "emptyTitle": "No release notes yet",
     "emptyBody": "Notes for each version show here once it is released.",
     "errorTitle": "The release notes couldn’t be read",
-    "errorBody": "The version above is still correct. Tell whoever looks after your MyARC server that CHANGELOG.md is missing from the install."
+    "errorBody": "The version above is still correct. Tell whoever looks after your MyARC server that CHANGELOG.md is missing or couldn’t be read."
   }
 }

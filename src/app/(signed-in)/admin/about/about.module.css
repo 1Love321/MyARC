@@ -21,8 +21,11 @@
   align-items: baseline;
 }
 
-.version dd {
+.version dd,
+.notes code {
   font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
 }
 
 .releases,
@@ -44,11 +47,6 @@
   gap: var(--space-2);
 }
 
-.heading {
-  font-size: inherit;
-  font-weight: 600;
-}
-
 .notes ul {
   display: flex;
   flex-direction: column;
@@ -57,6 +55,12 @@
   padding-inline-start: var(--space-5);
 }
 
+/* Short commands; keep each one on one line so it reads and copies correctly. */
 .notes code {
-  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+/* Section names take the label type style (.ma-label), not the browser's h3 size. */
+.release h3 {
+  font-size: inherit;
 }

@@ -32,8 +32,8 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     test("an administrator finds the version and release notes from the menu", async ({ page }, info) => {
       await signIn(page, await addMember(clubId, "administrator"));
-      const link = page.getByRole("link", { name: messages.nav.about, includeHidden: true });
-      await expect(link).toHaveAttribute("href", "/admin/about");
+      const officers = page.getByRole("list", { name: messages.nav.officers, includeHidden: true }).first();
+      await expect(officers.getByRole("link", { name: messages.nav.about, includeHidden: true })).toHaveAttribute("href", "/admin/about");
       await page.goto("/admin/about");
       await expect(page.getByRole("heading", { level: 1, name: t.title })).toBeVisible();
       await expect(page.getByRole("definition")).toHaveText(pkg.version);
@@ -45,6 +45,14 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   });
 }
+
+test("a treasurer, who has admin.access, finds the About page under Officers", async ({ page }) => {
+  await signIn(page, await addMember(clubId, "treasurer"));
+  const officers = page.getByRole("list", { name: messages.nav.officers, includeHidden: true }).first();
+  await expect(officers.getByRole("link", { name: messages.nav.about, includeHidden: true })).toHaveAttribute("href", "/admin/about");
+  await page.goto("/admin/about");
+  await expect(page.getByRole("heading", { level: 1, name: t.title })).toBeVisible();
+});
 
 test("a member gets no About menu item and no About page", async ({ page }) => {
   await signIn(page, await addMember(clubId, "member"));

@@ -13,7 +13,7 @@ Anyone with the `admin.access` permission (administrators and treasurers by defa
 
 ## Acceptance criteria
 
-1. Given a person with `admin.access`, when they open `/admin/about`, then the page shows the heading "About MyARC", the running version from `getVersion()`, and every release from `getReleaseNotes()` newest first: its version ("Unreleased" for the unreleased section) and date as a second-level heading, each section (Added, Changed, Fixed…) as a third-level heading, and its items as a list. Text in backticks shows as code.
+1. Given a person with `admin.access`, when they open `/admin/about`, then the page shows the heading "About MyARC", the running version from `getVersion()`, and every release from `getReleaseNotes()` newest first: its version as a second-level heading ("Coming in the next release" for the unreleased section) with its release date, when it has one, on a line below, each section (Added, Changed, Fixed…) as a third-level heading, and its items as a list. Text in backticks shows as code.
 2. Given a person without `admin.access`, when they open `/admin/about`, then the answer is 404; signed out, they are sent to the sign-in page.
 3. The menu shows "About MyARC" in the Officers group only to people with `admin.access`.
 4. Given `CHANGELOG.md` has no releases, the page shows the version and says there are no release notes yet. Given it can't be read, the page shows the version and an error that the release notes couldn't be read.
