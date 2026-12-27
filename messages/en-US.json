@@ -91,7 +91,7 @@
     "pageTitle": "Sign in · {clubName}",
     "logoAlt": "MyARC",
     "title": "Sign in",
-    "intro": "You'll get a code by email. There's no password to remember.",
+    "intro": "Get a code by email, or use a passkey if you've added one. There's no password to remember.",
     "emailLabel": "Email",
     "emailHelp": "The address the club has for you.",
     "emailError": "Enter an email address with a domain, such as n0call@example.org.",
@@ -124,7 +124,13 @@
     "signInFailedTitle": "You couldn't be signed in",
     "signInFailedBody": "Try again in a few minutes. If it keeps happening, tell a club officer.",
     "skip": "Skip to main content",
-    "poweredBy": "Powered by MyARC"
+    "poweredBy": "Powered by MyARC",
+    "passkey": "Sign in with a passkey",
+    "passkeySigningIn": "Waiting for your passkey…",
+    "passkeyCancelledTitle": "No passkey was used",
+    "passkeyCancelledBody": "The passkey prompt was closed, timed out or found no passkey to use. Try again, or send a code instead.",
+    "passkeyFailedTitle": "Your passkey couldn't be used",
+    "passkeyFailedBody": "It may have been removed, or the connection failed. Send a code to sign in instead."
   },
   "email": {
     "test": {

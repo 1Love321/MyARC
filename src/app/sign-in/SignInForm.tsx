@@ -1,14 +1,16 @@
 "use client";
+import { KeyRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Form } from "react-aria-components";
+import { authClient, isCancelled } from "@/lib/auth/client";
 import { Alert, Button, TextField, type AlertTone } from "@/ui";
 import styles from "./sign-in.module.css";
 
 type Step = "email" | "code";
-type Busy = "sending" | "sendingNew" | "signingIn" | null;
-type Notice = "newCodeSent" | "wrong" | "expired" | "tooMany" | "rate" | "failed" | "signInFailed";
+type Busy = "sending" | "sendingNew" | "signingIn" | "passkey" | null;
+type Notice = "newCodeSent" | "wrong" | "expired" | "tooMany" | "rate" | "failed" | "signInFailed" | "passkeyCancelled" | "passkeyFailed";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Better Auth lets each code be tried this many times (src/lib/auth).
@@ -46,10 +48,18 @@ const tones: Record<Notice, AlertTone> = {
   rate: "warning",
   failed: "danger",
   signInFailed: "danger",
+  // A closed prompt is usually the member choosing so; it is announced politely (role="status").
+  passkeyCancelled: "info",
+  passkeyFailed: "danger",
 };
+
+// The passkey button shows only where the browser has WebAuthn; the server render leaves it out.
+const noSubscription = () => () => {};
+const hasWebAuthn = () => typeof PublicKeyCredential !== "undefined";
 
 export function SignInForm() {
   const t = useTranslations("signIn");
+  const canUsePasskeys = useSyncExternalStore(noSubscription, hasWebAuthn, () => false);
   const router = useRouter();
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
@@ -76,7 +86,45 @@ export function SignInForm() {
     rate: { title: t("rateTitle"), body: t("rateBody") },
     failed: { title: t("failedTitle"), body: t("failedBody") },
     signInFailed: { title: t("signInFailedTitle"), body: t("signInFailedBody") },
+    passkeyCancelled: { title: t("passkeyCancelledTitle"), body: t("passkeyCancelledBody") },
+    passkeyFailed: { title: t("passkeyFailedTitle"), body: t("passkeyFailedBody") },
   };
+
+  function signedIn() {
+    router.push("/");
+    router.refresh();
+  }
+
+  // Where the browser can, passkeys are offered in the email field's autofill list (conditional mediation).
+  // The request waits in the background; pressing "Sign in with a passkey" replaces it, and a failed
+  // press offers autofill again. A replaced or failed autofill request says nothing.
+  const alive = useRef(false);
+  async function offerAutofill() {
+    if (typeof PublicKeyCredential === "undefined" || !(await PublicKeyCredential.isConditionalMediationAvailable?.())) return;
+    const result = await authClient.signIn.passkey({ autoFill: true });
+    if (alive.current && result && !result.error) signedIn();
+  }
+  useEffect(() => {
+    alive.current = true;
+    void offerAutofill();
+    return () => {
+      alive.current = false;
+    };
+    // Started when the page first shows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function signInWithPasskey() {
+    if (busy) return;
+    setBusy("passkey");
+    setNotice(null);
+    const result = await authClient.signIn.passkey();
+    if (result && !result.error) return signedIn();
+    setBusy(null);
+    const code = result?.error && "code" in result.error ? result.error.code : undefined;
+    setNotice(isCancelled(code) ? "passkeyCancelled" : "passkeyFailed");
+    void offerAutofill();
+  }
 
   async function sendCode(again: boolean) {
     if (busy) return;
@@ -100,11 +148,7 @@ export function SignInForm() {
     const started = visit.current;
     const result = await post("/sign-in/email-otp", { email: email.trim(), otp: digitsOf(code) });
     if (visit.current !== started) return setBusy(null);
-    if (result.status === 200) {
-      router.push("/");
-      router.refresh();
-      return;
-    }
+    if (result.status === 200) return signedIn();
     setBusy(null);
     let next = noticeFor(result.status, result.code, "signInFailed");
     if (next === "wrong") {
@@ -133,7 +177,15 @@ export function SignInForm() {
   // Always mounted, so screen readers announce the busy text.
   const status = (
     <p role="status" className={`ma-small ma-muted ${styles.status}`}>
-      {busy === "sending" ? t("sending") : busy === "sendingNew" ? t("sendingNew") : busy === "signingIn" ? t("signingIn") : ""}
+      {busy === "sending"
+        ? t("sending")
+        : busy === "sendingNew"
+          ? t("sendingNew")
+          : busy === "signingIn"
+            ? t("signingIn")
+            : busy === "passkey"
+              ? t("passkeySigningIn")
+              : ""}
     </p>
   );
 
@@ -157,7 +209,8 @@ export function SignInForm() {
           errorMessage={t("emailError")}
           name="email"
           type="email"
-          autoComplete="email"
+          // "webauthn" lets the browser list passkeys here (conditional mediation).
+          autoComplete="email webauthn"
           isRequired
           value={email}
           onChange={setEmail}
@@ -167,6 +220,11 @@ export function SignInForm() {
           <Button type="submit" variant="primary" isUnavailable={busy !== null}>
             {busy === "sending" ? t("sending") : t("sendCode")}
           </Button>
+          {canUsePasskeys && (
+            <Button icon={KeyRound} isUnavailable={busy !== null} onPress={() => void signInWithPasskey()}>
+              {busy === "passkey" ? t("passkeySigningIn") : t("passkey")}
+            </Button>
+          )}
           {status}
         </div>
       </Form>
