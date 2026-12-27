@@ -86,7 +86,10 @@ export async function uploadBackup(clubId: string, path: string): Promise<string
 
 export type ConnectionTestResult =
   | { ok: true }
-  | { ok: false; reason: "notConfigured" | "unreachable" | "refused" | "noBucket" | "failed"; detail: string };
+  | { ok: false; reason: (typeof CONNECTION_FAILURE_REASONS)[number]; detail: string };
+
+/** Every reason a connection test can fail; the screen has a sentence for each. */
+export const CONNECTION_FAILURE_REASONS = ["notConfigured", "unreachable", "refused", "noBucket", "failed"] as const;
 
 const REFUSED = new Set(["AccessDenied", "InvalidAccessKeyId", "SignatureDoesNotMatch", "Forbidden"]);
 
