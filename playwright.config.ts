@@ -14,8 +14,11 @@ const cloudChromium = "/opt/pw-browsers/chromium";
 const executablePath = !isCI && existsSync(cloudChromium) ? cloudChromium : undefined;
 const launchOptions = executablePath ? { executablePath } : {};
 
-// The app runs in production mode, which has no default database; use the development one (CLAUDE.md).
-process.env.DATABASE_URL ||= "postgres://myarc:myarc-dev-only@localhost:5432/myarc";
+// The app and the tests use their own database, myarc_e2e on the development server (CLAUDE.md) or
+// CI's. It is recreated and migrated before the app starts, so the installer starts from a fresh install.
+const e2eDatabase = new URL(process.env.DATABASE_URL || "postgres://myarc:myarc-dev-only@localhost:5432/myarc");
+e2eDatabase.pathname = "/myarc_e2e";
+process.env.DATABASE_URL = e2eDatabase.toString();
 
 // The app and the tests need the same master key. Without MYARC_KEY_PATH, one is made for the run.
 if (!process.env.MYARC_KEY_PATH) {
@@ -25,6 +28,7 @@ if (!process.env.MYARC_KEY_PATH) {
 }
 
 const clubLogoTest = /sign-in-club-logo\.spec\.ts$/;
+const installTest = /install\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -38,8 +42,12 @@ export default defineConfig({
     launchOptions,
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], launchOptions }, testIgnore: clubLogoTest },
-    { name: "phone", use: { ...devices["Pixel 7"], launchOptions }, testIgnore: clubLogoTest },
+    // The wizard runs first, on the fresh database: the phone walks it, the desktop installs.
+    // A retry can't undo an install, so these two don't retry.
+    { name: "install-phone", use: { ...devices["Pixel 7"], launchOptions }, testMatch: installTest, retries: 0 },
+    { name: "install-desktop", use: { ...devices["Desktop Chrome"], launchOptions }, testMatch: installTest, retries: 0, dependencies: ["install-phone"] },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], launchOptions }, testIgnore: [clubLogoTest, installTest], dependencies: ["install-desktop"] },
+    { name: "phone", use: { ...devices["Pixel 7"], launchOptions }, testIgnore: [clubLogoTest, installTest], dependencies: ["install-desktop"] },
     // The club-logo test changes the club's logo, so it runs after every other test.
     { name: "desktop-logo", use: { ...devices["Desktop Chrome"], launchOptions }, testMatch: clubLogoTest, dependencies: ["desktop", "phone"] },
     // After desktop-logo, so the two never change the logo at the same time.
@@ -47,7 +55,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `pnpm build && pnpm start --port ${port}`,
+      command: `node src/db/fresh-e2e-database.ts && pnpm db:migrate && pnpm build && pnpm start --port ${port}`,
       url: `http://localhost:${port}`,
       reuseExistingServer: !isCI,
       timeout: 180_000,
