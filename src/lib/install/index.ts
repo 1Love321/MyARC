@@ -13,6 +13,9 @@ import { settingRegistry } from "@/lib/settings/registry";
 
 export type InstallState = "needs-install" | "installed";
 
+/** The install's club: the one club every request is for (sign-in uses it too). Null before installing. */
+export { installedClubId };
+
 /** Whether the installer may still run. */
 export async function installState(): Promise<InstallState> {
   return (await installedClubId()) ? "installed" : "needs-install";
