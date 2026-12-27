@@ -15,6 +15,8 @@ test-results/
 .env.*
 !.env.example
 secrets/
+# The secrets library itself is code (CLAUDE.md, issue #3)
+!src/lib/secrets/
 *.pem
 *.key
 
