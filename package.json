@@ -25,6 +25,8 @@
     "audit:verify": "node scripts/audit-verify.ts"
   },
   "dependencies": {
+    "@better-auth/passkey": "1.7.32",
+    "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",
     "lucide-react": "1.96.0",
     "next": "16.5.3",
