@@ -10,7 +10,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import { club, withClub } from "@/db";
 import { scheduleJob } from "../../lib/jobs/index.ts";
 import { setSetting } from "../../lib/settings/index.ts";
-import { backupDatabaseUrl } from "../../db/backup.ts";
+import { RowSecurityError, backupDatabaseUrl } from "../../db/backup.ts";
 import { migrate } from "../../db/migrate.ts";
 import { settingRegistry } from "../../lib/settings/registry.ts";
 import { RestoreRefusedError, restoreBackup } from "../restore.ts";
@@ -46,7 +46,37 @@ const serverMajor = (() => {
     return Infinity;
   }
 })();
-const toolsReady = major("pg_dump", ["--version"]) >= serverMajor && major("pg_restore", ["--version"]) >= serverMajor;
+const roleCan = (attributes: string) => {
+  try {
+    return psql(adminUrl, `select ${attributes} from pg_roles where rolname = current_user`) === "t";
+  } catch {
+    return false;
+  }
+};
+// Backups read every club, so the login must bypass row-level security, as in CI and Docker.
+const bypassesRls = roleCan("rolsuper or rolbypassrls");
+const toolsReady =
+  bypassesRls && major("pg_dump", ["--version"]) >= serverMajor && major("pg_restore", ["--version"]) >= serverMajor;
+
+describe("a database login held to row-level security", () => {
+  it.runIf(!bypassesRls || roleCan("rolsuper or rolcreaterole"))("is refused by backup and restore with a clear message", async () => {
+    const role = `myarc_rls_probe_${randomUUID().slice(0, 8)}`;
+    const url = new URL(adminUrl);
+    if (bypassesRls) {
+      psql(adminUrl, `create role ${role} login password 'probe-only' nosuperuser nobypassrls`);
+      Object.assign(url, { username: role, password: "probe-only" });
+    }
+    try {
+      const backupsDir = mkdtempSync(join(root, "rls-"));
+      await expect(createBackup({ keep: 1, backupsDir, databaseUrl: url.toString() })).rejects.toBeInstanceOf(RowSecurityError);
+      expect(readdirSync(backupsDir)).toEqual([]);
+      writeFileSync(join(backupsDir, "myarc-backup-20261201T030000Z.tar.gz"), "");
+      await expect(restoreBackup("myarc-backup-20261201T030000Z.tar.gz", { backupsDir, databaseUrl: url.toString() })).rejects.toThrow(/row-level security/);
+    } finally {
+      if (bypassesRls) psql(adminUrl, `drop role ${role}`);
+    }
+  });
+});
 
 describe("pruneBackups", () => {
   it("keeps the newest archives up to the retention setting and leaves other files alone", async () => {

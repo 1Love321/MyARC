@@ -5,7 +5,7 @@
 import { chmod, cp, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
-import { backupDatabaseUrl, countClubs } from "../db/backup.ts";
+import { assertReadsEveryClub, backupDatabaseUrl, countClubs } from "../db/backup.ts";
 import { migrate } from "../db/migrate.ts";
 import { env } from "../lib/env.ts";
 import { BACKUPS_DIR, DEFAULT_KEY_PATH, UPLOADS_DIR, run } from "./jobs/backup.ts";
@@ -29,6 +29,8 @@ export async function restoreBackup(file: string, options: RestoreOptions = {}):
   const archive = basename(file) === file ? join(backupsDir, file) : resolve(file);
   await stat(archive);
 
+  // Row-level security would hide clubs from the check below and block the restore.
+  await assertReadsEveryClub(url);
   const clubs = await countClubs(url);
   if (clubs > 0 && !options.replace) {
     throw new RestoreRefusedError(`The database already holds ${clubs} club(s). Add --replace to overwrite them with the backup.`);
