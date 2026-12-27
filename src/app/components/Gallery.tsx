@@ -1,0 +1,93 @@
+"use client";
+import { Pencil } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { Form } from "react-aria-components";
+import { Alert, Button, Checkbox, StatusBadge, TextField } from "@/ui";
+import styles from "./gallery.module.css";
+
+export function Gallery() {
+  const t = useTranslations("components");
+  const [callsign, setCallsign] = useState("");
+  const [status, setStatus] = useState("");
+  const [sent, setSent] = useState(false);
+
+  return (
+    <div className={styles.sections}>
+      <section aria-labelledby="form-heading" className={styles.section}>
+        <h2 id="form-heading" className={styles.heading}>
+          {t("formHeading")}
+        </h2>
+        <Form
+          className={`${styles.section}`}
+          onSubmit={(event) => {
+            event.preventDefault();
+            setStatus(t("saved", { callsign: callsign.trim().toUpperCase() }));
+          }}
+        >
+          <TextField
+            label={t("callsignLabel")}
+            description={t("callsignHelp")}
+            name="callsign"
+            callsign
+            isRequired
+            value={callsign}
+            onChange={setCallsign}
+            validate={(value) => (value.trim() ? null : t("callsignError"))}
+          />
+          <Checkbox name="directory">{t("directoryLabel")}</Checkbox>
+          <div className={styles.row}>
+            <Button type="submit" variant="primary">
+              {t("save")}
+            </Button>
+            <Button onPress={() => setStatus(t("previewDone"))}>{t("preview")}</Button>
+            <Button variant="quiet" icon={Pencil} onPress={() => setStatus(t("editDone"))}>
+              {t("edit")}
+            </Button>
+          </div>
+          {/* Always mounted, so screen readers announce each new message. */}
+          <p role="status" className={styles.status}>
+            {status}
+          </p>
+        </Form>
+        <div className={styles.row}>
+          <Button isUnavailable onPress={() => setSent(true)} aria-describedby="unavailable-why">
+            {t("unavailable")}
+          </Button>
+          <p id="unavailable-why" className="ma-help">
+            {t("unavailableWhy")}
+          </p>
+          {/* Never shown: an unavailable button ignores presses. The end-to-end test checks this. */}
+          {sent && <p>{t("unavailablePressed")}</p>}
+        </div>
+        <TextField label={t("emailLabel")} type="email" defaultValue={t("emailValue")} isInvalid errorMessage={t("emailError")} />
+      </section>
+
+      <section aria-labelledby="badges-heading" className={styles.section}>
+        <h2 id="badges-heading" className={styles.heading}>{t("badgesHeading")}</h2>
+        <div className={styles.row}>
+          <StatusBadge tone="success">{t("badgeActive")}</StatusBadge>
+          <StatusBadge tone="warning">{t("badgeGrace")}</StatusBadge>
+          <StatusBadge tone="danger">{t("badgeLapsed")}</StatusBadge>
+          <StatusBadge tone="info">{t("badgePending")}</StatusBadge>
+        </div>
+      </section>
+
+      <section aria-labelledby="alerts-heading" className={styles.section}>
+        <h2 id="alerts-heading" className={styles.heading}>{t("alertsHeading")}</h2>
+        <Alert tone="info" title={t("alertInfoTitle")}>
+          {t("alertInfoBody")}
+        </Alert>
+        <Alert tone="success" title={t("alertSuccessTitle")}>
+          {t("alertSuccessBody")}
+        </Alert>
+        <Alert tone="warning" title={t("alertWarningTitle")}>
+          {t("alertWarningBody")}
+        </Alert>
+        <Alert tone="danger" title={t("alertDangerTitle")}>
+          {t("alertDangerBody")}
+        </Alert>
+      </section>
+    </div>
+  );
+}
