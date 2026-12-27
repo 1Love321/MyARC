@@ -101,14 +101,16 @@ function queueOptions(retry: RetryPolicy) {
   };
 }
 
-async function ensureQueue(b: PgBoss, name: string, retry?: RetryPolicy): Promise<void> {
+/** Creates the queue if it is missing; `update` also applies `retry` to an existing one. */
+async function ensureQueue(b: PgBoss, name: string, retry?: RetryPolicy, update = true): Promise<void> {
   if (!NAME.test(name)) throw new TypeError(`A job name is lowercase letters, digits, dots, dashes or underscores: ${name}`);
-  if (!retry && knownQueues.has(name)) return;
+  const updates = Boolean(retry) && update;
+  if (!updates && knownQueues.has(name)) return;
   const exists = (await b.getQueue(name)) !== null;
   if (!exists) {
     const { retryDelayMax, ...options } = queueOptions(retry ?? {});
     await b.createQueue(name, retryDelayMax === null ? options : { ...options, retryDelayMax });
-  } else if (retry) await b.updateQueue(name, queueOptions(retry));
+  } else if (updates) await b.updateQueue(name, queueOptions(retry!));
   knownQueues.add(name);
 }
 
@@ -116,11 +118,15 @@ function checkClubId(clubId: string): void {
   if (!UUID.test(clubId)) throw new TypeError("A job needs a club ID that is a UUID");
 }
 
-/** Adds a job for a club and returns its ID. The handler registered for `name` runs it. */
-export async function enqueue(clubId: string, name: string, payload: object): Promise<string> {
+/**
+ * Adds a job for a club and returns its ID. The handler registered for `name` runs it.
+ * `retry` is the policy for the queue if this call creates it, so jobs sent before the worker
+ * registers its handler retry as that handler will; it never changes an existing queue.
+ */
+export async function enqueue(clubId: string, name: string, payload: object, options: { retry?: RetryPolicy } = {}): Promise<string> {
   checkClubId(clubId);
   const b = await queue();
-  await ensureQueue(b, name);
+  await ensureQueue(b, name, options.retry, false);
   const data: StoredData = { clubId, payload };
   const id = await b.send(name, data);
   if (!id) throw new Error(`The job queue did not accept a ${name} job`);

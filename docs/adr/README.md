@@ -30,3 +30,4 @@ Each decision starts as **Proposed**, copied from the planning documents. When t
 | [0020](0020-interface-text.md) | Interface text: next-intl and eslint-plugin-i18next | Accepted |
 | [0021](0021-ui-libraries.md) | Interface libraries: React Aria Components and lucide-react | Accepted |
 | [0022](0022-settings-validation.md) | Settings validation: zod | Accepted |
+| [0023](0023-email-libraries.md) | Email libraries: nodemailer, and fetch for Brevo | Accepted |

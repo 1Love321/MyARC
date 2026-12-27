@@ -40,7 +40,7 @@ The admin status page (a later P0-12 issue), cron schedules (added with the firs
 - pg-boss keeps its tables in its own `pgboss` schema and creates it on first start, as ADR 0015 says. They have no `club_id` column; every query from `src/lib/jobs` filters by the `clubId` in the payload.
 - The connection string reaches `src/lib/jobs` through `src/db/job-queue.ts`, not `@/db`, so the database boundary (`@/db` exports `withClub` and the schema only) stays as it is.
 - The web app starts pg-boss lazily on the first `enqueue`, `listJobs` or `retryJob` with maintenance and scheduling off; only the worker supervises queues. `startJobs({ worker: true })` throws if the queue already started without maintenance in the same process.
-- A queue is created on first use. `enqueue` creates a missing queue with the default retry policy; `registerHandler` sets the policy, so jobs sent before the worker first registers a handler use the defaults.
+- A queue is created on first use. `enqueue` creates a missing queue with the retry policy passed in its options (added with email, #16), or the default policy; `registerHandler` sets the policy, so jobs sent before the worker first registers a handler use the defaults.
 - The worker takes one job at a time per name and polls every 2 seconds. The handler's transaction is open for the whole job, so long jobs (such as sending email) should do slow network calls before writing.
 - `src/lib/jobs` and `src/worker` import with relative `.ts` paths so `pnpm worker` runs with Node's built-in TypeScript support, like `pnpm db:migrate`.
 - `listJobs` reads at most 100 jobs per queue, newest first, before merging; the status page can page later if a club needs more.
