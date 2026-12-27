@@ -46,4 +46,5 @@ None. `MYARC_KEY_PATH` and `DATABASE_URL` are the only deployment values outside
 - The key is read once per path and kept in memory for the life of the process.
 - The scan also reports any import or `require` of the `process` module (the global `process` is enough), destructuring `env` from `process`, `process["env"]` and optional chaining. It checks `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs` and `.cjs` files, comments included.
 - All environment reads go through `src/lib/env.ts`; the scan still allows the four names anywhere, as the issue states.
+- `.gitignore` ignores every `secrets/` folder, so it gets one exception, `!src/lib/secrets/`, for the library CLAUDE.md names.
 - Node's built-in `node:crypto` is used; no new library.
