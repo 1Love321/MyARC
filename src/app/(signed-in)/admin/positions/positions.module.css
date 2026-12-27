@@ -1,0 +1,10 @@
+/* The positions screens: a List page. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.page > p {
+  margin: 0;
+}
