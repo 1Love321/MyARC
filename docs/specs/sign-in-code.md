@@ -44,11 +44,11 @@ The email settings come from [email-transports](email-transports.md).
 
 ## Out of scope
 
-Passkeys (#20), the second-factor rule (#24), signing out and a signed-in home page, the admin screen that edits `club.address` (the installer, #17, sets it), and trusted-proxy settings for rate limiting behind a reverse proxy.
+Passkeys (#20), the second-factor rule (#24), signing out and a signed-in home page, the admin screen that edits `club.address` (until then it keeps its default unless set in the database), and trusted-proxy settings for rate limiting behind a reverse proxy.
 
 ## Assumptions
 
-- The install serves one club: requests to `/api/auth/*` belong to the first club (`listClubIds()[0]`, as backups do). A hosted multi-club service needs another design.
+- The install serves one club: requests to `/api/auth/*` belong to the installer's club (`installedClubId()` from `@/db/install`, the oldest club). A hosted multi-club service needs another design.
 - The code email is sent straight from the request through `emailTransportFor` (`sendEmailNow`), not through the job queue: a code is useful for minutes, a retry minutes later would only confuse, and the member sees at once if sending failed.
 - Better Auth is built once per club address and cached; the address is read from the setting on every request, so a changed address takes effect at once.
 - Better Auth 1.7.32 reads `BETTER_AUTH_TRUSTED_ORIGINS` on every request with no option to stop it, so `patches/better-auth@1.7.32.patch` removes that read (two lines); the Dockerfile copies `patches/` so the image installs with it. `BETTER_AUTH_URL` is never read once `baseURL` is set.
@@ -59,5 +59,5 @@ Passkeys (#20), the second-factor rule (#24), signing out and a signed-in home p
 - The page counts wrong tries for the current code (3, as Better Auth allows) so it can say the code is used up on the third, before Better Auth's own answer on a fourth try.
 - `/api/auth/*` answering 404 with no club is not covered by a test: the test database always holds clubs from other tests.
 - The code also goes in the email's subject ("Your sign-in code: 123456"), so it can be read and copied from a notification.
-- The e2e tests use the first club in the database, set its address, transport and from address, and generate a master key file for the run when `MYARC_KEY_PATH` is not set. They change that club's settings in a development database.
+- The e2e tests use the installer's club, creating one if the database has none,, set its address, transport and from address, and generate a master key file for the run when `MYARC_KEY_PATH` is not set. They change that club's settings in a development database.
 - The work is split into two pull requests to stay near the size limit: part 1 is the server side (the setting, the `/api/auth` route, emailOTP, the patch and the unit tests for criteria 1, 3, 5, 6 and 8 at the API level); part 2 is the `/sign-in` screen and the end-to-end test (criteria 2, 4, 7 and 9 on the page).

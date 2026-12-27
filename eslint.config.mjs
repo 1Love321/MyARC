@@ -17,6 +17,15 @@ const jobQueue = {
   message: "Use enqueue and registerHandler from src/lib/jobs so every job is scoped to a club.",
 };
 
+const installDb = {
+  group: ["@/db/install", "@/db/install.ts", "**/db/install", "**/db/install.ts"],
+  message: "Only the installer in src/lib/install reads across clubs to create the club.",
+};
+const scratchDb = {
+  group: ["@/db/scratch-database", "@/db/scratch-database.ts", "**/db/scratch-database", "**/db/scratch-database.ts"],
+  message: "The scratch database is for tests only.",
+};
+
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -28,6 +37,17 @@ export default defineConfig([
   // Only src/worker may reach src/db/backup.ts, which works across every club (P0-14).
   {
     files: ["**/*.{ts,tsx,mts,js,mjs}"],
+    ignores: ["src/db/**", "src/lib/jobs/**", "src/worker/**", "src/lib/install/**", "**/*.test.{ts,tsx}"],
+    rules: { "no-restricted-imports": ["error", { patterns: [dbConnection, jobQueue, backupDb, installDb, scratchDb] }] },
+  },
+  // The installer may use src/db/install.ts; tests may also use the scratch database.
+  {
+    files: ["src/lib/install/**/*.{ts,tsx,mts,js,mjs}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: { "no-restricted-imports": ["error", { patterns: [dbConnection, jobQueue, backupDb, scratchDb] }] },
+  },
+  {
+    files: ["**/*.test.{ts,tsx}"],
     ignores: ["src/db/**", "src/lib/jobs/**", "src/worker/**"],
     rules: { "no-restricted-imports": ["error", { patterns: [dbConnection, jobQueue, backupDb] }] },
   },
