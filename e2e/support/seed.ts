@@ -1,8 +1,8 @@
 // Prepares the database for the sign-in tests: the club the install serves, its address and a
 // transport that delivers to the local mail capture server. Sample data only.
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
-import { club, person, verification, withClub } from "../../src/db/index.ts";
+import { and, eq } from "drizzle-orm";
+import { club, person, setting, verification, withClub } from "../../src/db/index.ts";
 import { migrate } from "../../src/db/migrate.ts";
 import { createUserForPerson } from "../../src/lib/auth/index.ts";
 import { installedClubId } from "../../src/lib/install/index.ts";
@@ -39,8 +39,14 @@ export async function expireCode(clubId: string, email: string): Promise<void> {
   );
 }
 
-/** Gives the club a logo: a 4 by 1 pixel teal PNG. */
+/** Gives the club a logo: a teal circle on a transparent ground, 64 by 24 pixels. */
 export async function setClubLogo(clubId: string): Promise<void> {
-  const sample = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAABCAIAAAB2XpiaAAAADUlEQVR4nGPgiUuGIwATgwM1Pb/ZcQAAAABJRU5ErkJggg==";
-  await setSetting(clubId, "club.logo", { type: "image/png", data: sample, alt: "Sample Radio Club" });
+  await setSetting(clubId, "club.logo", { type: "image/png", data: SAMPLE_LOGO, alt: "Sample Radio Club" });
 }
+
+/** Removes the club's logo: no row means no logo, as before the installer stored one. */
+export async function clearClubLogo(clubId: string): Promise<void> {
+  await withClub(clubId, (tx) => tx.delete(setting).where(and(eq(setting.clubId, clubId), eq(setting.key, "club.logo"))));
+}
+
+const SAMPLE_LOGO = "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAYCAYAAABKtPtEAAAAcklEQVR4nO2SQQrAIAwEfUGf6MX/v6GSQyEIpVWThmZ3wKvuDJZCyBRHbWf0hk8R4acTvdGFN+JpQ6zIp4mwI58iAnQAC/kxguWd1tsYgAEYwEdePxQtyx/AAAwQG+B3QMsL8AEEaPkLaHkNrPgdcMLZ6VanUoPL2AaWAAAAAElFTkSuQmCC";

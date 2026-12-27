@@ -24,6 +24,8 @@ if (!process.env.MYARC_KEY_PATH) {
   process.env.MYARC_KEY_PATH = keyPath;
 }
 
+const clubLogoTest = /sign-in-club-logo\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -36,8 +38,11 @@ export default defineConfig({
     launchOptions,
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], launchOptions } },
-    { name: "phone", use: { ...devices["Pixel 7"], launchOptions } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], launchOptions }, testIgnore: clubLogoTest },
+    { name: "phone", use: { ...devices["Pixel 7"], launchOptions }, testIgnore: clubLogoTest },
+    // The club-logo test changes the club's logo, so it runs after every other test.
+    { name: "desktop-logo", use: { ...devices["Desktop Chrome"], launchOptions }, testMatch: clubLogoTest, dependencies: ["desktop", "phone"] },
+    { name: "phone-logo", use: { ...devices["Pixel 7"], launchOptions }, testMatch: clubLogoTest, dependencies: ["desktop", "phone"] },
   ],
   webServer: [
     {

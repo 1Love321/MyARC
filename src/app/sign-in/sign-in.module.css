@@ -17,7 +17,7 @@
 
 .clubLogo {
   display: block;
-  height: var(--space-8);
+  height: var(--topbar-height);
   width: auto;
   max-width: 100%;
   object-fit: contain;
@@ -37,13 +37,20 @@
   background: var(--ink);
 }
 
-.footer {
+.clubName {
+  margin: var(--space-3) 0 0;
+}
+
+/* The rule sits on the footer's content, inside the column's padding, so it lines up with the form. */
+.footerRule {
+  margin: 0;
   padding-top: var(--space-4);
   border-top: 1px solid var(--line);
 }
 
-.footer p {
-  margin: 0;
+.badge {
+  height: var(--icon-lg);
+  width: auto;
 }
 
 .form {
@@ -69,6 +76,7 @@
 
 .status {
   margin: 0;
+  flex-basis: 100%;
 }
 
 @media (max-width: 40em) {

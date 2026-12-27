@@ -4,6 +4,8 @@ import { getTranslations } from "next-intl/server";
 import Image from "next/image";
 import lockup from "../../../docs/design/system/assets/logos/myarc-lockup.svg";
 import lockupReversed from "../../../docs/design/system/assets/logos/myarc-lockup-reversed.svg";
+import poweredBy from "../../../docs/design/system/assets/logos/powered-by-myarc.svg";
+import poweredByReversed from "../../../docs/design/system/assets/logos/powered-by-myarc-reversed.svg";
 import { club, withClub } from "@/db";
 import { installedClubId } from "@/lib/install";
 import { getSetting } from "@/lib/settings";
@@ -39,10 +41,10 @@ export default async function SignInPage() {
       </a>
       <header className={`${styles.column}`}>
         {clubLogo ? (
-          // The club's logo is made for light backgrounds, so it sits on a white plate in both themes.
+          // The club's logo is made for light backgrounds, so it sits on a light plate in both themes.
           <Image
             src={`data:${clubLogo.type};base64,${clubLogo.data}`}
-            alt={clubLogo.alt}
+            alt={branding.name || clubLogo.alt}
             width={320}
             height={96}
             unoptimized
@@ -52,6 +54,7 @@ export default async function SignInPage() {
           <>
             <Image src={lockup} alt={t("logoAlt")} className={`${logo.logo} ${logo.logoLight}`} priority />
             <Image src={lockupReversed} alt={t("logoAlt")} className={`${logo.logo} ${logo.logoDark}`} priority />
+            {branding?.name && <p className={`ma-title-3 ${styles.clubName}`}>{branding.name}</p>}
           </>
         )}
       </header>
@@ -59,8 +62,11 @@ export default async function SignInPage() {
         <SignInForm />
       </main>
       {/* The column's width is in ch, so the smaller text goes inside it and the edges line up. */}
-      <footer className={`${styles.column} ${styles.footer}`}>
-        <p className="ma-small ma-muted">{t("poweredBy")}</p>
+      <footer className={`${styles.column}`}>
+        <p className={`${styles.footerRule}`}>
+          <Image src={poweredBy} alt={t("poweredBy")} className={`${styles.badge} ${logo.logoLight}`} />
+          <Image src={poweredByReversed} alt={t("poweredBy")} className={`${styles.badge} ${logo.logoDark}`} />
+        </p>
       </footer>
     </div>
   );

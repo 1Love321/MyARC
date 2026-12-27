@@ -59,6 +59,8 @@ export function SignInForm() {
   const [wrongTries, setWrongTries] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const shownStep = useRef<Step>(step);
+  // Counts step changes, so a reply that arrives after the member went back to the email step is dropped.
+  const visit = useRef(0);
 
   // Moving to the other step puts focus on its heading, so screen readers read the new step.
   useEffect(() => {
@@ -80,8 +82,10 @@ export function SignInForm() {
     if (busy) return;
     setBusy(again ? "sendingNew" : "sending");
     setNotice(null);
+    const started = visit.current;
     const result = await post("/email-otp/send-verification-otp", { email: email.trim(), type: "sign-in" });
     setBusy(null);
+    if (visit.current !== started) return;
     if (result.status !== 200) return setNotice(noticeFor(result.status, result.code, "failed"));
     setCode("");
     setWrongTries(0);
@@ -93,7 +97,9 @@ export function SignInForm() {
     if (busy) return;
     setBusy("signingIn");
     setNotice(null);
+    const started = visit.current;
     const result = await post("/sign-in/email-otp", { email: email.trim(), otp: digitsOf(code) });
+    if (visit.current !== started) return setBusy(null);
     if (result.status === 200) {
       router.push("/");
       router.refresh();
@@ -111,6 +117,7 @@ export function SignInForm() {
   }
 
   function startOver() {
+    visit.current += 1;
     setNotice(null);
     setCode("");
     setWrongTries(0);
@@ -160,8 +167,8 @@ export function SignInForm() {
           <Button type="submit" variant="primary" isUnavailable={busy !== null}>
             {busy === "sending" ? t("sending") : t("sendCode")}
           </Button>
+          {status}
         </div>
-        {status}
       </Form>
     );
   }
@@ -188,7 +195,8 @@ export function SignInForm() {
         autoComplete="one-time-code"
         inputMode="numeric"
         isRequired
-        isInvalid={codeRejected}
+        // Only set while the server rejected the code: a defined isInvalid would switch off validate.
+        {...(codeRejected ? { isInvalid: true } : {})}
         value={code}
         onChange={(value) => {
           setCode(value);
@@ -203,11 +211,11 @@ export function SignInForm() {
         <Button isUnavailable={busy !== null} onPress={() => void sendCode(true)}>
           {busy === "sendingNew" ? t("sendingNew") : t("newCode")}
         </Button>
-        <Button variant="quiet" onPress={startOver}>
+        <Button variant="quiet" isUnavailable={busy !== null} onPress={startOver}>
           {t("otherEmail")}
         </Button>
+        {status}
       </div>
-      {status}
     </Form>
   );
 }

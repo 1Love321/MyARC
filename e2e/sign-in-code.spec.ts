@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
 import { MAIL_HTTP_PORT } from "./support/mail-capture.ts";
-import { addMember, expireCode, seedClub, setClubLogo } from "./support/seed.ts";
+import { addMember, expireCode, seedClub } from "./support/seed.ts";
 
 // WCAG 2.2 AA is the floor (ADR 0013).
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -68,6 +68,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       const field = page.getByLabel(t.codeLabel);
       await expect(field).toHaveAttribute("autocomplete", "one-time-code");
       await expect(field).toHaveAttribute("inputmode", "numeric");
+      await expect(field).not.toHaveAttribute("maxlength");
       await expectAccessible(page);
       await page.screenshot({ path: shot("code"), fullPage: true });
 
@@ -115,6 +116,10 @@ test("says to wait when too many codes are asked for", async ({ page }) => {
     await answered;
   }
   await expect(page.getByRole("alert").filter({ hasText: t.rateTitle })).toBeVisible();
+  // The refused request left the newest code working.
+  await page.getByLabel(t.codeLabel).fill(await codeFor(email));
+  await page.getByRole("button", { name: t.signIn }).click();
+  await page.waitForURL("/");
 });
 
 test("explains an expired code and marks the field", async ({ page }) => {
@@ -154,14 +159,41 @@ test("shows the same page for an address that isn't in the club, and emails noth
   expect(await response.json()).toEqual([]);
 });
 
-// Sets the club's logo and leaves it set, so tests running in parallel never see it come and go.
-test("shows the club's logo when it has one, in both themes", async ({ page }, info) => {
-  await setClubLogo(clubId);
-  for (const colorScheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme });
-    await page.goto("/sign-in");
-    await expect(page.getByRole("banner").getByRole("img", { name: "Sample Radio Club" })).toBeVisible();
-    await expectAccessible(page);
-    await page.screenshot({ path: `screenshots/sign-in-club-logo-${info.project.name}-${colorScheme}.png`, fullPage: true });
-  }
+test("marks a malformed code on the field without sending it", async ({ page }) => {
+  const email = await addMember(clubId);
+  await askForCode(page, email);
+  let tried = false;
+  page.on("request", (request) => {
+    if (request.url().includes("/sign-in/email-otp")) tried = true;
+  });
+  await page.getByLabel(t.codeLabel).fill("123");
+  await page.getByRole("button", { name: t.signIn }).click();
+  await expect(page.getByText(t.codeError)).toBeVisible();
+  await expect(page.getByLabel(t.codeLabel)).toHaveAttribute("aria-invalid", "true");
+  expect(tried).toBe(false);
+});
+
+test("says signing in failed, not sending, when the server fails", async ({ page }) => {
+  const email = await addMember(clubId);
+  await askForCode(page, email);
+  await page.route("**/api/auth/sign-in/email-otp", (route) => route.fulfill({ status: 500, body: "{}" }));
+  await page.getByLabel(t.codeLabel).fill(await codeFor(email));
+  await page.getByRole("button", { name: t.signIn }).click();
+  await expect(page.getByRole("alert").filter({ hasText: t.signInFailedTitle })).toBeVisible();
+});
+
+test("says the code couldn't be sent when sending fails", async ({ page }) => {
+  await page.route("**/api/auth/email-otp/send-verification-otp", (route) => route.fulfill({ status: 500, body: "{}" }));
+  await page.goto("/sign-in");
+  await page.getByLabel(t.emailLabel).fill("n0call@example.org");
+  await page.getByRole("button", { name: t.sendCode }).click();
+  await expect(page.getByRole("alert").filter({ hasText: t.failedTitle })).toBeVisible();
+});
+
+test("goes back to the email step for a different address", async ({ page }) => {
+  const email = await addMember(clubId);
+  await askForCode(page, email);
+  await page.getByRole("button", { name: t.otherEmail }).click();
+  await expect(page.getByRole("heading", { level: 1, name: t.title })).toBeFocused();
+  await expect(page.getByLabel(t.emailLabel)).toHaveValue(email);
 });
