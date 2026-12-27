@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
+import { seedClub } from "./support/seed.ts";
+import { signIn } from "./support/sign-in.ts";
 
 // Runs first, against a fresh database (playwright.config.ts): the phone project walks every step,
 // then the desktop project completes the install. Sample data only (CLAUDE.md).
@@ -39,7 +41,7 @@ test("a fresh install sends any page to the wizard", async ({ page, request }) =
   for (const path of ["/icons/favicon-32.png", "/favicon.ico", "/api/auth/ok"]) {
     expect((await request.get(path, { maxRedirects: 0 })).status(), path).not.toBe(307);
   }
-  for (const path of ["/", "/components", "/no-such-page"]) {
+  for (const path of ["/", "/sign-in", "/components", "/no-such-page"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/install$/);
   }
@@ -132,7 +134,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("completes the wizard with the keyboard alone and lands on the home page", async ({ page, context }) => {
+test("completes the wizard with the keyboard alone, then signs in and lands on the dashboard", async ({ page, context }) => {
   test.skip(device() !== "desktop", "The phone project walks the steps; the desktop project installs.");
   // A second wizard, left open at Check your answers, is told the club exists once the first one installs.
   const other = await context.newPage();
@@ -186,12 +188,18 @@ test("completes the wizard with the keyboard alone and lands on the home page", 
   await tabTo(m.create, "button");
   await page.keyboard.press("Enter");
 
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("main").getByText(messages.home.intro)).toBeVisible();
+  // The wizard goes home; no one is signed in yet, so home sends the new administrator to sign-in.
+  await expect(page).toHaveURL(/\/sign-in$/);
 
   await other.getByRole("button", { name: m.create }).click();
   await expect(other.getByRole("alert").filter({ hasText: m.alreadyInstalled })).toBeVisible();
   await expect(other.getByRole("link", { name: m.signIn })).toHaveAttribute("href", "/sign-in");
+
+  // The administrator signs in with an emailed code and lands on the dashboard. The wizard has no
+  // email step, so the test points the installed club's email at the local mail capture first.
+  await seedClub(new URL(page.url()).origin);
+  await signIn(page, "n0call@example.org");
+  await expect(page.getByRole("heading", { level: 1, name: messages.dashboard.title })).toBeVisible();
 });
 
 test("once installed, the wizard sends people to sign-in", async ({ page }) => {
