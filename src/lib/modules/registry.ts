@@ -1,4 +1,4 @@
-import { DatabaseBackup, History, House, Info, Mail, Settings, UsersRound } from "lucide-react";
+import { DatabaseBackup, Download, History, House, Info, Mail, Settings, UsersRound } from "lucide-react";
 import { defineModule, definePermissions, ModuleError, type ModuleDefinition } from "./define.ts";
 
 /**
@@ -12,7 +12,7 @@ export const builtinModules = [
   defineModule({
     key: "admin",
     core: true,
-    permissions: definePermissions("admin", ["access", "settings", "roles", "positions"]),
+    permissions: definePermissions("admin", ["access", "settings", "roles", "positions", "export"]),
     // Admin pages (backup storage, email, branding) add their items here, in the officers group.
     // Officer history is club information, so every signed-in person sees it, outside the officers group.
     menu: [
@@ -21,6 +21,7 @@ export const builtinModules = [
       { href: "/admin/positions", label: "positions", icon: UsersRound, group: "officers", permission: "admin.access" },
       { href: "/admin/email", label: "email", icon: Mail, group: "officers", permission: "admin.settings" },
       { href: "/admin/backups", label: "backups", icon: DatabaseBackup, group: "officers", permission: "admin.settings" },
+      { href: "/admin/export", label: "export", icon: Download, group: "officers", permission: "admin.export" },
       { href: "/admin/about", label: "about", icon: Info, group: "officers", permission: "admin.access" },
     ],
   }),
