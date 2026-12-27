@@ -33,7 +33,11 @@ export async function signIn(page: Page, email: string, { strong = true }: { str
   await page.getByLabel(t.codeLabel).fill(code!);
   await page.getByRole("button", { name: t.signIn }).click();
   await page.waitForURL(/\/(account\/security)?$/);
-  if (!strong || !page.url().endsWith("/account/security")) return;
+  // The dashboard's address shows before the server sends someone who needs strong sign-in on,
+  // so wait for the page that finally loads: the dashboard's heading or sign-in security's.
+  const landed = page.getByRole("heading", { level: 1, name: new RegExp(`^(${messages.dashboard.title}|${messages.security.title})$`) });
+  await expect(landed).toBeVisible();
+  if (!strong || (await landed.textContent()) !== messages.security.title) return;
   await markSignInStrong(email);
   await page.goto("/");
 }

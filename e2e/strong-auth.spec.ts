@@ -1,9 +1,10 @@
-import { createHmac, randomInt } from "node:crypto";
+import { randomInt } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
 import { addMember, ensurePosition, givePosition, seedClub } from "./support/seed.ts";
 import { signIn } from "./support/sign-in.ts";
+import { totp } from "./support/totp.ts";
 import { addAuthenticator } from "./support/webauthn.ts";
 
 // Strong sign-in for administrators and the treasurer (P0-07, docs/specs/strong-sign-in.md).
@@ -29,24 +30,13 @@ async function expectAccessible(page: Page) {
 
 const heading = (page: Page) => page.getByRole("heading", { level: 1, name: t.title });
 
-// RFC 6238 with Better Auth's defaults (SHA-1, six digits, 30 seconds) from the base32 setup key.
-function totp(base32: string): string {
-  let bits = "";
-  for (const char of base32.replace(/=+$/, "")) bits += "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(char).toString(2).padStart(5, "0");
-  const key = Buffer.from(bits.match(/.{8}/g)!.map((byte) => parseInt(byte, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
-  const mac = createHmac("sha1", key).update(counter).digest();
-  const offset = mac[mac.length - 1]! & 0xf;
-  return String((mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
-}
-
 test("a member who doesn't need strong sign-in isn't asked", async ({ page }) => {
   await signIn(page, await addMember(clubId, "member"), { strong: false });
   await expect(page.getByRole("heading", { level: 1, name: messages.dashboard.title })).toBeVisible();
   await page.goto("/account/security");
   await expect(heading(page)).toBeVisible();
   await expect(page.getByText(t.neededTitle)).toHaveCount(0);
+  await expectAccessible(page);
 });
 
 test("a member given the Treasurer position mid-session is sent to sign-in security on their next page", async ({ page }) => {
@@ -60,6 +50,7 @@ test("a member given the Treasurer position mid-session is sent to sign-in secur
   await page.goto("/officers/history");
   await expect(page).toHaveURL(/\/account\/security$/);
   await expect(page.getByText(t.neededTitle)).toBeVisible();
+  await expectAccessible(page);
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -79,6 +70,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.goto("/admin");
       await expect(page).toHaveURL(/\/account\/security$/);
 
+      await expect(page.getByText(t.neededSetUpBody)).toBeVisible();
       await page.getByRole("link", { name: t.addPasskey }).click();
       await expect(page).toHaveURL(/\/account\/passkeys$/);
       await page.waitForLoadState("networkidle");
@@ -97,12 +89,17 @@ for (const colorScheme of ["light", "dark"] as const) {
       });
       await signIn(page, email, { strong: false });
       await expect(page).toHaveURL(/\/account\/security$/);
+      await expect(page.getByText(t.neededUsePasskeyBody)).toBeVisible();
       await expect(page.getByRole("link", { name: t.addPasskey })).toHaveCount(0);
       await expect(page.getByRole("button", { name: t.setUpApp })).toHaveCount(0);
       await expectAccessible(page);
       await page.screenshot({ path: shot("use-passkey"), fullPage: true });
       await page.waitForLoadState("networkidle");
       await page.getByRole("button", { name: t.usePasskey }).click();
+      await expect(page.getByRole("heading", { level: 2, name: t.doneTitle })).toBeFocused();
+      await expectAccessible(page);
+      await page.screenshot({ path: shot("done"), fullPage: true });
+      await page.getByRole("link", { name: t.goToDashboard }).click();
       await page.waitForURL("/");
       await page.goto("/admin");
       await expect(page).toHaveURL(/\/admin$/);
@@ -115,9 +112,14 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page).toHaveURL(/\/account\/security$/);
       await page.waitForLoadState("networkidle");
       await page.getByRole("button", { name: t.setUpApp }).click();
-      const key = (await page.getByText(t.setupStepKey).locator("span").textContent())!.trim();
-      expect(key).toMatch(/^[A-Z2-7]+=*$/);
-      await expect(page.getByRole("link", { name: t.setupLink })).toHaveAttribute("href", /^otpauth:\/\/totp\//);
+      // Focus moves to the setup steps that replaced the button.
+      await expect(page.getByRole("heading", { level: 3, name: t.setupHeading })).toBeFocused();
+      const key = (await page.getByText(t.setupStepKey).locator("xpath=following-sibling::p[1]").textContent())!.replace(/\s/g, "");
+      expect(key).toMatch(/^[A-Z2-7]+$/);
+      await expect(page.getByRole("link", { name: t.openSetupLink })).toHaveAttribute("href", /^otpauth:\/\/totp\//);
+      // An empty code says so under the field.
+      await page.getByRole("button", { name: t.turnOn }).click();
+      await expect(page.getByText(t.appCodeEmpty)).toBeVisible();
       const field = page.getByLabel(t.appCodeLabel);
       await expect(field).toHaveAttribute("autocomplete", "one-time-code");
       await expectAccessible(page);
@@ -125,7 +127,8 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       await field.fill(totp(key) === "000000" ? "111111" : "000000");
       await page.getByRole("button", { name: t.turnOn }).click();
-      await expect(page.getByRole("alert").filter({ hasText: t.wrongCodeTitle })).toBeVisible();
+      await expect(field).toHaveAttribute("aria-invalid", "true");
+      await expect(page.getByText(t.wrongCode)).toBeVisible();
       await field.fill(totp(key));
       await page.getByRole("button", { name: t.turnOn }).click();
       const codes = page.getByRole("region", { name: t.backupCodesHeading }).getByRole("listitem");
@@ -133,7 +136,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       const backupCode = (await codes.first().textContent())!.trim();
       await expectAccessible(page);
       await page.screenshot({ path: shot("backup-codes"), fullPage: true });
-      await page.getByRole("button", { name: t.continue }).click();
+      await expect(page.getByRole("heading", { level: 2, name: t.backupCodesHeading })).toBeFocused();
+      await page.getByRole("link", { name: t.savedCodes }).click();
       await page.waitForURL("/");
       // Shown once: the page doesn't show them again.
       await page.goto("/account/security");
@@ -146,7 +150,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.waitForLoadState("networkidle");
       await page.getByRole("button", { name: t.useBackupCode }).click();
       await page.getByLabel(t.backupCodeLabel).fill(backupCode);
-      await page.getByRole("button", { name: t.continue }).click();
+      await page.getByRole("button", { name: t.checkCode }).click();
+      await expect(page.getByRole("heading", { level: 2, name: t.doneTitle })).toBeFocused();
+      await page.getByRole("link", { name: t.goToDashboard }).click();
       await page.waitForURL("/");
       await page.goto("/admin");
       await expect(page).toHaveURL(/\/admin$/);

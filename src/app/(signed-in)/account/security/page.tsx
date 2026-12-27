@@ -21,7 +21,7 @@ export default async function SecurityPage() {
   const factors = await signInFactors(clubId, person.id);
   return (
     <SignedInShell current={path} allowWeak>
-      <SecurityPanel state={{ blocked: person.needsStrong && !person.strong, needed: person.needsStrong, strong: person.strong, ...factors }} />
+      <SecurityPanel state={{ blocked: person.needsStrong && !person.strong, strong: person.strong, ...factors }} />
     </SignedInShell>
   );
 }

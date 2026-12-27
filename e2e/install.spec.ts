@@ -1,8 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
-import { getSetting } from "../src/lib/settings/index.ts";
+import { getSetting, setSetting } from "../src/lib/settings/index.ts";
 import { installedClubId } from "../src/lib/install/index.ts";
+import { totp } from "./support/totp.ts";
 
 // Runs first, against a fresh database (playwright.config.ts): the phone project walks every step,
 // then the desktop project completes the install. Sample data only (CLAUDE.md).
@@ -209,6 +210,19 @@ test("completes the wizard with the keyboard alone and lands signed in on sign-i
     }
   }
   await page.setViewportSize(viewport);
+
+  // The first administrator isn't locked out: the wizard's session turns on the authenticator app
+  // and opens an officer page. A real install is reached at the default club address; this server
+  // runs on another port, so the address follows it.
+  await setSetting((await installedClubId())!, "club.address", new URL(page.url()).origin);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByRole("button", { name: messages.security.setUpApp }).click();
+  const key = await page.getByText(messages.security.setupStepKey).locator("xpath=following-sibling::p[1]").textContent();
+  await page.getByLabel(messages.security.appCodeLabel).fill(totp(key!));
+  await page.getByRole("button", { name: messages.security.turnOn }).click();
+  await expect(page.getByRole("region", { name: messages.security.backupCodesHeading }).getByRole("listitem")).toHaveCount(10);
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin$/);
 
   // The second wizard is told the club exists, and someone else's browser is not signed in.
   await other.getByRole("button", { name: m.create }).click();
