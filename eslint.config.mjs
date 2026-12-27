@@ -4,6 +4,15 @@ import nextTs from "eslint-config-next/typescript";
 import i18next from "eslint-plugin-i18next";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 
+const dbConnection = {
+  group: ["@/db/client", "@/db/client.ts", "**/db/client", "**/db/client.ts", "pg", "pg-pool", "postgres", "drizzle-orm/node-postgres"],
+  message: "Use withClub from \"@/db\" so every query is scoped to a club.",
+};
+const jobQueue = {
+  group: ["pg-boss", "pg-boss/*", "@/db/job-queue", "@/db/job-queue.ts", "**/db/job-queue", "**/db/job-queue.ts"],
+  message: "Use enqueue and registerHandler from src/lib/jobs so every job is scoped to a club.",
+};
+
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -11,22 +20,15 @@ export default defineConfig([
   // The plugin is already registered by eslint-config-next, so only its rules are added here.
   { files: ["**/*.{jsx,tsx}"], rules: jsxA11y.flatConfigs.recommended.rules },
   // Only src/db may reach the database connection; everything else uses withClub from "@/db" (P0-10).
+  // Only src/lib/jobs may reach pg-boss and its connection; everything else uses enqueue and registerHandler (P0-12).
   {
     files: ["**/*.{ts,tsx,mts,js,mjs}"],
-    ignores: ["src/db/**"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: ["@/db/client", "@/db/client.ts", "**/db/client", "**/db/client.ts", "pg", "pg-pool", "postgres", "drizzle-orm/node-postgres"],
-              message: "Use withClub from \"@/db\" so every query is scoped to a club.",
-            },
-          ],
-        },
-      ],
-    },
+    ignores: ["src/db/**", "src/lib/jobs/**"],
+    rules: { "no-restricted-imports": ["error", { patterns: [dbConnection, jobQueue] }] },
+  },
+  {
+    files: ["src/lib/jobs/**/*.{ts,tsx,mts,js,mjs}"],
+    rules: { "no-restricted-imports": ["error", { patterns: [dbConnection] }] },
   },
   // Interface text comes from messages/en-US.json (P0-19): no literal text or user-facing
   // attribute (alt, title, aria-label, placeholder...) in JSX. Attributes listed here hold code, not text.

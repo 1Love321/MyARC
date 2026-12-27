@@ -1,0 +1,180 @@
+// The job queue (P0-12, ADR 0015). The only code that reaches pg-boss: every job belongs to a
+// club, its handler runs inside withClub, and a failed job keeps its error so it can be retried.
+import { PgBoss } from "pg-boss";
+import { withClub, type ClubTransaction } from "../../db/index.ts";
+import { jobQueueConnection } from "../../db/job-queue.ts";
+
+export type JobState = "created" | "retry" | "active" | "completed" | "cancelled" | "failed";
+
+export interface JobContext<P> {
+  id: string;
+  name: string;
+  clubId: string;
+  payload: P;
+  /** 1 on the first try, 2 on the first retry, and so on. */
+  attempt: number;
+  tx: ClubTransaction;
+}
+
+export type JobHandler<P> = (job: JobContext<P>) => Promise<void>;
+
+export interface RetryPolicy {
+  /** Retries after the first try before the job is kept as failed. */
+  limit?: number;
+  delaySeconds?: number;
+  /** Double the delay after each failed try. */
+  backoff?: boolean;
+  maxDelaySeconds?: number;
+}
+
+export interface JobSummary {
+  id: string;
+  name: string;
+  state: JobState;
+  attempts: number;
+  createdAt: Date;
+  finishedAt: Date | null;
+  /** The last error message of a failed job. */
+  error: string | null;
+}
+
+interface StoredData {
+  clubId: string;
+  payload: unknown;
+}
+
+const SCHEMA = "pgboss";
+const KEEP_FINISHED_SECONDS = 30 * 24 * 60 * 60;
+const DEFAULT_RETRY: Required<RetryPolicy> = { limit: 3, delaySeconds: 30, backoff: true, maxDelaySeconds: 60 * 60 };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const NAME = /^[a-z0-9][a-z0-9._-]*$/;
+const PER_QUEUE_LIMIT = 100;
+
+let boss: Promise<PgBoss> | undefined;
+let pollingIntervalSeconds = 2;
+const knownQueues = new Set<string>();
+
+/**
+ * Starts the queue. The worker passes `worker: true` so this instance also runs pg-boss
+ * maintenance; elsewhere the queue starts by itself on first use, without maintenance.
+ */
+export function startJobs(options: { worker?: boolean; pollingIntervalSeconds?: number } = {}): Promise<void> {
+  if (options.pollingIntervalSeconds) pollingIntervalSeconds = options.pollingIntervalSeconds;
+  if (boss) return boss.then(() => undefined);
+  const worker = options.worker ?? false;
+  const instance = new PgBoss({ ...jobQueueConnection(), schema: SCHEMA, supervise: worker, schedule: worker });
+  instance.on("error", (error) => console.error("Job queue error:", error));
+  boss = instance.start().catch((error: unknown) => {
+    boss = undefined;
+    throw error;
+  });
+  return boss.then(() => undefined);
+}
+
+/** Stops the queue, waiting for running jobs to finish. */
+export async function stopJobs(): Promise<void> {
+  const running = boss;
+  boss = undefined;
+  knownQueues.clear();
+  await (await running)?.stop({ graceful: true });
+}
+
+async function queue(): Promise<PgBoss> {
+  await startJobs();
+  return boss!;
+}
+
+function queueOptions(retry: RetryPolicy) {
+  const policy = { ...DEFAULT_RETRY, ...retry };
+  return {
+    retryLimit: policy.limit,
+    retryDelay: policy.delaySeconds,
+    retryBackoff: policy.backoff,
+    // pg-boss allows a maximum delay only with backoff; null clears one set earlier.
+    retryDelayMax: policy.backoff ? policy.maxDelaySeconds : null,
+    deleteAfterSeconds: KEEP_FINISHED_SECONDS,
+  };
+}
+
+async function ensureQueue(b: PgBoss, name: string, retry?: RetryPolicy): Promise<void> {
+  if (!NAME.test(name)) throw new TypeError(`A job name is lowercase letters, digits, dots, dashes or underscores: ${name}`);
+  if (!retry && knownQueues.has(name)) return;
+  const exists = (await b.getQueue(name)) !== null;
+  if (!exists) {
+    const { retryDelayMax, ...options } = queueOptions(retry ?? {});
+    await b.createQueue(name, retryDelayMax === null ? options : { ...options, retryDelayMax });
+  } else if (retry) await b.updateQueue(name, queueOptions(retry));
+  knownQueues.add(name);
+}
+
+function checkClubId(clubId: string): void {
+  if (!UUID.test(clubId)) throw new TypeError("A job needs a club ID that is a UUID");
+}
+
+/** Adds a job for a club and returns its ID. The handler registered for `name` runs it. */
+export async function enqueue(clubId: string, name: string, payload: object): Promise<string> {
+  checkClubId(clubId);
+  const b = await queue();
+  await ensureQueue(b, name);
+  const data: StoredData = { clubId, payload };
+  const id = await b.send(name, data);
+  if (!id) throw new Error(`The job queue did not accept a ${name} job`);
+  return id;
+}
+
+/** Runs `handler` for every job named `name`, inside withClub, retrying as `retry` says. */
+export async function registerHandler<P = unknown>(name: string, handler: JobHandler<P>, retry: RetryPolicy = {}): Promise<void> {
+  const b = await queue();
+  await ensureQueue(b, name, retry);
+  await b.work<StoredData>(name, { batchSize: 1, pollingIntervalSeconds }, async (jobs) => {
+    for (const job of jobs) {
+      const { clubId, payload } = job.data;
+      await withClub(clubId, (tx) =>
+        handler({ id: job.id, name, clubId, payload: payload as P, attempt: job.retryCount + 1, tx }),
+      );
+    }
+  });
+}
+
+function errorMessage(output: unknown): string | null {
+  if (output && typeof output === "object" && "message" in output && typeof output.message === "string") {
+    return output.message;
+  }
+  return null;
+}
+
+/** The club's jobs, newest first, for the status page. */
+export async function listJobs(clubId: string, options: { state?: JobState; limit?: number } = {}): Promise<JobSummary[]> {
+  checkClubId(clubId);
+  const b = await queue();
+  const where = { data: { clubId }, ...(options.state ? { state: options.state } : {}) };
+  const queues = await b.getQueues();
+  const found = await Promise.all(
+    queues.map((q) => b.findJobs<StoredData>(q.name, { where, orderBy: { createdOn: "desc" }, limit: PER_QUEUE_LIMIT })),
+  );
+  return found
+    .flat()
+    .sort((a, b2) => b2.createdOn.getTime() - a.createdOn.getTime())
+    .slice(0, options.limit ?? PER_QUEUE_LIMIT)
+    .map((job) => ({
+      id: job.id,
+      name: job.name,
+      state: job.state,
+      attempts: job.state === "created" ? 0 : job.retryCount + 1,
+      createdAt: job.createdOn,
+      finishedAt: job.completedOn,
+      error: job.state === "failed" ? errorMessage(job.output) : null,
+    }));
+}
+
+/** Puts a failed job of the club back in the queue. False if there is no such failed job. */
+export async function retryJob(clubId: string, name: string, jobId: string): Promise<boolean> {
+  checkClubId(clubId);
+  if (!UUID.test(jobId) || !NAME.test(name)) return false;
+  const b = await queue();
+  if ((await b.getQueue(name)) === null) return false;
+  const [job] = await b.findJobs(name, { where: { id: jobId, data: { clubId }, state: "failed" } });
+  if (!job) return false;
+  const result = await b.retry(name, jobId);
+  return result.affected === 1;
+}
