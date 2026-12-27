@@ -23,8 +23,8 @@ Part 1 (uploads and the logo file):
 Part 2 (the screen):
 
 5. The branding form on `/admin/branding` saves the club name, call sign (trimmed, uppercased, shown in the callsign face), primary and accent colors and a logo with required alt text; a person without `admin.settings` can't save, and nothing changes.
-6. When a color fails 4.5:1 for body text on the light surface, the form shows a warning with the ratio and a suggested color of the same hue that passes, and a button that applies it.
-7. After saving, every page uses the new theme (`clubTheme` in the root layout) and the new name and logo; each change is recorded in the audit log.
+6. When the person leaves a color field and the color is below 4.5:1 for body text, the form shows a warning with the ratio and the passing color of the same hue that the theme would use, with a button that applies it and returns focus to the field. The primary color is checked as text on the light page backgrounds (`surface`, `surface-raised`, `surface-sunken`); the accent as a top bar behind white or ink text.
+7. After saving, every signed-in page and the sign-in page use the new theme (`clubTheme`, through `ClubTheme`) and the new name and logo; each change is recorded in the audit log (`club.rename` for the name, `setting.update` for the call sign, colors and logo).
 8. Playwright with axe (WCAG 2.2 AA tags) passes on the branding screen; screenshots of the warning and success states at phone and desktop widths, in light and dark.
 
 ## Screens and states
@@ -49,4 +49,13 @@ Logo contrast checks, cropping or resizing the logo, SVG logos, a favicon from t
 - `uploads.path` is a per-club setting, as the issue asks, but nothing edits it yet; backups and restore still copy the uploads volume itself.
 - Tests and end-to-end runs set `uploads.path` to a temporary folder, since only the container can write to `/var/lib/myarc/uploads`.
 - The sign-in page keeps naming the logo image with the club's name (as #19 decided), falling back to the logo's alt text when the club has no name.
+- The theme's style block is rendered by `SignedInShell` and the sign-in page, not the root layout: the root layout also renders static pages (such as `/components`) at build time, when there is no database.
+- A call sign is 3 to 12 letters and digits with one optional suffix such as `/P`, stored uppercase; it may be empty.
+- Club name and logo description are at most 200 characters. An empty color means the design system's; colors are stored lowercase.
+- The contrast warning follows `deriveClubColors`: it shows when the theme would change the color in the light theme (the dark theme is always adjusted on its own), and suggests the color the theme would use. It never blocks saving.
+- Only changed values are written and audited. The logo description is required only when there is a new or existing logo.
+- A replaced logo's old file stays on the uploads volume, like the file of a failed save.
+- The form checks the logo's size before sending, since Next.js refuses server action bodies over 1 MB before the action runs; the server checks size and type again.
+- Anyone with `admin.access` sees the Branding menu item and the values; only `admin.settings` gets the form. Losing `admin.settings` between opening and saving gives a "you can no longer change" message and changes nothing.
+- The logo file chooser is React Aria's `FileTrigger` with the design system's button, since `src/ui` has no file field.
 - Phase 0 is unreleased, so the `club.logo` setting changes shape with no data migration.
