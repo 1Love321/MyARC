@@ -33,7 +33,7 @@ None. Retry policy is code, set per job name by the feature that registers the h
 
 ## Out of scope
 
-The admin status page (a later P0-12 issue), cron schedules (added with the first scheduled task), the worker container (issue #9) and any real job handler.
+The admin status page (a later P0-12 issue), cron schedules (added with the first scheduled task) and any real job handler. The worker container from #63 now runs `node src/worker/index.ts` in place of its placeholder.
 
 ## Assumptions
 
