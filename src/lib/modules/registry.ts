@@ -1,4 +1,4 @@
-import { History, House, Mail, Palette, Settings, UsersRound } from "lucide-react";
+import { History, House, Info, Mail, Palette, Settings, UsersRound } from "lucide-react";
 import { defineModule, definePermissions, ModuleError, type ModuleDefinition } from "./define.ts";
 
 /**
@@ -21,6 +21,7 @@ export const builtinModules = [
       { href: "/admin/positions", label: "positions", icon: UsersRound, group: "officers", permission: "admin.access" },
       { href: "/admin/email", label: "email", icon: Mail, group: "officers", permission: "admin.settings" },
       { href: "/admin/branding", label: "branding", icon: Palette, group: "officers", permission: "admin.access" },
+      { href: "/admin/about", label: "about", icon: Info, group: "officers", permission: "admin.access" },
     ],
   }),
   defineModule({ key: "membership", permissions: definePermissions("membership", ["view", "manage"]) }),
