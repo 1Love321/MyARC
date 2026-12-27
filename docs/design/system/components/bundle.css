@@ -98,6 +98,8 @@ body { margin: 0; font-family: var(--font-sans); font-size: 1rem; line-height: 1
 .ma-main { padding: var(--space-6); max-width: var(--content-max); min-width: 0; }
 .ma-pagehead { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); margin-bottom: var(--space-5); flex-wrap: wrap; }
 .ma-title-1 { margin: 0; font-size: 2rem; line-height: 2.5rem; font-weight: 700; }
+.ma-title-2 { margin: 0; font-size: 1.5rem; line-height: 2rem; font-weight: 600; }
+.ma-title-3 { margin: 0; font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; }
 .ma-footer { grid-column: 2; display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-6); border-top: 1px solid var(--line); font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-muted); }
 
 /* The MyARC mark drawn inline, bound to tokens so it follows the theme */

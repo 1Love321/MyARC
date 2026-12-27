@@ -52,6 +52,11 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       await page.goto("/admin");
       await expect(page.getByRole("heading", { level: 1, name: a.title })).toBeVisible();
+      // The section heading takes the design system's title-2 style (1.5rem, 2rem line height, weight 600).
+      const section = page.getByRole("heading", { level: 2, name: a.modulesTitle });
+      await expect(section).toHaveCSS("font-size", "24px");
+      await expect(section).toHaveCSS("line-height", "32px");
+      await expect(section).toHaveCSS("font-weight", "600");
       const switches = page.getByRole("group", { name: a.modulesLegend });
       for (const name of Object.values(a.modules)) await expect(switches.getByRole("checkbox", { name })).toBeVisible();
       await expect(page.getByRole("button", { name: a.save })).toBeVisible();
