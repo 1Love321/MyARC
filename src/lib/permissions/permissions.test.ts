@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import messages from "../../../messages/en-US.json";
-import { auditEntry, club, person, role, roleGrant, rolePermission, withClub, type ClubTransaction } from "@/db";
+import { auditEntry, club, person, position, role, roleGrant, rolePermission, withClub, type ClubTransaction } from "@/db";
 import { migrate } from "@/db/migrate";
 import { hasMessage } from "@/i18n/keys";
 import {
@@ -22,7 +22,7 @@ import {
 const clubA = randomUUID();
 const clubB = randomUUID();
 const actor = "system";
-// Sample people and subjects; positions and committees have no tables yet (#15), so their IDs are made up.
+// Sample people and subjects; committees have no table yet, so their ID is made up.
 const alice = randomUUID();
 const bob = randomUUID();
 const dave = randomUUID();
@@ -59,6 +59,7 @@ beforeAll(async () => {
       { id: dave, clubId: clubA, name: "Dave N0CALL" },
     ]),
   );
+  await inA((tx) => tx.insert(position).values({ id: treasurerPosition, clubId: clubA, name: "Treasurer" }));
   await withClub(clubB, (tx) => tx.insert(person).values({ id: otherClubPerson, clubId: clubB, name: "Carol N0CALL" }));
   // Stand-ins for the positions and committees modules: Bob holds Treasurer and sits on the repeater committee.
   removeSources.push(
@@ -73,6 +74,7 @@ afterAll(async () => {
   for (const id of [clubA, clubB]) {
     await withClub(id, async (tx) => {
       await tx.delete(role).where(eq(role.clubId, id));
+      await tx.delete(position).where(eq(position.clubId, id));
       await tx.delete(person).where(eq(person.clubId, id));
     });
   }

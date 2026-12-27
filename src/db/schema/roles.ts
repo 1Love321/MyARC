@@ -3,6 +3,7 @@ import { type AnyPgColumn, check, foreignKey, index, pgTable, primaryKey, text, 
 import { clubPolicy, CURRENT_CLUB_ID } from "../rls.ts";
 import { clubIdColumn } from "./club.ts";
 import { person } from "./person.ts";
+import { position } from "./positions.ts";
 
 // club_id defaults to the transaction's club; the club policy checks it.
 const clubId = () => clubIdColumn().default(sql.raw(CURRENT_CLUB_ID));
@@ -47,7 +48,7 @@ export const roleGrant = pgTable(
     clubId: clubId(),
     roleId: uuid("role_id").notNull(),
     personId: uuid("person_id"),
-    // Foreign keys come with the position (#15) and committee tables.
+    // committee_id gets its foreign key with the committee table.
     positionId: uuid("position_id"),
     committeeId: uuid("committee_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -59,8 +60,11 @@ export const roleGrant = pgTable(
     unique("role_grant_committee_unique").on(t.roleId, t.committeeId),
     index("role_grant_person_id_idx").on(t.personId),
     sameClubRole("role_grant_role_fk", t),
-    // Composite keys: a grant can only point at a role or person in its own club.
+    // Composite keys: a grant can only point at a role, person or position in its own club.
     foreignKey({ name: "role_grant_person_fk", columns: [t.clubId, t.personId], foreignColumns: [person.clubId, person.id] }).onDelete("cascade"),
+    foreignKey({ name: "role_grant_position_fk", columns: [t.clubId, t.positionId], foreignColumns: [position.clubId, position.id] }).onDelete(
+      "cascade",
+    ),
     clubPolicy(),
   ],
 );

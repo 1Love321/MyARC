@@ -2,8 +2,9 @@
 // withClub transaction, so a grant and its audit entry commit or roll back together.
 // Each query also filters on the club; row-level security is the second guard (ADR 0002).
 import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
-import { person, role, roleGrant, rolePermission, type ClubTransaction } from "@/db";
+import { person, position, role, roleGrant, rolePermission, type ClubTransaction } from "@/db";
 import { recordAudit } from "@/lib/audit";
+import { heldPositions } from "@/lib/positions/held";
 import { moduleOfPermission } from "@/lib/modules/registry.ts";
 import { isModuleOn } from "@/lib/modules/state.ts";
 import { isPermission, type Permission } from "./catalog.ts";
@@ -33,6 +34,9 @@ export function registerSubjectSource(source: SubjectSource): () => void {
   sources.add(source);
   return () => sources.delete(source);
 }
+
+// Positions a person holds count everywhere `can` runs (#15).
+registerSubjectSource(heldPositions);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -80,6 +84,13 @@ export async function grantRole(tx: ClubTransaction, actor: string, roleId: stri
       .from(person)
       .where(and(eq(person.clubId, clubId), eq(person.id, target.id)));
     if (!who) throw new RoleGrantError("The person is not in this club");
+  }
+  if (target.type === "position") {
+    const [found] = await tx
+      .select({ id: position.id })
+      .from(position)
+      .where(and(eq(position.clubId, clubId), eq(position.id, target.id)));
+    if (!found) throw new RoleGrantError("The position is not in this club");
   }
   const inserted = await tx
     .insert(roleGrant)
