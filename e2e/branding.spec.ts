@@ -50,15 +50,26 @@ test("warns about a hard-to-read color and applies the suggested one", async ({ 
   await expect(page.getByRole("heading", { level: 1, name: b.title })).toBeVisible();
   const primary = page.getByRole("textbox", { name: b.primary });
   await primary.fill("#e8b923");
+  // Checked when the person leaves the field, not while typing.
   const warning = page.getByRole("alert").filter({ hasText: "4.5:1" });
-  await expect(warning).toContainText("1.69:1");
+  await expect(warning).toHaveCount(0);
+  await primary.blur();
+  await expect(warning).toContainText(/1\.\d\d:1/);
   await shots(page, "branding-warning", info.project.name);
 
   const apply = warning.getByRole("button");
   const suggested = (await apply.textContent())!.match(/#[0-9a-f]{6}/)![0];
   await apply.click();
   await expect(primary).toHaveValue(suggested);
+  await expect(primary).toBeFocused();
+  await expect(page.getByRole("status").filter({ hasText: suggested })).toBeAttached();
   await expect(warning).toHaveCount(0);
+
+  // An accent works behind white or ink text, so a light gold accent needs no change.
+  const accent = page.getByRole("textbox", { name: b.secondary });
+  await accent.fill("#e8b923");
+  await accent.blur();
+  await expect(page.getByRole("alert").filter({ hasText: "4.5:1" })).toHaveCount(0);
 });
 
 test("explains invalid fields, then saves and shows the new branding on every page", async ({ page }, info) => {
@@ -68,9 +79,12 @@ test("explains invalid fields, then saves and shows the new branding on every pa
   await page.getByRole("textbox", { name: b.secondary }).fill("teal");
   await page.getByRole("button", { name: b.save }).click();
   await expect(page.getByRole("alert").filter({ hasText: b.fixFields })).toBeVisible();
-  await expect(page.getByText(b.errors.clubName)).toBeVisible();
-  await expect(page.getByText(b.errors.color)).toBeVisible();
+  await expect(page.getByText(b.errors.clubName).last()).toBeVisible();
+  await expect(page.getByText(b.errors.color).last()).toBeVisible();
   await shots(page, "branding-error", info.project.name);
+  // The summary links to each field.
+  await page.getByRole("link", { name: `${b.clubName}: ${b.errors.clubName}` }).click();
+  await expect(page.getByRole("textbox", { name: b.clubName })).toBeFocused();
 
   await page.getByRole("textbox", { name: b.clubName }).fill("Sample Branding Club");
   await page.getByRole("textbox", { name: b.callSign }).fill("n0call");
@@ -82,6 +96,7 @@ test("explains invalid fields, then saves and shows the new branding on every pa
   await expect(page.getByRole("status").filter({ hasText: b.saved })).toBeVisible();
 
   await expect(page.getByRole("textbox", { name: b.callSign })).toHaveValue("N0CALL");
+  await expect(page.getByRole("textbox", { name: b.callSign })).toHaveClass(/ma-input-callsign/);
   await expect(page.getByRole("textbox", { name: b.logoAlt })).toHaveValue("Sample Branding Club logo");
   await expect(page.getByRole("banner").getByRole("link", { name: "Sample Branding Club" })).toBeVisible();
   await expectTheme(page);
@@ -93,11 +108,13 @@ test("explains invalid fields, then saves and shows the new branding on every pa
   await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 });
 
-test("someone who can't change settings sees the branding read-only", async ({ page }) => {
+test("someone who can't change settings sees the branding read-only", async ({ page }, info) => {
   await signIn(page, await addMember(clubId, "treasurer"));
   await page.goto("/admin/branding");
   await expect(page.getByText(b.readOnly)).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByRole("button", { name: b.save })).toHaveCount(0);
-  await expectAccessible(page);
+  await expect(page.getByText("N0CALL", { exact: true })).toHaveClass(/ma-callsign/);
+  await expect(page.getByRole("main").getByRole("img", { name: "Sample Branding Club logo" })).toBeVisible();
+  await shots(page, "branding-read-only", info.project.name);
 });

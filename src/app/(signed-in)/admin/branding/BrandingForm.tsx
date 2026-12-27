@@ -64,7 +64,7 @@ function ColorField({ field, kind, label }: { field: FieldProps; kind: "primary"
       {check && (
         <Alert
           tone="warning"
-          title={t(kind === "primary" ? "contrastPrimary" : "contrastAccent", { ratio: check.ratio })}
+          title={kind === PRIMARY ? t("contrastPrimary", { ratio: check.ratio }) : t("contrastAccent", { ratio: check.ratio })}
           action={<Button onPress={() => apply(check.fix)}>{t("applyFix", { color: check.fix })}</Button>}
         >
           {t("contrastBody", { color: check.fix })}

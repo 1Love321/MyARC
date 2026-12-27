@@ -19,6 +19,10 @@ const admin = randomUUID();
 const member = randomUUID();
 const root = mkdtempSync(join(tmpdir(), "myarc-branding-"));
 const valid = (): BrandingInput => ({ clubName: " Sample Radio Club ", callSign: " n0call ", primary: "#8C1D2F", secondary: "", logoAlt: "" });
+const settingUpdates = (key: string) =>
+  withClub(clubId, (tx) =>
+    tx.select().from(auditEntry).where(and(eq(auditEntry.action, "setting.update"), eq(auditEntry.targetId, key))).orderBy(auditEntry.seq),
+  );
 const save = (personId: string, input: BrandingInput) => withClub(clubId, (tx) => saveBranding(tx, clubId, personId, input));
 
 beforeAll(async () => {
@@ -54,6 +58,8 @@ describe("saveBranding", () => {
     expect(await getSetting(clubId, "club.colors")).toEqual({ primary: "#8c1d2f", secondary: "" });
     const renames = await withClub(clubId, (tx) => tx.select().from(auditEntry).where(and(eq(auditEntry.action, "club.rename"), eq(auditEntry.targetId, clubId))));
     expect(renames).toMatchObject([{ actor: admin, before: { name: "Old Name" }, after: { name: "Sample Radio Club" } }]);
+    expect(await settingUpdates("club.callSign")).toMatchObject([{ actor: admin, after: { value: "N0CALL" } }]);
+    expect(await settingUpdates("club.colors")).toMatchObject([{ actor: admin, after: { value: { primary: "#8c1d2f", secondary: "" } } }]);
   });
 
   it("writes only what changed", async () => {
@@ -70,6 +76,7 @@ describe("saveBranding", () => {
     expect(await withClub(clubId, (tx) => readUpload(tx, clubId, logo.file))).toEqual(PNG);
     expect(await save(admin, { ...valid(), logoAlt: "Sample Radio Club logo" })).toEqual({ ok: true });
     expect(await getSetting(clubId, "club.logo")).toEqual({ ...logo, alt: "Sample Radio Club logo" });
+    expect((await settingUpdates("club.logo")).map((e) => e.after)).toEqual([{ value: logo }, { value: { ...logo, alt: "Sample Radio Club logo" } }]);
   });
 
   it("reports each invalid field and changes nothing", async () => {
