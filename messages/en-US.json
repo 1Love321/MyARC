@@ -298,6 +298,140 @@
     "count": "{count, plural, =0 {No positions} one {# position} other {# positions}}, {vacant} vacant.",
     "steps": "Steps"
   },
+  "install": {
+    "logoAlt": "MyARC",
+    "stepsLabel": "Setup steps",
+    "progress": "Step {step} of {total}",
+    "steps": {
+      "club": "Club",
+      "location": "Location and time zone",
+      "fiscalYear": "Fiscal year",
+      "admin": "First administrator",
+      "check": "Check your answers"
+    },
+    "intro": {
+      "club": "Set up MyARC for your club. You can change every answer later in the admin area.",
+      "location": "Meeting and event times are shown in the club's time zone.",
+      "fiscalYear": "The club's accounting year. Most clubs use the calendar year.",
+      "admin": "You. You can add officers and members once the club is set up.",
+      "check": "Check your answers, then create the club."
+    },
+    "clubName": "Club name",
+    "clubNameHelp": "As members know it, such as Sample Amateur Radio Club.",
+    "entityType": "Legal form",
+    "entityTypeHelp": "Choose unincorporated association if the club has never filed to incorporate.",
+    "entityTypes": {
+      "unincorporatedAssociation": "Unincorporated association",
+      "nonprofitCorporation": "Nonprofit corporation"
+    },
+    "state": "State",
+    "stateHelp": "Where the club is based.",
+    "timeZone": "Time zone",
+    "timeZones": {
+      "America/New_York": "Eastern",
+      "America/Chicago": "Central",
+      "America/Denver": "Mountain",
+      "America/Phoenix": "Mountain, no daylight saving time (Arizona)",
+      "America/Los_Angeles": "Pacific",
+      "America/Anchorage": "Alaska",
+      "America/Adak": "Hawaii-Aleutian (Aleutian Islands)",
+      "Pacific/Honolulu": "Hawaii"
+    },
+    "fiscalYearStart": "Fiscal year starts in",
+    "adminName": "Your name",
+    "adminEmail": "Your email address",
+    "adminEmailHelp": "MyARC sends your sign-in codes here.",
+    "continue": "Continue",
+    "back": "Back",
+    "create": "Create club",
+    "creating": "Creating club…",
+    "changeLabel": "Change {field}",
+    "change": "Change",
+    "problem": "There is a problem",
+    "alreadyInstalled": "MyARC is already set up for a club",
+    "signIn": "Go to sign-in",
+    "errors": {
+      "clubName": {
+        "required": "Enter the club's name",
+        "tooBig": "Club name must be 200 characters or fewer"
+      },
+      "entityType": {
+        "required": "Choose the club's legal form"
+      },
+      "state": {
+        "required": "Choose the club's state"
+      },
+      "timeZone": {
+        "required": "Choose the club's time zone"
+      },
+      "fiscalYearStart": {
+        "required": "Choose the month the fiscal year starts"
+      },
+      "adminName": {
+        "required": "Enter your name",
+        "tooBig": "Your name must be 200 characters or fewer"
+      },
+      "adminEmail": {
+        "required": "Enter your email address",
+        "invalid": "Enter an email address like n0call@example.org",
+        "tooBig": "Email address must be 254 characters or fewer"
+      },
+      "other": "Check your answers and try again"
+    },
+    "states": {
+      "AL": "Alabama",
+      "AK": "Alaska",
+      "AZ": "Arizona",
+      "AR": "Arkansas",
+      "CA": "California",
+      "CO": "Colorado",
+      "CT": "Connecticut",
+      "DE": "Delaware",
+      "DC": "District of Columbia",
+      "FL": "Florida",
+      "GA": "Georgia",
+      "HI": "Hawaii",
+      "ID": "Idaho",
+      "IL": "Illinois",
+      "IN": "Indiana",
+      "IA": "Iowa",
+      "KS": "Kansas",
+      "KY": "Kentucky",
+      "LA": "Louisiana",
+      "ME": "Maine",
+      "MD": "Maryland",
+      "MA": "Massachusetts",
+      "MI": "Michigan",
+      "MN": "Minnesota",
+      "MS": "Mississippi",
+      "MO": "Missouri",
+      "MT": "Montana",
+      "NE": "Nebraska",
+      "NV": "Nevada",
+      "NH": "New Hampshire",
+      "NJ": "New Jersey",
+      "NM": "New Mexico",
+      "NY": "New York",
+      "NC": "North Carolina",
+      "ND": "North Dakota",
+      "OH": "Ohio",
+      "OK": "Oklahoma",
+      "OR": "Oregon",
+      "PA": "Pennsylvania",
+      "RI": "Rhode Island",
+      "SC": "South Carolina",
+      "SD": "South Dakota",
+      "TN": "Tennessee",
+      "TX": "Texas",
+      "UT": "Utah",
+      "VT": "Vermont",
+      "VA": "Virginia",
+      "WA": "Washington",
+      "WV": "West Virginia",
+      "WI": "Wisconsin",
+      "WY": "Wyoming"
+    }
+  },
   "about": {
     "title": "About MyARC",
     "version": "Version",
