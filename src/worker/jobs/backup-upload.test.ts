@@ -25,6 +25,7 @@ import {
 } from "../../lib/backup-storage/index.ts";
 import { enqueue, type JobContext } from "../../lib/jobs/index.ts";
 import { backupDatabaseUrl } from "../../db/backup.ts";
+import { createScratchDatabase } from "../../db/scratch-database.ts";
 import { createBackupHandler } from "./backup.ts";
 import { createBackupUploadHandler, queueBackupUpload, type BackupUploadPayload } from "./backup-upload.ts";
 
@@ -242,6 +243,7 @@ const psqlOut = (query: string) => spawnSync("psql", [backupUrl, "-Atc", query],
 const pgDumpMajor = Number(/(\d+)/.exec(spawnSync("pg_dump", ["--version"], { encoding: "utf8" }).stdout ?? "")?.[1] ?? 0);
 const canBackUp =
   psqlOut("select rolsuper or rolbypassrls from pg_roles where rolname = current_user") === "t" &&
+  psqlOut("select rolsuper or rolcreatedb from pg_roles where rolname = current_user") === "t" &&
   pgDumpMajor >= Math.floor(Number(psqlOut("show server_version_num") || Infinity) / 10000);
 
 describe("the backup.create handler", () => {
@@ -257,7 +259,13 @@ describe("the backup.create handler", () => {
   it.runIf(canBackUp)("queues an upload of the new archive when upload is on", async () => {
     await configure();
     const out = mkdtempSync(join(dir, "create-"));
-    await createBackupHandler({ backupsDir: out, uploadsDir: join(dir, "no-uploads"), keyPath: join(dir, "master") })(job);
+    // pg_dump reads a database of its own, never the shared one other test files change (#108).
+    const scratch = await createScratchDatabase();
+    try {
+      await createBackupHandler({ backupsDir: out, uploadsDir: join(dir, "no-uploads"), keyPath: join(dir, "master"), databaseUrl: scratch.url })(job);
+    } finally {
+      await scratch.drop();
+    }
     const [, , payload] = vi.mocked(enqueue).mock.calls[0] ?? [];
     expect(payload).toEqual({ file: expect.stringMatching(/^myarc-backup-\d{8}T\d{6}Z\.tar\.gz$/) });
   });

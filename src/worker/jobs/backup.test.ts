@@ -12,6 +12,7 @@ import { scheduleJob } from "../../lib/jobs/index.ts";
 import { setSetting } from "../../lib/settings/index.ts";
 import { RowSecurityError, backupDatabaseUrl } from "../../db/backup.ts";
 import { migrate } from "../../db/migrate.ts";
+import { createScratchDatabase } from "../../db/scratch-database.ts";
 import { settingRegistry } from "../../lib/settings/registry.ts";
 import { RestoreRefusedError, restoreBackup } from "../restore.ts";
 import { BACKUPS_DIR, assertOutsideApp, backupForClub, createBackup, pruneBackups, scheduleBackups } from "./backup.ts";
@@ -55,8 +56,9 @@ const roleCan = (attributes: string) => {
 };
 // Backups read every club, so the login must bypass row-level security, as in CI and Docker.
 const bypassesRls = roleCan("rolsuper or rolbypassrls");
+// The dump tests create databases of their own (#108), so the login must be allowed to.
 const toolsReady =
-  bypassesRls && major("pg_dump", ["--version"]) >= serverMajor && major("pg_restore", ["--version"]) >= serverMajor;
+  bypassesRls && roleCan("rolsuper or rolcreatedb") && major("pg_dump", ["--version"]) >= serverMajor && major("pg_restore", ["--version"]) >= serverMajor;
 
 describe("a database login held to row-level security", () => {
   it.runIf(!bypassesRls || roleCan("rolsuper or rolcreaterole"))("is refused by backup and restore with a clear message", async () => {
@@ -136,8 +138,15 @@ describe.runIf(toolsReady)("backupForClub", () => {
     await setSetting(clubId, "backup.keep", 2);
     const backupsDir = mkdtempSync(join(root, "keep-"));
     writeFileSync(join(backupsDir, "sample-key"), "c2FtcGxl");
-    const options = { backupsDir, uploadsDir: join(root, "no-uploads"), keyPath: join(backupsDir, "sample-key"), databaseUrl: adminUrl };
-    for (const day of [1, 2, 3]) await backupForClub(clubId, { ...options, now: new Date(Date.UTC(2026, 11, day, 3)) });
+    // The setting is read from the shared database, but pg_dump reads a database of its own:
+    // other test files drop schemas in the shared one while it runs, and that can deadlock (#108).
+    const scratch = await createScratchDatabase();
+    try {
+      const options = { backupsDir, uploadsDir: join(root, "no-uploads"), keyPath: join(backupsDir, "sample-key"), databaseUrl: scratch.url };
+      for (const day of [1, 2, 3]) await backupForClub(clubId, { ...options, now: new Date(Date.UTC(2026, 11, day, 3)) });
+    } finally {
+      await scratch.drop();
+    }
     expect(readdirSync(backupsDir).sort()).toEqual(["myarc-backup-20261202T030000Z.tar.gz", "myarc-backup-20261203T030000Z.tar.gz", "sample-key"]);
   }, 60_000);
 });
