@@ -11,7 +11,7 @@ import { sendEmailNow } from "@/lib/email";
 import { deriveKey } from "@/lib/secrets";
 import { getSetting, readSetting } from "@/lib/settings";
 import { settingRegistry } from "@/lib/settings/registry";
-import { factorsOf, GUARDED_PATHS, needsStrongSignIn, REFUSED_PATHS, STEP_UP_PATHS, stepsUp } from "./strong.ts";
+import { factorsOf, type Factors, GUARDED_PATHS, needsStrongSignIn, REFUSED_PATHS, STEP_UP_PATHS, stepsUp } from "./strong.ts";
 
 /**
  * Sign-in on Better Auth (P0-07, ADR 0016). Server code only. Every use of Better Auth goes
@@ -219,6 +219,17 @@ export function signedInPerson(clubId: string, headers: Headers): Promise<Signed
     const row = await personOfUser(tx, clubId, session.user.id);
     if (!row) return null;
     return { ...row, strong: session.session.strong === true, needsStrong: await needsStrongSignIn(tx, clubId, row.id) };
+  });
+}
+
+/** The signed-in person's passkey count and whether their authenticator app is on. */
+export function signInFactors(clubId: string, personId: string): Promise<Factors> {
+  return withClub(clubId, async (tx) => {
+    const [row] = await tx
+      .select({ userId: person.userId })
+      .from(person)
+      .where(and(eq(person.clubId, clubId), eq(person.id, personId)));
+    return row?.userId ? factorsOf(tx, clubId, row.userId) : { passkeys: 0, app: false };
   });
 }
 

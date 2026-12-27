@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, eq, sql } from "drizzle-orm";
-import { club, person, position, role, setting, verification, withClub } from "../../src/db/index.ts";
+import { club, person, position, role, session, setting, verification, withClub } from "../../src/db/index.ts";
 import { migrate } from "../../src/db/migrate.ts";
 import { createUserForPerson } from "../../src/lib/auth/index.ts";
 import { installedClubId } from "../../src/lib/install/index.ts";
@@ -156,3 +156,12 @@ export async function resetBranding(clubId: string, name: string): Promise<void>
 
 /** The sample logo's bytes, for uploading through a form. */
 export const sampleLogo = (): Buffer => Buffer.from(SAMPLE_LOGO, "base64");
+
+/** Marks the member's sessions strong, as a passkey sign-in would (docs/specs/strong-sign-in.md). */
+export async function markSignInStrong(email: string): Promise<void> {
+  const clubId = (await installedClubId())!;
+  await withClub(clubId, async (tx) => {
+    const [row] = await tx.select({ userId: person.userId }).from(person).where(and(eq(person.clubId, clubId), eq(person.email, email)));
+    await tx.update(session).set({ strong: true }).where(and(eq(session.clubId, clubId), eq(session.userId, row!.userId!)));
+  });
+}

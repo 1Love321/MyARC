@@ -1,8 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
-import { getSetting } from "../src/lib/settings/index.ts";
+import { getSetting, setSetting } from "../src/lib/settings/index.ts";
 import { installedClubId } from "../src/lib/install/index.ts";
+import { totp } from "./support/totp.ts";
 
 // Runs first, against a fresh database (playwright.config.ts): the phone project walks every step,
 // then the desktop project completes the install. Sample data only (CLAUDE.md).
@@ -134,7 +135,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("completes the wizard with the keyboard alone and lands on the dashboard signed in, with no email set up", async ({ page, context, browser }) => {
+test("completes the wizard with the keyboard alone and lands signed in on sign-in security, with no email set up", async ({ page, context, browser }) => {
   test.skip(device() !== "desktop", "The phone project walks the steps; the desktop project installs.");
   // A second wizard, left open at Check your answers, is told the club exists once the first one installs.
   const other = await context.newPage();
@@ -188,11 +189,13 @@ test("completes the wizard with the keyboard alone and lands on the dashboard si
   await tabTo(m.create, "button");
   await page.keyboard.press("Enter");
 
-  // The wizard signed the new administrator in: the dashboard, with no emailed code, since the
-  // club's email is still not set up (docs/specs/install-sign-in.md).
-  const dashboard = page.getByRole("heading", { level: 1, name: messages.dashboard.title });
-  await expect(dashboard).toBeVisible();
-  await expect(page).toHaveURL(/\/$/);
+  // The wizard signed the new administrator in, with no emailed code, since the club's email is
+  // still not set up (docs/specs/install-sign-in.md). An administrator needs strong sign-in, so
+  // they land on sign-in security to add a passkey or app (docs/specs/strong-sign-in.md).
+  const security = page.getByRole("heading", { level: 1, name: messages.security.title });
+  await expect(security).toBeVisible();
+  await expect(page).toHaveURL(/\/account\/security$/);
+  await expect(page.getByRole("link", { name: messages.security.addPasskey })).toBeVisible();
   await expect(page.getByText("Sample Administrator", { exact: true }).first()).toBeVisible();
   expect(await getSetting((await installedClubId())!, "email.transport")).toBe("none");
   const viewport = page.viewportSize()!;
@@ -201,12 +204,25 @@ test("completes the wizard with the keyboard alone and lands on the dashboard si
     for (const [name, size] of [["desktop", viewport], ["phone", devices["Pixel 7"].viewport]] as const) {
       await page.setViewportSize(size);
       await page.reload();
-      await expect(dashboard).toBeVisible();
+      await expect(security).toBeVisible();
       await expectNoViolations(page);
-      await page.screenshot({ path: `screenshots/install-dashboard-${name}-${colorScheme}.png`, fullPage: true });
+      await page.screenshot({ path: `screenshots/install-security-${name}-${colorScheme}.png`, fullPage: true });
     }
   }
   await page.setViewportSize(viewport);
+
+  // The first administrator isn't locked out: the wizard's session turns on the authenticator app
+  // and opens an officer page. A real install is reached at the default club address; this server
+  // runs on another port, so the address follows it.
+  await setSetting((await installedClubId())!, "club.address", new URL(page.url()).origin);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.getByRole("button", { name: messages.security.setUpApp }).click();
+  const key = await page.getByText(messages.security.setupStepKey).locator("xpath=following-sibling::p[1]").textContent();
+  await page.getByLabel(messages.security.appCodeLabel).fill(totp(key!));
+  await page.getByRole("button", { name: messages.security.turnOn }).click();
+  await expect(page.getByRole("region", { name: messages.security.backupCodesHeading }).getByRole("listitem")).toHaveCount(10);
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin$/);
 
   // The second wizard is told the club exists, and someone else's browser is not signed in.
   await other.getByRole("button", { name: m.create }).click();
