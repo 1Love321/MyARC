@@ -38,6 +38,7 @@ The code, database and interface all use these terms and nothing else. Claude Co
 | Audit log | An append-only, hash-chained record of changes and actions. |
 | List | An email discussion or announcement group with members, posting rules and moderators. |
 | Moderator | A person who approves or rejects held list messages. |
+| Passkey | A way to sign in with a device’s screen lock, fingerprint or face instead of an emailed code. |
 | Transport | The service that actually delivers email: built-in SMTP relay, Google Groups, groups.io or Brevo. |
 | Account | A line in the chart of accounts. |
 | Fund | Money tracked separately, such as a repeater fund or a scholarship fund. |

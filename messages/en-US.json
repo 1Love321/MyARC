@@ -164,7 +164,8 @@
   "nav": {
     "dashboard": "Dashboard",
     "admin": "Settings",
-    "officers": "Officers"
+    "officers": "Officers",
+    "passkeys": "Passkeys"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -191,5 +192,48 @@
       "directory": "Member directory"
     },
     "forbidden": "You can no longer change club settings, so nothing was changed."
+  },
+  "passkeys": {
+    "pageTitle": "Passkeys",
+    "title": "Passkeys",
+    "intro": "A passkey lets you sign in with your phone's or computer's screen lock, fingerprint or face, without waiting for an emailed code. You can still sign in with an emailed code at any time.",
+    "listHeading": "Your passkeys",
+    "empty": "You have no passkeys yet. Add one below.",
+    "unnamed": "Unnamed passkey",
+    "added": "Added {date}",
+    "rename": "Rename passkey",
+    "renameLabel": "Rename passkey {name}",
+    "remove": "Remove passkey",
+    "removeLabel": "Remove passkey {name}",
+    "nameLabel": "Name for this passkey",
+    "nameHelp": "Optional, such as \"My phone\". It helps you tell your passkeys apart. Without one, the passkey is named for today's date.",
+    "defaultName": "Passkey from {date}",
+    "saveName": "Save name",
+    "cancel": "Cancel",
+    "addHeading": "Add a passkey",
+    "add": "Add a passkey",
+    "adding": "Adding passkey…",
+    "renaming": "Saving name…",
+    "removing": "Removing passkey…",
+    "removeTitle": "Remove the passkey {name}?",
+    "removeBody": "You won't be able to sign in with it. You can still sign in with an emailed code.",
+    "removeConfirm": "Remove passkey",
+    "keep": "Keep passkey",
+    "addedTitle": "Passkey added",
+    "addedBody": "Next time, choose \"Sign in with a passkey\" on the sign-in page.",
+    "renamedTitle": "Name saved",
+    "renamedBody": "Your passkey has its new name.",
+    "removedTitle": "Passkey removed",
+    "removedBody": "It can no longer be used to sign in here. You may also delete it from your device's password manager.",
+    "cancelledTitle": "No passkey was added",
+    "cancelledBody": "The passkey prompt was closed or timed out. Try again when you're ready.",
+    "duplicateTitle": "This device already has a passkey here",
+    "duplicateBody": "You can already sign in with it. To add another, use a different device or password manager.",
+    "addFailedTitle": "The passkey couldn't be added",
+    "addFailedBody": "Try again in a few minutes. If it keeps happening, tell a club officer.",
+    "renameFailedTitle": "The name couldn't be saved",
+    "renameFailedBody": "Try again in a few minutes. If it keeps happening, tell a club officer.",
+    "removeFailed": "The passkey couldn't be removed. Try again, or keep it for now.",
+    "loading": "Loading your passkeys…"
   }
 }
