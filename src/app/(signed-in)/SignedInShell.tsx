@@ -10,8 +10,8 @@ import styles from "./shell.module.css";
 import { viewer } from "./viewer";
 
 /** AppShell with the signed-in person's menu: only items from modules that are on and that their roles allow (P0-05). */
-export async function SignedInShell({ current, children }: { current: string; children: ReactNode }) {
-  const { clubId, person } = await viewer();
+export async function SignedInShell({ current, children, allowWeak }: { current: string; children: ReactNode; allowWeak?: boolean }) {
+  const { clubId, person } = await viewer({ allowWeak });
   const [items, [row], logo] = await withClub(clubId, (tx) =>
     Promise.all([
       menuFor(tx, person.id),
@@ -22,7 +22,7 @@ export async function SignedInShell({ current, children }: { current: string; ch
   const tNav = await getTranslations("nav");
   // Every menu label and group in src/lib/modules/registry.ts; a unit test keeps this list complete.
   const labels: Record<string, string> = {
-    dashboard: tNav("dashboard"), passkeys: tNav("passkeys"),
+    dashboard: tNav("dashboard"), passkeys: tNav("passkeys"), security: tNav("security"),
     admin: tNav("admin"),
     jobs: tNav("jobs"),
     backups: tNav("backups"),

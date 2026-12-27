@@ -1,0 +1,51 @@
+/* A form page within the reading measure (docs/design/system/brand/3-layout.md). */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: var(--measure);
+}
+
+.flush {
+  margin: 0;
+}
+
+/* Wins over the design system's page-head margin; the page's gap spaces its parts. */
+.page > .flush {
+  margin: 0;
+}
+
+/* Sections sit space-7 apart (page anatomy): the page's gap plus this margin. */
+.page > section {
+  margin-top: calc(var(--space-7) - var(--space-5));
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+
+.mono {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}

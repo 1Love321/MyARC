@@ -20,11 +20,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Add, name and remove passkeys (P0-07, docs/specs/passkeys.md).
 export default async function PasskeysPage() {
-  const { clubId } = await viewer();
+  const { clubId } = await viewer({ allowWeak: true });
   const [passkeys, timeZone] = await Promise.all([passkeysOf(clubId, await headers()), getSetting(clubId, "club.timeZone")]);
   const rows = (passkeys ?? []).map(({ id, name, createdAt }) => ({ id, name, added: formatDate(new Date(createdAt), { timeZone }) }));
   return (
-    <SignedInShell current={path}>
+    <SignedInShell current={path} allowWeak>
       <PasskeyList passkeys={rows} />
     </SignedInShell>
   );
