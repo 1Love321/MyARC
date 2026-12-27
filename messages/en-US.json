@@ -41,5 +41,30 @@
     "emailLabel": "Email",
     "emailValue": "n0call@example",
     "emailError": "Enter an email address with a domain, such as n0call@example.org."
+  },
+  "permissions": {
+    "admin": {
+      "access": "Open the admin area",
+      "settings": "Change club settings",
+      "roles": "Grant and revoke roles",
+      "positions": "Move positions to new holders"
+    },
+    "membership": {
+      "view": "See members and applications",
+      "manage": "Approve applications and change memberships"
+    },
+    "finance": {
+      "view": "See the ledger and financial reports",
+      "post": "Post journal entries"
+    },
+    "directory": {
+      "view": "See the member directory"
+    }
+  },
+  "roles": {
+    "administrator": "Administrator",
+    "treasurer": "Treasurer",
+    "membershipManager": "Membership manager",
+    "member": "Member"
   }
 }
