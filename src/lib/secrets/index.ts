@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { env } from "../env";
+import { env } from "../env.ts";
 
 /**
  * Master key and secrets (P0-04, ADR 0003). Server code only.
