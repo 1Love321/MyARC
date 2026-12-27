@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { copyFile, cp, mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join, relative, resolve, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
-import { backupDatabaseUrl } from "../../db/backup.ts";
+import { assertReadsEveryClub, backupDatabaseUrl } from "../../db/backup.ts";
 import { closeDb, listClubIds } from "../../db/operator.ts";
 import { env } from "../../lib/env.ts";
 import { scheduleJob, type JobHandler } from "../../lib/jobs/index.ts";
@@ -67,12 +67,14 @@ export async function createBackup(options: BackupOptions): Promise<string> {
   const backupsDir = resolve(options.backupsDir ?? BACKUPS_DIR);
   const uploadsDir = options.uploadsDir ?? UPLOADS_DIR;
   assertOutsideApp(backupsDir);
+  const url = options.databaseUrl ?? backupDatabaseUrl();
+  await assertReadsEveryClub(url);
   await mkdir(backupsDir, { recursive: true });
   const stamp = (options.now ?? new Date()).toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
   const name = `myarc-backup-${stamp}.tar.gz`;
   const work = await mkdtemp(join(backupsDir, ".work-"));
   try {
-    await run("pg_dump", ["--format=custom", "--no-password", `--file=${join(work, "database.dump")}`, `--dbname=${options.databaseUrl ?? backupDatabaseUrl()}`]);
+    await run("pg_dump", ["--format=custom", "--no-password", `--file=${join(work, "database.dump")}`, `--dbname=${url}`]);
     await mkdir(join(work, "uploads"));
     if (await exists(uploadsDir)) await cp(uploadsDir, join(work, "uploads"), { recursive: true });
     await copyFile(options.keyPath ?? env.keyPath ?? DEFAULT_KEY_PATH, join(work, "master-key"));
