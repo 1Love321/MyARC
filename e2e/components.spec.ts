@@ -24,7 +24,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.goto("/components");
       await expect(page.getByRole("heading", { level: 1, name: m.title })).toBeVisible();
       for (const word of [m.badgeActive, m.badgeGrace, m.badgeLapsed, m.badgePending]) {
-        const badge = page.locator(".ma-badge", { hasText: word });
+        const badge = page.getByRole("region", { name: m.badgesHeading }).locator(".ma-badge", { hasText: word });
         await expect(badge.locator("svg.ma-icon")).toHaveCount(1);
       }
       const targets = [

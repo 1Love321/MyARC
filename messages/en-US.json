@@ -40,7 +40,14 @@
     "editDone": "Editing your profile.",
     "emailLabel": "Email",
     "emailValue": "n0call@example",
-    "emailError": "Enter an email address with a domain, such as n0call@example.org."
+    "emailError": "Enter an email address with a domain, such as n0call@example.org.",
+    "tableLabel": "Members",
+    "colName": "Name",
+    "colCallsign": "Callsign",
+    "colStatus": "Status",
+    "colPaid": "Paid this year",
+    "tableEmpty": "No members yet. Add the first member to start the list.",
+    "tableHeading": "Data table"
   },
   "permissions": {
     "admin": {
