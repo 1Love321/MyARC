@@ -531,5 +531,33 @@
       "failed": "The service answered with an error. Check the settings and try again."
     },
     "serviceSaid": "The service said: {detail}"
+  },
+  "dataExport": {
+    "columns": {
+      "id": "ID",
+      "name": "Name",
+      "email": "Email",
+      "user_id": "Sign-in ID",
+      "created_at": "Created at",
+      "updated_at": "Updated at",
+      "position_id": "Position ID",
+      "person_id": "Person ID",
+      "start_date": "Start date",
+      "end_date": "End date",
+      "key": "Key",
+      "role_id": "Role ID",
+      "permission": "Permission",
+      "committee_id": "Committee ID",
+      "value": "Value",
+      "seq": "Number",
+      "actor": "Done by",
+      "action": "Action",
+      "target_type": "Target type",
+      "target_id": "Target ID",
+      "before": "Before",
+      "after": "After",
+      "prev_hash": "Previous entry hash",
+      "hash": "Entry hash"
+    }
   }
 }

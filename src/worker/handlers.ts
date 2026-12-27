@@ -4,6 +4,7 @@ import type { JobHandler, RetryPolicy } from "../lib/jobs/index.ts";
 import { BACKUP_UPLOAD_JOB, BACKUP_UPLOAD_RETRY } from "../lib/backup-storage/index.ts";
 import { BACKUP_JOB, backupJob } from "./jobs/backup.ts";
 import { createBackupUploadHandler } from "./jobs/backup-upload.ts";
+import { EXPORT_JOB, EXPORT_RETRY, exportJob } from "./jobs/export.ts";
 
 export interface HandlerEntry {
   name: string;
@@ -16,4 +17,5 @@ export const handlers: HandlerEntry[] = [
   { name: EMAIL_SEND_JOB, handler: createEmailSendHandler(), retry: EMAIL_SEND_RETRY },
   { name: BACKUP_JOB, handler: backupJob, retry: { limit: 2, delaySeconds: 300 } },
   { name: BACKUP_UPLOAD_JOB, handler: createBackupUploadHandler(), retry: BACKUP_UPLOAD_RETRY },
+  { name: EXPORT_JOB, handler: exportJob, retry: EXPORT_RETRY },
 ];
