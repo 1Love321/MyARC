@@ -11,8 +11,8 @@ set -eu
 export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-myarc-volume-check}"
 compose() { docker compose "$@"; }
 fail() { echo "FAIL: $*" >&2; compose logs --no-color >&2 || true; exit 1; }
-work="$(mktemp -d)"
-cleanup() { compose down --volumes --remove-orphans >/dev/null 2>&1 || true; rm -rf "$work"; }
+work=""
+cleanup() { compose down --volumes --remove-orphans >/dev/null 2>&1 || true; [ -z "$work" ] || rm -rf "$work"; }
 trap cleanup EXIT
 
 fingerprint() {
@@ -41,6 +41,7 @@ check_app() {
 }
 
 cleanup
+work="$(mktemp -d)"
 docker compose version
 echo "== Build the image from this checkout, not the published one"
 compose build
