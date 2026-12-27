@@ -9,11 +9,14 @@ export interface TextFieldProps extends Omit<AriaTextFieldProps, "className" | "
   errorMessage?: string;
   /** Mono and uppercase; still accepts lowercase input. */
   callsign?: boolean;
+  /** A one-time code: no spellcheck or autocorrect. */
+  code?: boolean;
 }
 
 const callsignInputProps = { autoCapitalize: "characters", autoCorrect: "off", spellCheck: false } as const;
+const codeInputProps = { autoCorrect: "off", spellCheck: false } as const;
 
-export function TextField({ label, description, errorMessage, callsign, ...props }: TextFieldProps) {
+export function TextField({ label, description, errorMessage, callsign, code, ...props }: TextFieldProps) {
   return (
     <AriaTextField {...props} className="ma-field">
       <Label className="ma-label">{label}</Label>
@@ -24,7 +27,7 @@ export function TextField({ label, description, errorMessage, callsign, ...props
       )}
       <Input
         className={callsign ? "ma-input ma-input-callsign" : "ma-input"}
-        {...(callsign ? callsignInputProps : {})}
+        {...(callsign ? callsignInputProps : code ? codeInputProps : {})}
       />
       <FieldError className="ma-error">
         {({ validationErrors }) => (

@@ -162,6 +162,22 @@ async function emailOf(request: Request): Promise<string | null> {
   }
 }
 
+/** The person signed in with the request's session cookie, in the club, or null. */
+export function signedInPerson(
+  clubId: string,
+  headers: Headers,
+): Promise<{ id: string; name: string; email: string | null } | null> {
+  return withAuth(clubId, async (auth, tx) => {
+    const session = await auth.api.getSession({ headers });
+    if (!session) return null;
+    const [row] = await tx
+      .select({ id: person.id, name: person.name, email: person.email })
+      .from(person)
+      .where(and(eq(person.clubId, clubId), eq(person.userId, session.user.id)));
+    return row ?? null;
+  });
+}
+
 /** Answers a request to Better Auth's routes (/api/auth/...) for the club. */
 export async function authHandler(clubId: string, request: Request): Promise<Response> {
   if (request.method === "POST" && new URL(request.url).pathname.endsWith("/email-otp/send-verification-otp")) {

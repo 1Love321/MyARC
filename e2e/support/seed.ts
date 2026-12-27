@@ -1,0 +1,58 @@
+// Prepares the database for the sign-in tests: the club the install serves, its address and a
+// transport that delivers to the local mail capture server. Sample data only.
+import { randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
+import { club, person, setting, verification, withClub } from "../../src/db/index.ts";
+import { migrate } from "../../src/db/migrate.ts";
+import { createUserForPerson } from "../../src/lib/auth/index.ts";
+import { installedClubId } from "../../src/lib/install/index.ts";
+import { setSetting } from "../../src/lib/settings/index.ts";
+import { MAIL_SMTP_PORT } from "./mail-capture.ts";
+
+export async function seedClub(address: string): Promise<string> {
+  await migrate();
+  let clubId = await installedClubId();
+  if (!clubId) {
+    clubId = randomUUID();
+    await withClub(clubId, (tx) => tx.insert(club).values({ id: clubId!, name: "Sample Radio Club" }));
+  }
+  await setSetting(clubId, "club.address", address);
+  await setSetting(clubId, "email.transport", "smtp");
+  await setSetting(clubId, "email.smtp", { host: "127.0.0.1", port: MAIL_SMTP_PORT, secure: false, username: "" });
+  await setSetting(clubId, "email.smtpPassword", "");
+  await setSetting(clubId, "email.from", { name: "Sample Radio Club", address: "club@example.org" });
+  return clubId;
+}
+
+/** A new person who can sign in; returns their email address. */
+export async function addMember(clubId: string): Promise<string> {
+  const email = `n0call-${randomUUID()}@example.org`;
+  const [row] = await withClub(clubId, (tx) => tx.insert(person).values({ clubId, name: "Sample Member", email }).returning());
+  await createUserForPerson(clubId, row!.id);
+  return email;
+}
+
+/** Makes the member's current sign-in code run out now. */
+export async function expireCode(clubId: string, email: string): Promise<void> {
+  await withClub(clubId, (tx) =>
+    tx.update(verification).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(verification.identifier, `sign-in-otp-${email}`)),
+  );
+}
+
+/** The club's name, as the page shows it. */
+export async function clubNameOf(clubId: string): Promise<string> {
+  const [row] = await withClub(clubId, (tx) => tx.select({ name: club.name }).from(club).where(eq(club.id, clubId)));
+  return row!.name;
+}
+
+/** Gives the club a logo: a teal circle on a transparent ground, 64 by 24 pixels. */
+export async function setClubLogo(clubId: string): Promise<void> {
+  await setSetting(clubId, "club.logo", { type: "image/png", data: SAMPLE_LOGO, alt: "Sample Radio Club" });
+}
+
+/** Removes the club's logo: no row means no logo, as before the installer stored one. */
+export async function clearClubLogo(clubId: string): Promise<void> {
+  await withClub(clubId, (tx) => tx.delete(setting).where(and(eq(setting.clubId, clubId), eq(setting.key, "club.logo"))));
+}
+
+const SAMPLE_LOGO = "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAYCAYAAABKtPtEAAAAcklEQVR4nO2SQQrAIAwEfUGf6MX/v6GSQyEIpVWThmZ3wKvuDJZCyBRHbWf0hk8R4acTvdGFN+JpQ6zIp4mwI58iAnQAC/kxguWd1tsYgAEYwEdePxQtyx/AAAwQG+B3QMsL8AEEaPkLaHkNrPgdcMLZ6VanUoPL2AaWAAAAAElFTkSuQmCC";
