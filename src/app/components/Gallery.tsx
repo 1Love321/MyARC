@@ -3,7 +3,7 @@ import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Form } from "react-aria-components";
-import { Alert, Button, Checkbox, StatusBadge, TextField } from "@/ui";
+import { Alert, Button, Checkbox, Select, StatusBadge, TextField } from "@/ui";
 import styles from "./gallery.module.css";
 import { MembersTable } from "./MembersTable";
 
@@ -12,6 +12,12 @@ export function Gallery() {
   const [callsign, setCallsign] = useState("");
   const [status, setStatus] = useState("");
   const [sent, setSent] = useState(false);
+  const [state, setState] = useState<string | null>(null);
+  const states = [
+    { id: "AZ", label: t("selectAz") },
+    { id: "CA", label: t("selectCa") },
+    { id: "NM", label: t("selectNm") },
+  ];
 
   return (
     <div className={styles.sections}>
@@ -62,6 +68,7 @@ export function Gallery() {
           {sent && <p>{t("unavailablePressed")}</p>}
         </div>
         <TextField label={t("emailLabel")} type="email" defaultValue={t("emailValue")} isInvalid errorMessage={t("emailError")} />
+        <Select label={t("selectLabel")} description={t("selectHelp")} options={states} value={state} onChange={setState} />
       </section>
 
       <section aria-labelledby="badges-heading" className={styles.section}>

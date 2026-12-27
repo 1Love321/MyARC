@@ -58,7 +58,12 @@
     "navOfficers": "Officers",
     "navMembers": "Members",
     "navPayments": "Payments",
-    "navSettings": "Settings"
+    "navSettings": "Settings",
+    "selectLabel": "State",
+    "selectHelp": "Where the club meets.",
+    "selectAz": "Arizona",
+    "selectCa": "California",
+    "selectNm": "New Mexico"
   },
   "shell": {
     "skip": "Skip to main content",

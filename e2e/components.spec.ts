@@ -95,5 +95,30 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.keyboard.press("Space");
       await expect(page.getByText(m.unavailablePressed)).toHaveCount(0);
     });
+
+    test("chooses from a select with the keyboard alone", async ({ page }) => {
+      await page.goto("/components");
+      const select = page.getByRole("button", { name: m.selectLabel });
+      expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await select.focus();
+      await expectFocusRing(select);
+      await page.keyboard.press("Enter");
+      const list = page.getByRole("listbox");
+      await expect(list).toBeVisible();
+      await expectNoViolations(page);
+      await page.screenshot({ path: `screenshots/select-${test.info().project.name}-${colorScheme}.png` });
+      for (const option of await list.getByRole("option").all()) {
+        expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      await expect(list).toBeHidden();
+      await expect(select).toContainText(m.selectCa);
+      await expect(select).toBeFocused();
+      await page.keyboard.press("Space");
+      await expect(page.getByRole("option", { name: m.selectCa })).toHaveAttribute("aria-selected", "true");
+      await page.keyboard.press("Escape");
+      await expect(list).toBeHidden();
+    });
   });
 }
