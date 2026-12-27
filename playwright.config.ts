@@ -28,6 +28,7 @@ if (!process.env.MYARC_KEY_PATH) {
 }
 
 const clubLogoTest = /sign-in-club-logo\.spec\.ts$/;
+const brandingTest = /branding\.spec\.ts$/;
 const installTest = /install\.spec\.ts$/;
 
 export default defineConfig({
@@ -46,12 +47,15 @@ export default defineConfig({
     // A retry can't undo an install, so these two don't retry.
     { name: "install-phone", use: { ...devices["Pixel 7"], launchOptions }, testMatch: installTest, retries: 0 },
     { name: "install-desktop", use: { ...devices["Desktop Chrome"], launchOptions }, testMatch: installTest, retries: 0, dependencies: ["install-phone"] },
-    { name: "desktop", use: { ...devices["Desktop Chrome"], launchOptions }, testIgnore: [clubLogoTest, installTest], dependencies: ["install-desktop"] },
-    { name: "phone", use: { ...devices["Pixel 7"], launchOptions }, testIgnore: [clubLogoTest, installTest], dependencies: ["install-desktop"] },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], launchOptions }, testIgnore: [clubLogoTest, installTest, brandingTest], dependencies: ["install-desktop"] },
+    { name: "phone", use: { ...devices["Pixel 7"], launchOptions }, testIgnore: [clubLogoTest, installTest, brandingTest], dependencies: ["install-desktop"] },
     // The club-logo test changes the club's logo, so it runs after every other test.
     { name: "desktop-logo", use: { ...devices["Desktop Chrome"], launchOptions }, testMatch: clubLogoTest, dependencies: ["desktop", "phone"] },
     // After desktop-logo, so the two never change the logo at the same time.
     { name: "phone-logo", use: { ...devices["Pixel 7"], launchOptions }, testMatch: clubLogoTest, dependencies: ["desktop-logo"] },
+    // The branding test changes the club's name, colors and logo, so it runs last, one project at a time.
+    { name: "desktop-branding", use: { ...devices["Desktop Chrome"], launchOptions }, testMatch: brandingTest, dependencies: ["phone-logo"] },
+    { name: "phone-branding", use: { ...devices["Pixel 7"], launchOptions }, testMatch: brandingTest, dependencies: ["desktop-branding"] },
   ],
   webServer: [
     {
