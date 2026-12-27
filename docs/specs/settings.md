@@ -38,7 +38,7 @@ The registry starts with one setting: `club.timeZone`, an IANA time zone name, d
 
 ## Assumptions
 
-- Settings are typed with zod 4 ([0021](../adr/0021-settings-validation.md)), as the issue asks.
+- Settings are typed with zod 4 ([0022](../adr/0022-settings-validation.md)), as the issue asks.
 - `getSetting` and `setSetting` each open their own `withClub` transaction; nothing yet needs them inside a larger one.
 - A secret value is serialized with `JSON.stringify`, encrypted with `encryptSecret`, and stored as a JSON string in `value`. Whether a stored row is decrypted is decided by its own `is_secret`, so a row written before a setting became secret still reads.
 - A stored value that no longer passes the setting's schema (for example after the schema changes) makes `getSetting` throw `SettingValueError` rather than silently fall back to the default.

@@ -1,4 +1,4 @@
-# 0021. Settings validation: zod
+# 0022. Settings validation: zod
 
 Status: Accepted (December 27, 2026)
 

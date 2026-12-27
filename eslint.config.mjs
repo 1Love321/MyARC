@@ -42,6 +42,8 @@ export default defineConfig([
             exclude: [
               "className", "style", "type", "key", "id", "width", "height", "src", "href", "lang", "rel", "role",
               "htmlFor", "name", "method", "action", "target", "as", "sizes", "autoComplete", "inputMode", "data-.+",
+              // Props of src/ui components and ARIA id references.
+              "variant", "tone", "slot", "aria-describedby", "aria-labelledby", "aria-controls",
             ],
           },
         },

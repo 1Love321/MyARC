@@ -1,0 +1,39 @@
+# syntax=docker/dockerfile:1
+# One image for the web app and the worker (P0-01, docs/specs/docker.md).
+# The Node.js version matches .nvmrc.
+ARG NODE_VERSION=26.15.0
+
+FROM node:${NODE_VERSION}-alpine AS base
+ENV NEXT_TELEMETRY_DISABLED=1 CI=true
+RUN npm install -g pnpm@12.29.0 && npm cache clean --force
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+
+# Production dependencies only, for the final image.
+FROM base AS prod-deps
+RUN pnpm install --frozen-lockfile --prod
+
+# Everything needed to build the app.
+FROM base AS build
+RUN pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm build && rm -rf .next/cache
+
+FROM node:${NODE_VERSION}-alpine AS runtime
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000
+WORKDIR /app
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=build /app/package.json /app/next.config.ts /app/CHANGELOG.md ./
+COPY --from=build /app/.next ./.next
+COPY --from=build /app/public ./public
+COPY --from=build /app/messages ./messages
+COPY --from=build /app/src ./src
+COPY --from=build /app/drizzle ./drizzle
+COPY --chmod=755 docker/init.sh /usr/local/bin/myarc-init
+COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/myarc-entrypoint
+# The secrets volume takes this folder's owner when Docker first creates it.
+RUN mkdir -p /run/myarc-secrets && chown node:node /run/myarc-secrets
+USER node
+EXPOSE 3000
+ENTRYPOINT ["myarc-entrypoint"]
+CMD ["--migrate", "node_modules/.bin/next", "start", "--hostname", "0.0.0.0", "--port", "3000"]
