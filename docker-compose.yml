@@ -50,7 +50,8 @@ services:
 
   web:
     <<: *app
-    command: ["node_modules/.bin/next", "start", "--hostname", "0.0.0.0", "--port", "3000"]
+    # Applies pending migrations before serving (docs/specs/upgrades.md).
+    command: ["--migrate", "node_modules/.bin/next", "start", "--hostname", "0.0.0.0", "--port", "3000"]
     ports:
       - "3000:3000"
     healthcheck:
