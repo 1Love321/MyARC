@@ -55,3 +55,17 @@
 .ma-table th:first-child, .ma-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-raised); }
 .ma-sort { min-height: var(--control-height-compact); border-radius: var(--radius-sm); }
 .ma-sort[data-focus-visible] { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+
+/* Select: the button looks like a text field; the list opens in a popover. */
+.ma-select-button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; text-align: start; cursor: pointer; }
+.ma-select-button[data-focus-visible] { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.ma-select[data-invalid] .ma-select-button { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+.ma-select-value[data-placeholder] { color: var(--ink-muted); }
+/* --trigger-width is set by React Aria, not a design token. */
+.ma-select-popover { min-width: var(--trigger-width); overflow-y: auto; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); box-shadow: var(--shadow-overlay); }
+.ma-select-list { padding: var(--space-1); outline: none; }
+.ma-select-option { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--control-height); padding: 0 var(--space-3); border-radius: var(--radius-sm); cursor: pointer; }
+.ma-select-option[data-focus-visible] { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+.ma-select-option[data-selected] { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+/* After the chosen style, so the focused option always shows it has focus. */
+.ma-select-option[data-focused] { background: var(--surface-sunken); color: var(--ink); }

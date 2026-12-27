@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { StatusBadge, TextField, type StatusTone } from "./index";
+import { Select, StatusBadge, TextField, type StatusTone } from "./index";
 
 describe("StatusBadge", () => {
   it.each<StatusTone>(["success", "warning", "danger", "info"])("shows an icon and the word for %s", (tone) => {
@@ -43,5 +43,31 @@ describe("src/ui/components.css", () => {
       expect(words.filter((word) => !["solid", "none", "transparent", "inherit", "currentColor", "px", "rem", "inset"].includes(word))).toEqual([]);
     }
     expect(css).not.toMatch(/font-family|font:\s*(?!inherit)/);
+  });
+});
+
+describe("Select", () => {
+  const options = [{ id: "AZ", label: "Arizona" }, { id: "NM", label: "New Mexico" }];
+  const props = { label: "State", options, errorMessage: "Choose the state" };
+
+  it("puts the label before the button and the error, with an icon, after it", () => {
+    const html = renderToStaticMarkup(<Select {...props} isInvalid />);
+    const label = html.indexOf("State</");
+    const button = html.indexOf("<button");
+    const error = html.indexOf("Choose the state");
+    expect(label).toBeGreaterThan(-1);
+    expect(label).toBeLessThan(button);
+    expect(button).toBeLessThan(error);
+    expect(html).toMatch(/<button[^>]*class="ma-input ma-select-button"/);
+    expect(html.slice(button)).toMatch(/class="ma-error"[^>]*>.*<svg[^>]*ma-icon/);
+    const errorId = /class="ma-error" id="([^"]+)"/.exec(html)?.[1];
+    expect(errorId).toBeTruthy();
+    expect(/<button[^>]*aria-describedby="([^"]+)"/.exec(html)?.[1]).toContain(errorId);
+  });
+
+  it("submits its value with a form when it has a name", () => {
+    const html = renderToStaticMarkup(<Select {...props} name="state" value="NM" />);
+    expect(html).toMatch(/<select[^>]*name="state"/);
+    expect(html).toMatch(/<option value="NM" selected=""|<option selected="" value="NM"/);
   });
 });
