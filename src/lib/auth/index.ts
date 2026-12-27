@@ -173,6 +173,18 @@ function codeLimitReached(clubId: string, email: string, now = Date.now()): bool
   return false;
 }
 
+// Wrong app or backup codes per person. Better Auth limits attempts only in its own sign-in
+// challenge, not for a signed-in session stepping up, so a code-only session could otherwise guess.
+export const APP_CODE_LIMIT = { max: 5, windowMinutes: 15 };
+const appCodeFailures = new Map<string, number[]>();
+
+function appCodeFailuresOf(key: string, now = Date.now()): number[] {
+  const since = now - APP_CODE_LIMIT.windowMinutes * 60_000;
+  const recent = (appCodeFailures.get(key) ?? []).filter((at) => at > since);
+  appCodeFailures.set(key, recent);
+  return recent;
+}
+
 async function emailOf(request: Request): Promise<string | null> {
   try {
     const body = (await request.clone().json()) as { email?: unknown };
@@ -242,11 +254,20 @@ export async function authHandler(clubId: string, request: Request): Promise<Res
   const path = new URL(request.url).pathname.replace(/^.*?\/api\/auth(?=\/)/, "");
   if (REFUSED_PATHS.has(path)) return Response.json({ code: "NOT_FOUND", message: "Not found" }, { status: 404 });
   return withAuth(clubId, async (auth, tx) => {
-    const guarded = GUARDED_PATHS.has(path);
     const stepUp = STEP_UP_PATHS.has(path);
-    const session = guarded || stepUp || path.startsWith("/two-factor/") ? await auth.api.getSession({ headers: request.headers }) : null;
-    const factors = session && (guarded || stepUp) ? await factorsOf(tx, clubId, session.user.id) : null;
+    const session = GUARDED_PATHS.has(path) || stepUp || path.startsWith("/two-factor/") ? await auth.api.getSession({ headers: request.headers }) : null;
+    const factors = session && (GUARDED_PATHS.has(path) || stepUp) ? await factorsOf(tx, clubId, session.user.id) : null;
     const strong = session?.session.strong === true;
+    // Finishing turning the app on (its code while it is still off) adds a factor, like turning it on.
+    const guarded = GUARDED_PATHS.has(path) || (path === "/two-factor/verify-totp" && factors !== null && !factors.app);
+    const codeCheck = session !== null && (path === "/two-factor/verify-totp" || path === "/two-factor/verify-backup-code");
+    const failureKey = `${clubId}:${session?.user.id}`;
+    if (codeCheck && appCodeFailuresOf(failureKey).length >= APP_CODE_LIMIT.max) {
+      return Response.json(
+        { code: "TOO_MANY_ATTEMPTS", message: "Too many wrong codes" },
+        { status: 429, headers: { "retry-after": String(APP_CODE_LIMIT.windowMinutes * 60) } },
+      );
+    }
     if (guarded && session && factors && !strong && (factors.passkeys > 0 || factors.app)) {
       const who = await personOfUser(tx, clubId, session.user.id);
       if (!who || (await needsStrongSignIn(tx, clubId, who.id))) {
@@ -261,6 +282,7 @@ export async function authHandler(clubId: string, request: Request): Promise<Res
     const stepsUpNow = stepUp && stepsUp(path, factors);
     scope().strongSession = path === "/passkey/verify-authentication" || stepsUpNow || (path.startsWith("/two-factor/") && strong);
     const response = await auth.handler(request);
+    if (codeCheck && !response.ok && response.status < 500) appCodeFailuresOf(failureKey).push(Date.now());
     if (response.ok && stepsUpNow && session) {
       await tx.update(schema.session).set({ strong: true }).where(and(eq(schema.session.clubId, clubId), eq(schema.session.id, session.session.id)));
     }

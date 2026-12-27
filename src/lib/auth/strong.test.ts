@@ -4,20 +4,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { club, passkey, person, role, session, setting, user, withClub } from "@/db";
+import { club, passkey, person, role, session, setting, twoFactor, user, withClub } from "@/db";
 import { migrate } from "@/db/migrate";
 import { grantRole, seedDefaultRoles } from "@/lib/permissions";
 import { createPosition, movePosition } from "@/lib/positions";
 import { deriveKey, generateMasterKey } from "@/lib/secrets";
 import { getSetting, setSetting } from "@/lib/settings";
 import { settingRegistry } from "@/lib/settings/registry";
-import { authHandler, createUserForPerson, signedInPerson, withAuth } from ".";
+import { authHandler, createSessionIn, createUserForPerson, signedInPerson, withAuth } from ".";
 import { needsStrongSignIn, stepsUp } from "./strong.ts";
 
 // Strong sign-in (P0-07, docs/specs/strong-sign-in.md).
 const clubId = randomUUID();
 const address = "https://members.example.org";
 const keyDir = mkdtempSync(join(tmpdir(), "myarc-strong-"));
+
+let client = 0;
 
 type Someone = { personId: string; userId: string; cookie: string };
 
@@ -52,7 +54,8 @@ function post(who: Someone, path: string, body: unknown = {}) {
     clubId,
     new Request(`${address}/api/auth${path}`, {
       method: "POST",
-      headers: { cookie: who.cookie, origin: address, "content-type": "application/json" },
+      // A new client address each time, so Better Auth's per-address limit doesn't answer first.
+      headers: { cookie: who.cookie, origin: address, "content-type": "application/json", "x-forwarded-for": `10.0.${++client % 250}.${client % 200}` },
       body: JSON.stringify(body),
     }),
   );
@@ -75,8 +78,29 @@ function addPasskey(who: Someone) {
 }
 
 async function strongSessions(who: Someone) {
-  const rows = await withClub(clubId, (tx) => tx.select({ strong: session.strong }).from(session).where(eq(session.userId, who.userId)));
+  const rows = await withClub(clubId, (tx) => tx.select({ strong: session.strong }).from(session).where(and(eq(session.clubId, clubId), eq(session.userId, who.userId))));
   return rows.map((row) => row.strong);
+}
+
+function setStrong(who: Someone, strong: boolean) {
+  return withClub(clubId, (tx) =>
+    tx.update(session).set({ strong }).where(and(eq(session.clubId, clubId), eq(session.userId, who.userId))),
+  );
+}
+
+async function today() {
+  return (await withClub(clubId, (tx) => tx.execute<{ d: string }>(sql`select current_date::text as d`))).rows[0]!.d;
+}
+
+/** Turns the app on for someone whose session is strong; returns its otpauth URI and backup codes. */
+async function turnAppOn(who: Someone) {
+  const { totpURI, backupCodes } = (await (await post(who, "/two-factor/enable")).json()) as { totpURI: string; backupCodes: string[] };
+  const verified = await post(who, "/two-factor/verify-totp", { code: totp(totpURI) });
+  expect(verified.status).toBe(200);
+  // Turning it on replaces the session: follow the new cookie.
+  const replaced = /__Secure-better-auth\.session_token=([^;]+)/.exec(verified.headers.get("set-cookie") ?? "")?.[1];
+  who.cookie = `__Secure-better-auth.session_token=${replaced}`;
+  return { totpURI, backupCodes };
 }
 
 // RFC 6238 with Better Auth's defaults (SHA-1, six digits, 30 seconds); the key is the base32 secret.
@@ -129,22 +153,26 @@ describe("who needs strong sign-in", () => {
     const holder = await someone();
     const next = await someone();
     const positionId = await withClub(clubId, (tx) => createPosition(tx, "system", "TREASURER"));
-    const today = (await withClub(clubId, (tx) => tx.execute<{ d: string }>(sql`select current_date::text as d`))).rows[0]!.d;
+    const day = await today();
     expect(await needs(holder.personId)).toBe(false);
     // Mid-session: the same person, asked again, now needs it.
-    await withClub(clubId, (tx) => movePosition(tx, "system", positionId, holder.personId, today));
+    await withClub(clubId, (tx) => movePosition(tx, "system", positionId, holder.personId, day));
     expect(await needs(holder.personId)).toBe(true);
-    await withClub(clubId, (tx) => movePosition(tx, "system", positionId, next.personId, today));
+    await withClub(clubId, (tx) => movePosition(tx, "system", positionId, next.personId, day));
     expect(await needs(holder.personId)).toBe(false);
     expect(await needs(next.personId)).toBe(true);
+  });
+
+  it("needs it for the treasurer role granted directly", async () => {
+    expect(await needs((await someone("treasurer")).personId)).toBe(true);
   });
 
   it("needs it through a listed role granted to a position the person holds", async () => {
     const holder = await someone();
     const positionId = await withClub(clubId, (tx) => createPosition(tx, "system", "Sample Webmaster"));
     await grant("administrator", { position: positionId });
-    const today = (await withClub(clubId, (tx) => tx.execute<{ d: string }>(sql`select current_date::text as d`))).rows[0]!.d;
-    await withClub(clubId, (tx) => movePosition(tx, "system", positionId, holder.personId, today));
+    const day = await today();
+    await withClub(clubId, (tx) => movePosition(tx, "system", positionId, holder.personId, day));
     expect(await needs(holder.personId)).toBe(true);
   });
 
@@ -160,9 +188,16 @@ describe("who needs strong sign-in", () => {
     }
   });
 
-  it("reports the session's strength and the need with the signed-in person", async () => {
+  it("reports the session's strength and the need with the signed-in person, asked afresh on each request", async () => {
     const admin = await someone("administrator");
     expect(await signedInPerson(clubId, new Headers({ cookie: admin.cookie }))).toMatchObject({ strong: false, needsStrong: true });
+    // A member given the Treasurer position mid-session needs it on their next request, in the same session.
+    const member = await someone("member");
+    const headers = new Headers({ cookie: member.cookie });
+    expect(await signedInPerson(clubId, headers)).toMatchObject({ strong: false, needsStrong: false });
+    const positionId = await withClub(clubId, (tx) => createPosition(tx, "system", "Treasurer"));
+    await withClub(clubId, async (tx) => movePosition(tx, "system", positionId, member.personId, await today()));
+    expect(await signedInPerson(clubId, headers)).toMatchObject({ strong: false, needsStrong: true });
   });
 });
 
@@ -195,7 +230,7 @@ describe("making a session strong", () => {
     expect(await strongSessions(admin)).toEqual([true]);
 
     // Next time they sign in with only a code, the session isn't strong until they use the app.
-    await withClub(clubId, (tx) => tx.delete(session).where(eq(session.userId, admin.userId)));
+    await withClub(clubId, (tx) => tx.delete(session).where(and(eq(session.clubId, clubId), eq(session.userId, admin.userId))));
     const created = await withAuth(clubId, async (auth) => (await auth.$context).internalAdapter.createSession(admin.userId));
     const again = { ...admin, cookie: cookieFor(created.token) };
     expect(await strongSessions(again)).toEqual([false]);
@@ -207,8 +242,21 @@ describe("making a session strong", () => {
     expect(await strongSessions(again)).toEqual([true]);
   });
 
-  it("starts weak for a code sign-in and the installer's session", async () => {
-    expect(await strongSessions(await someone("administrator"))).toEqual([false]);
+  it("starts the installer's session weak", async () => {
+    const admin = await someone("administrator");
+    await withClub(clubId, (tx) => createSessionIn(tx, clubId, admin.userId));
+    expect(await strongSessions(admin)).toEqual([false, false]);
+  });
+
+  it("locks the app's code after five wrong ones, even for a right one", async () => {
+    const admin = await someone("administrator");
+    await setStrong(admin, true);
+    const { totpURI } = await turnAppOn(admin);
+    await setStrong(admin, false);
+    const wrong = totp(totpURI) === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 5; i++) expect((await post(admin, "/two-factor/verify-totp", { code: wrong })).status).toBe(401);
+    expect((await post(admin, "/two-factor/verify-totp", { code: totp(totpURI) })).status).toBe(429);
+    expect(await strongSessions(admin)).toEqual([false]);
   });
 });
 
@@ -220,9 +268,29 @@ describe("the route guard", () => {
     expect(refused.status).toBe(403);
     expect(await refused.json()).toMatchObject({ code: "STRONG_SIGN_IN_REQUIRED" });
     expect((await post(admin, "/two-factor/enable")).status).toBe(403);
+    expect((await post(admin, "/two-factor/disable")).status).toBe(403);
+    expect((await post(admin, "/passkey/verify-registration", { response: {} })).status).toBe(403);
+    const options = await authHandler(
+      clubId,
+      new Request(`${address}/api/auth/passkey/generate-register-options`, { headers: { cookie: admin.cookie, origin: address } }),
+    );
+    expect(options.status).toBe(403);
     // Once strong, the same request reaches Better Auth.
-    await withClub(clubId, (tx) => tx.update(session).set({ strong: true }).where(eq(session.userId, admin.userId)));
+    await setStrong(admin, true);
     expect((await post(admin, "/passkey/delete-passkey", { id: randomUUID() })).status).not.toBe(403);
+  });
+
+  it("refuses finishing turning the app on once the person has a passkey", async () => {
+    const admin = await someone("administrator");
+    await addPasskey(admin);
+    await setStrong(admin, true);
+    const { totpURI } = (await (await post(admin, "/two-factor/enable")).json()) as { totpURI: string };
+    await setStrong(admin, false);
+    expect((await post(admin, "/two-factor/verify-totp", { code: totp(totpURI) })).status).toBe(403);
+    const [row] = await withClub(clubId, (tx) =>
+      tx.select({ verified: twoFactor.verified }).from(twoFactor).where(and(eq(twoFactor.clubId, clubId), eq(twoFactor.userId, admin.userId))),
+    );
+    expect(row?.verified).toBe(false);
   });
 
   it("lets a person with no factor add their first, and a member change theirs from a code sign-in", async () => {
