@@ -1,0 +1,62 @@
+/* One column within measure: the version, then each release (docs/specs/about-and-upgrade.md). */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: var(--measure);
+}
+
+.page p,
+.page h2,
+.page h3,
+.page dl,
+.page dd {
+  margin: 0;
+}
+
+.version {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: baseline;
+}
+
+.version dd {
+  font-family: var(--font-mono);
+}
+
+.releases,
+.release,
+.notes {
+  display: flex;
+  flex-direction: column;
+}
+
+.releases {
+  gap: var(--space-6);
+}
+
+.release {
+  gap: var(--space-3);
+}
+
+.notes {
+  gap: var(--space-2);
+}
+
+.heading {
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.notes ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.notes code {
+  font-family: var(--font-mono);
+}

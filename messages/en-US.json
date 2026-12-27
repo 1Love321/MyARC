@@ -165,7 +165,8 @@
     "dashboard": "Dashboard",
     "admin": "Settings",
     "officers": "Officers",
-    "officerHistory": "Officer history"
+    "officerHistory": "Officer history",
+    "about": "About MyARC"
   },
   "officerHistory": {
     "title": "Officer history",
@@ -205,5 +206,15 @@
       "directory": "Member directory"
     },
     "forbidden": "You can no longer change club settings, so nothing was changed."
+  },
+  "about": {
+    "title": "About MyARC",
+    "version": "Version",
+    "unreleased": "Coming in the next release",
+    "released": "Released {date}",
+    "emptyTitle": "No release notes yet",
+    "emptyBody": "Notes for each version show here once it is released.",
+    "errorTitle": "The release notes couldn’t be read",
+    "errorBody": "The version above is still correct. Tell whoever looks after your MyARC server that CHANGELOG.md is missing from the install."
   }
 }
