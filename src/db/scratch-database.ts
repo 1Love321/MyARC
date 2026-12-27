@@ -15,22 +15,32 @@ async function run(connectionString: string, statement: string): Promise<void> {
   }
 }
 
-/** Creates the database and switches DATABASE_URL to it; the returned function drops it and switches back. */
-export async function useScratchDatabase(): Promise<() => Promise<void>> {
-  const before = process.env.DATABASE_URL;
+/**
+ * Creates a new, migrated database without switching this process to it, and returns its URL
+ * and a function that drops it. Tests that run pg_dump use one: test files run in parallel and
+ * create and drop schemas in the shared database, which collides with a dump of it (#108).
+ */
+export async function createScratchDatabase(): Promise<{ url: string; drop: () => Promise<void> }> {
   const base = databaseUrl();
   const name = `myarc_scratch_${randomUUID().replaceAll("-", "")}`;
   await run(base, `create database ${name}`);
   const url = new URL(base);
   url.pathname = `/${name}`;
+  await migrate({ connectionString: url.toString() });
+  return { url: url.toString(), drop: () => run(base, `drop database ${name} with (force)`) };
+}
+
+/** Creates the database and switches DATABASE_URL to it; the returned function drops it and switches back. */
+export async function useScratchDatabase(): Promise<() => Promise<void>> {
+  const before = process.env.DATABASE_URL;
+  const scratch = await createScratchDatabase();
   await closeDb();
-  process.env.DATABASE_URL = url.toString();
-  await migrate();
+  process.env.DATABASE_URL = scratch.url;
   return async () => {
     await closeDb();
     if (before === undefined) delete process.env.DATABASE_URL;
     else process.env.DATABASE_URL = before;
-    await run(base, `drop database ${name} with (force)`);
+    await scratch.drop();
   };
 }
 
