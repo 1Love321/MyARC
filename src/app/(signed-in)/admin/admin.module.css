@@ -71,3 +71,90 @@
   align-items: flex-end;
   gap: var(--space-3);
 }
+
+/* Branding (P0-06). */
+.field,
+.color {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.colorRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+
+/* One width for every text field on the form. */
+.form :global(.ma-field) {
+  inline-size: 100%;
+}
+
+.colorRow :global(.ma-field) {
+  flex: 1;
+}
+
+.color {
+  inline-size: 100%;
+  max-inline-size: 28rem;
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.swatch {
+  flex: none;
+  inline-size: var(--control-height);
+  block-size: var(--control-height);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+}
+
+.logo {
+  display: block;
+  block-size: var(--control-height);
+  inline-size: auto;
+  max-inline-size: 100%;
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.values {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.values dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.values .swatch {
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+}
+
+/* The club's logo is made for light backgrounds: a light plate in dark themes too (ink is near-white there). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo {
+    background: var(--ink);
+  }
+}
+
+:root[data-theme="dark"] .logo {
+  background: var(--ink);
+}
