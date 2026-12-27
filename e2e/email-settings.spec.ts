@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
 import { MAIL_HTTP_PORT, MAIL_SMTP_PORT, MAIL_SMTP_PORT_2 } from "./support/mail-capture.ts";
-import { addMember, seedClub, setMemberEmail, useMailCapture } from "./support/seed.ts";
+import { addMember, seedClub, setMemberEmail, sendToMailCapture } from "./support/seed.ts";
 import { signIn } from "./support/sign-in.ts";
 
 // WCAG 2.2 AA is the floor (ADR 0013).
@@ -58,6 +58,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await chooseTransport(page, e.transports.none);
       await expect(page.getByText(e.notSetUp)).toBeVisible();
       await expect(page.getByLabel(e.fromAddress, { exact: true })).toHaveCount(0);
+      await expectAccessible(page);
       await shot(page, "email-settings-none", info.project.name, colorScheme);
 
       // A field error saves nothing and keeps what was typed.
@@ -69,6 +70,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByText(e.hostError)).toBeVisible();
       await expect(page.getByText(e.portError)).toBeVisible();
       await expect(page.getByLabel(e.port, { exact: true })).toHaveValue("99999");
+      // The summary at the top links to each invalid field.
+      await page.getByRole("alert").filter({ hasText: e.invalid }).getByRole("link", { name: e.host }).click();
+      await expect(page.getByLabel(e.host, { exact: true })).toBeFocused();
       await expectAccessible(page);
       await shot(page, "email-settings-invalid", info.project.name, colorScheme);
 
@@ -103,7 +107,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 test("a sign-in code arrives through SMTP settings saved in the browser", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Changes club settings; one project is enough.");
-  await useMailCapture(clubId, MAIL_SMTP_PORT);
+  await sendToMailCapture(clubId, MAIL_SMTP_PORT);
   await signIn(page, await addMember(clubId, "administrator"));
   await page.goto("/admin/email");
   await page.getByLabel(e.port, { exact: true }).fill(String(MAIL_SMTP_PORT_2));

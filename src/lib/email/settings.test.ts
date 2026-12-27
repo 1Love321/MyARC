@@ -142,6 +142,17 @@ describe("email settings", () => {
     expect(JSON.stringify(result)).not.toContain("wrong-N0CALL");
   });
 
+  it("saves a Brevo key once, keeps it when the field is blank, and audits it without values", async () => {
+    const KEY = "xkeysib-sample-N0CALL";
+    await save(admin, smtpInput({ transport: "brevo", smtpPassword: "", brevoApiKey: KEY }));
+    await save(admin, smtpInput({ transport: "brevo", smtpPassword: "", brevoApiKey: "" }));
+    expect(await getSetting(clubId, "email.brevoApiKey")).toBe(KEY);
+    expect((await withClub(clubId, (tx) => readEmailSettings(tx, clubId))).brevoApiKeySaved).toBe(true);
+    const entries = (await audits()).filter((e) => e.targetId === "email.brevoApiKey");
+    expect(entries.map((e) => [e.before, e.after])).toEqual([[null, null]]);
+    expect(JSON.stringify(await audits())).not.toContain(KEY);
+  });
+
   it("switching to not set up keeps the other values", async () => {
     await save(admin, smtpInput({ transport: "none", smtpPassword: "" }));
     expect(await getSetting(clubId, "email.transport")).toBe("none");

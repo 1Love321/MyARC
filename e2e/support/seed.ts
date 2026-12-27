@@ -20,12 +20,12 @@ export async function seedClub(address: string): Promise<string> {
   await withClub(clubId, (tx) => seedDefaultRoles(tx, "system"));
   await setSetting(clubId, "club.address", address);
   // Only once: the email settings test changes the SMTP port while other files seed in parallel.
-  if ((await getSetting(clubId, "email.transport")) !== "smtp") await useMailCapture(clubId, MAIL_SMTP_PORT);
+  if ((await getSetting(clubId, "email.transport")) !== "smtp") await sendToMailCapture(clubId, MAIL_SMTP_PORT);
   return clubId;
 }
 
 /** Sends the club's email to the local mail capture server on the given SMTP port. */
-export async function useMailCapture(clubId: string, port: number): Promise<void> {
+export async function sendToMailCapture(clubId: string, port: number): Promise<void> {
   await setSetting(clubId, "email.transport", "smtp");
   await setSetting(clubId, "email.smtp", { host: "127.0.0.1", port, secure: false, username: "" });
   await setSetting(clubId, "email.smtpPassword", "");

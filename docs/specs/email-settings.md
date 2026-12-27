@@ -46,4 +46,5 @@ Google Groups and groups.io transports, list settings, delivery tracking, testin
 - The test is sent right away (`sendEmailNow`), not through the job queue, so the provider's answer can be shown on the page. It is not an audited change.
 - Switching to "Not set up" saves only the transport and keeps the other values, so switching back restores them.
 - A blank SMTP password with a username keeps the saved password; to send without authentication, clear the username.
+- The work comes in two pull requests to stay near 400 changed lines: first the server side (`src/lib/email/settings.ts` and its tests), then the screen, the menu item and the end-to-end test. Only the second closes the issue.
 - The messages live under `emailSettings` in `messages/en-US.json`, and the menu label under `nav.email`.
