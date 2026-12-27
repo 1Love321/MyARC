@@ -169,7 +169,7 @@ describe("grants", () => {
     await inA((tx) => revokeRole(tx, actor, member, { person: dave }));
     expect(await check(dave, "directory.view")).toBe(false);
 
-    const entries = await inA((tx) => tx.select().from(auditEntry).where(eq(auditEntry.targetId, member)));
+    const entries = await inA((tx) => tx.select().from(auditEntry).where(eq(auditEntry.targetId, member)).orderBy(auditEntry.seq));
     const forDave = entries.filter((e) => JSON.stringify(e.after ?? e.before).includes(dave));
     expect(forDave.map((e) => e.action)).toEqual(["role.grant", "role.revoke"]);
     expect(forDave[0]!.after).toEqual({ personId: dave, positionId: null, committeeId: null });
