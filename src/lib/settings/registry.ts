@@ -14,6 +14,12 @@ export const settingRegistry = {
     default: "UTC",
     secret: false,
   }),
+  /** The web address members use to reach MyARC, such as https://members.example.org (P0-07): an http or https origin. */
+  "club.address": defineSetting({
+    schema: z.url({ protocol: /^https?$/ }).refine((url) => URL.parse(url)?.origin === url.replace(/\/$/, ""), "Must be an origin, with no path or user"),
+    default: "http://localhost:3000",
+    secret: false,
+  }),
   /** Which modules are on (P0-05): module key to on or off. A module not named here uses its default; core modules are always on. */
   "club.modules": defineSetting({ schema: z.record(z.string(), z.boolean()), default: {}, secret: false }),
   /** Which transport delivers the club's email (P0-13); `none` until an administrator sets one up. */

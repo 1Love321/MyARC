@@ -4,7 +4,7 @@ import { defaultLocale } from "../../i18n/config.ts";
 import messages from "../../../messages/en-US.json" with { type: "json" };
 import { enqueue } from "../jobs/index.ts";
 import { getSetting } from "../settings/index.ts";
-import { EMAIL_SEND_JOB, EMAIL_SEND_RETRY, emailSenderFor, type EmailJobPayload } from "./job.ts";
+import { EMAIL_SEND_JOB, EMAIL_SEND_RETRY, emailSenderFor, emailTransportFor, type EmailJobPayload } from "./job.ts";
 import { EmailNotConfiguredError } from "./transport.ts";
 
 export { EmailNotConfiguredError, EmailSendError, type EmailMessage, type EmailTransport } from "./transport.ts";
@@ -55,4 +55,18 @@ export async function sendEmail(
   await emailSenderFor(clubId);
   const payload: EmailJobPayload = { to: [email.to].flat(), ...renderEmail(email.template, email.values) };
   return enqueue(clubId, EMAIL_SEND_JOB, payload, { retry: EMAIL_SEND_RETRY });
+}
+
+/**
+ * Renders the template and sends it now through the club's transport, without the job queue,
+ * for messages that are only useful at once, such as sign-in codes. Throws EmailNotConfiguredError
+ * or EmailSendError.
+ */
+export async function sendEmailNow(
+  clubId: string,
+  email: { to: string; template: EmailTemplate; values?: Record<string, string> },
+): Promise<void> {
+  const transport = await emailTransportFor(clubId);
+  const from = await emailSenderFor(clubId);
+  await transport.send({ from, to: [email.to], ...renderEmail(email.template, email.values) });
 }
