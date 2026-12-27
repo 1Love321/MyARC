@@ -36,7 +36,7 @@ afterAll(async () => {
 
 describe("job queue boundary", () => {
   it("exports the queue interface and nothing from pg-boss", () => {
-    expect(Object.keys(api).sort()).toEqual(["enqueue", "listJobs", "registerHandler", "retryJob", "startJobs", "stopJobs"]);
+    expect(Object.keys(api).sort()).toEqual(["enqueue", "listJobs", "registerHandler", "retryJob", "scheduleJob", "startJobs", "stopJobs"]);
   });
 
   it.each([
@@ -46,6 +46,9 @@ describe("job queue boundary", () => {
     ['import { jobQueueConnection } from "../../db/job-queue.ts";', "src/lib/jobs/example.ts", 0],
     ['import pg from "pg";', "src/lib/jobs/example.ts", 1],
     ['import { PgBoss } from "pg-boss";', "src/db/example.ts", 1],
+    ['import { emptyDatabase } from "@/db/backup";', "src/app/example.ts", 1],
+    ['import { emptyDatabase } from "../db/backup.ts";', "src/worker/example.ts", 0],
+    ['import pg from "pg";', "src/worker/example.ts", 1],
   ])("lint on `%s` in %s reports %i error", async (code, filePath, errors) => {
     const [result] = await new ESLint().lintText(code, { filePath });
     expect(result!.messages.filter((m) => m.ruleId === "no-restricted-imports")).toHaveLength(errors);
@@ -78,6 +81,19 @@ describe("enqueue", () => {
     expect(await inspector.getQueue(name)).toMatchObject({ retryLimit: 5, retryDelay: 60 });
     await enqueue(clubA, name, {}, { retry: { limit: 9 } });
     expect(await inspector.getQueue(name)).toMatchObject({ retryLimit: 5 });
+  });
+});
+
+describe("scheduleJob", () => {
+  it("stores one schedule per job name with the club ID, payload and time zone, replacing the earlier one", async () => {
+    const name = `test.${run}.scheduled`;
+    await api.scheduleJob(clubA, name, "0 3 * * *", { kind: "nightly" }, "America/Phoenix");
+    await api.scheduleJob(clubA, name, "30 2 * * *", { kind: "nightly" }, "America/Phoenix");
+    const schedules = await inspector.getSchedules(name);
+    expect(schedules).toHaveLength(1);
+    expect(schedules[0]).toMatchObject({ cron: "30 2 * * *", timezone: "America/Phoenix", data: { clubId: clubA, payload: { kind: "nightly" } } });
+    await expect(api.scheduleJob("not-a-uuid", name, "0 3 * * *", {})).rejects.toThrow(TypeError);
+    await inspector.unschedule(name);
   });
 });
 
