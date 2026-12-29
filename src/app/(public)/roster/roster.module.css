@@ -1,0 +1,60 @@
+/* The roster page, signed out and signed in (docs/specs/roster.md); tokens only. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.page h1,
+.page p {
+  margin: 0;
+}
+
+/* An address keeps the line breaks the member typed. */
+.address {
+  white-space: pre-line;
+}
+
+/* A long email address breaks between words first, so its column keeps a readable width. */
+.wrap {
+  overflow-wrap: break-word;
+}
+
+/* Links in tables and cards still get a full-size target. */
+.target {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+}
+
+/* Phones: one card per member instead of the table (MemberCard). */
+.cards {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.facts {
+  margin-bottom: 0;
+}
+
+.fact {
+  display: contents;
+}
+
+.facts dd {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 39.99em) {
+  .table {
+    display: none;
+  }
+
+  .cards {
+    display: flex;
+  }
+}

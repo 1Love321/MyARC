@@ -295,7 +295,35 @@
     "applicationFields": "Application questions",
     "approvals": "Approvals",
     "membershipTypes": "Membership types",
-    "payments": "Payments"
+    "payments": "Payments",
+    "roster": "Roster"
+  },
+  "roster": {
+    "title": "Roster",
+    "pageTitle": "Roster · {clubName}",
+    "myarc": "MyARC",
+    "intro": "The club’s current members. You see only what the club shares with you, and what each member hasn’t hidden.",
+    "publicIntro": "The club’s current members, with what the club shares publicly.",
+    "signInForMore": "Members see more after signing in.",
+    "signIn": "Sign in",
+    "notShared": "The club doesn’t share its roster publicly. Members can sign in to see it.",
+    "nothingShared": "The club doesn’t share any roster fields with you. Ask the membership manager if you need to reach a member.",
+    "empty": "No current members to show yet. Members appear here once their membership is active.",
+    "notShown": "Not shown",
+    "loading": "Loading the roster…",
+    "errorTitle": "The roster couldn’t be loaded",
+    "errorBody": "Something went wrong on the server. Try again; if it keeps happening, tell the club’s membership manager.",
+    "tryAgain": "Try again",
+    "count": "{count, plural, one {# member} other {# members}}",
+    "fields": {
+      "name": "Name",
+      "callSign": "Call sign",
+      "licenseClass": "License class",
+      "membershipType": "Membership type",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address"
+    }
   },
   "membershipTypes": {
     "title": "Membership types",
