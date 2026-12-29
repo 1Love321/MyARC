@@ -14,7 +14,7 @@ Each decision starts as **Proposed**, copied from the planning documents. When t
 | [0004](0004-background-work.md) | Background work | Accepted |
 | [0005](0005-email.md) | Email | Proposed |
 | [0006](0006-google-groups-moderation-gateway.md) | Google Groups moderation gateway | Proposed |
-| [0007](0007-payments.md) | Payments | Proposed |
+| [0007](0007-payments.md) | Payments | Accepted |
 | [0008](0008-ledger.md) | Ledger | Proposed |
 | [0009](0009-google-authorization.md) | Google authorization | Proposed |
 | [0010](0010-state-rules-pack.md) | State rules pack | Proposed |
