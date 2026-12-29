@@ -18,6 +18,7 @@ The code, database and interface all use these terms and nothing else. Claude Co
 | Good standing | A member whose term is current and who meets any other condition the club’s bylaws set. Only members in good standing count toward quorum and may vote. |
 | Grace period | Days after expiry during which a member keeps good standing. |
 | Application | A request to join, holding the form answers, payment status and approval status. |
+| Application field | An extra question a club asks on applications for one membership type: text, choice, yes/no or date. |
 | Position | An office or role such as President, Treasurer or Membership Manager. It has a mailbox or alias and permissions. |
 | Position term | One person’s time in a position, from start date up to its end date; past position terms stay on record. |
 | Officer | A person holding a position the bylaws name as an officer. |
