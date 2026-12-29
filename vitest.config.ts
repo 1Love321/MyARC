@@ -8,5 +8,6 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "docker/**/*.test.ts"],
     environment: "node",
+    globalSetup: ["./src/db/test-run-database.setup.ts"],
   },
 });
