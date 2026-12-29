@@ -29,7 +29,10 @@ export type ProviderSettingsView = {
   webhookUrl: string;
 };
 
-export type PaymentSettingsView = { providers: ProviderSettingsView[]; addressIsLocal: boolean };
+export type PaymentSettingsView = { providers: ProviderSettingsView[]; addressIsLocal: boolean; manualInstructions: string };
+
+/** The longest text on paying by hand, as payments.manualInstructions allows. */
+export const MAX_MANUAL_INSTRUCTIONS = 2000;
 
 /** The save was refused (`forbidden`), named an unknown processor (`unknown`) or had invalid keys (`invalid`); nothing was saved. */
 export class PaymentSettingsError extends Error {
@@ -55,6 +58,7 @@ export async function readPaymentSettings(tx: ClubTransaction, clubId: string, {
   const address = new URL(await readSetting(tx, clubId, "club.address"));
   return {
     addressIsLocal: LOCAL_HOSTS.has(address.hostname),
+    manualInstructions: await readSetting(tx, clubId, "payments.manualInstructions"),
     providers: Object.values(providers).map((provider) => {
       const saved = Object.hasOwn(all, provider.name) ? all[provider.name]! : {};
       const fields = provider.credentialFields.map(({ key, choices, secret }) => {
@@ -113,4 +117,16 @@ export async function testPaymentConnection(clubId: string, personId: string, pr
   const saved = Object.hasOwn(found.all, providerName) ? found.all[providerName]! : {};
   if (!provider.credentialFields.every(({ key }) => saved[key])) return { ok: false, reason: "notSaved" };
   return provider.testConnection(saved);
+}
+
+/**
+ * Saves the club's text on paying by Zelle, cash or check (docs/specs/application-checkout.md), trimmed,
+ * audited with the person as actor; an unchanged save writes nothing. Throws PaymentSettingsError.
+ */
+export async function saveManualInstructions(tx: ClubTransaction, clubId: string, personId: string, text: string): Promise<void> {
+  if (!(await can(tx, personId, "finance.post"))) throw new PaymentSettingsError("forbidden");
+  const value = text.trim();
+  if (value.length > MAX_MANUAL_INSTRUCTIONS) throw new PaymentSettingsError("invalid", ["manualInstructions"]);
+  if (value === (await readSetting(tx, clubId, "payments.manualInstructions"))) return;
+  await writeSetting(tx, clubId, "payments.manualInstructions", value, personId);
 }
