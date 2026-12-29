@@ -15,3 +15,10 @@ export const LOGO_MAX_BYTES = 256 * 1024;
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 /** The names src/lib/uploads gives files: <club id>/<kind>-<uuid>.<ext>. */
 export const UPLOAD_FILE = new RegExp(`^(${UUID})/[a-z]+-${UUID}\\.(png|jpg|webp)$`);
+
+/** The roster's fields, in the order the roster shows them (docs/specs/roster.md). */
+export const ROSTER_FIELDS = ["name", "callSign", "licenseClass", "membershipType", "email", "phone", "address"] as const;
+export type RosterField = (typeof ROSTER_FIELDS)[number];
+/** Who may see a roster field, from widest to narrowest. */
+export const ROSTER_LEVELS = ["public", "members", "board"] as const;
+export type RosterLevel = (typeof ROSTER_LEVELS)[number];

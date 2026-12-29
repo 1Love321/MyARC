@@ -1,4 +1,4 @@
-import { ClipboardList, Inbox, CreditCard, DatabaseBackup, Download, History, House, IdCard, Info, KeyRound, ListChecks, Mail, Palette, Settings, ShieldCheck, ShieldUser, UsersRound } from "lucide-react";
+import { ClipboardList, Inbox, CreditCard, DatabaseBackup, Download, History, House, IdCard, Info, KeyRound, ListChecks, Mail, Palette, Settings, ShieldCheck, ShieldUser, UsersRound, Contact } from "lucide-react";
 import { defineModule, definePermissions, ModuleError, type ModuleDefinition } from "./define.ts";
 
 /**
@@ -52,7 +52,12 @@ export const builtinModules = [
     permissions: definePermissions("finance", ["view", "post"]),
     menu: [{ href: "/admin/payments", label: "payments", icon: CreditCard, group: "officers", permission: "finance.post" }],
   }),
-  defineModule({ key: "directory", permissions: definePermissions("directory", ["view"]) }),
+  defineModule({
+    key: "directory",
+    permissions: definePermissions("directory", ["view", "viewAll"]),
+    // The roster page (docs/specs/roster.md) also answers signed out, with the public fields.
+    menu: [{ href: "/roster", label: "roster", icon: Contact, permission: "directory.view" }],
+  }),
 ] as const;
 
 const added = new Map<string, ModuleDefinition>();

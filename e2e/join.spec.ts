@@ -119,6 +119,9 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       await expect(page.getByRole("heading", { level: 1, name: j.sentTitle })).toBeFocused();
       await expect(page.getByText(fill(j.sentEmail, { email }))).toBeVisible();
+      // The type has a fee, so the confirmation links to the status page to pay.
+      await expect(page.getByText(fill(j.sentPay, { amount: "$25.00" }))).toBeVisible();
+      await expect(page.getByRole("link", { name: j.sentPayLink.replace("{amount}", "$25.00") })).toHaveAttribute("href", /^\/join\/status\/[0-9a-f-]+\?key=/);
       await expectAccessible(page);
       await shot(page, "join-sent", info.project.name, colorScheme);
       // The server looked the call sign up for the approver's note, whatever the browser sent.
