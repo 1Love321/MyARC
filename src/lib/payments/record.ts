@@ -126,6 +126,11 @@ export async function recordEvent(tx: ClubTransaction, provider: string, input: 
   if (event.kind === "payment" && event.purposeType === "application" && event.purposeId) {
     if ((await routePaidApplication(tx, actor, event.purposeId)) === "approved") options.onApproved?.(event.purposeId);
   }
+  // A payment for a renewal creates the next term once the term's payments cover it (docs/specs/renewals.md).
+  if (event.kind === "payment" && event.purposeType === "renewal" && event.purposeId) {
+    const { renewTerm } = await import("../membership/renewals.ts");
+    await renewTerm(tx, actor, event.purposeId);
+  }
   return "recorded";
 }
 

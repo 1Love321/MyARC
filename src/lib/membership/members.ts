@@ -1,9 +1,9 @@
 // Membership terms, roster counts and the voter list (P1-02, docs/specs/members-and-households.md).
 // Every function runs inside the caller's withClub transaction; queries filter on the club too.
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { household, householdMember, householdRule, membershipTerm, TERM_STATUSES, type ClubTransaction } from "@/db";
-import { recordAudit } from "@/lib/audit";
-import { readSetting } from "@/lib/settings";
+import { household, householdMember, householdRule, membershipTerm, TERM_STATUSES, type ClubTransaction } from "../../db/index.ts";
+import { recordAudit } from "../audit/index.ts";
+import { readSetting } from "../settings/index.ts";
 import { assertPerson, currentClub, fail, offeredType } from "./households.ts";
 import { termFor, type Term } from "./terms.ts";
 
