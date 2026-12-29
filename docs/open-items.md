@@ -10,7 +10,7 @@ The first three items were settled on December 17, 2026, before Phase 0 code. Ea
 | Library choices: ORM (Prisma or Drizzle), PostgreSQL job queue (such as pg-boss), sign-in library, PDF generator | Every module depends on them | Phase 0 | Decided: [0014](adr/0014-orm.md), [0015](adr/0015-job-queue.md), [0016](adr/0016-sign-in.md), [0017](adr/0017-pdf.md), [0018](adr/0018-tooling.md) |
 | Contributor license agreement: yes or no | Decides whether the license can change later; must be settled before outside code is merged | Phase 0 | Decided: [0019](adr/0019-contributions.md), none for now |
 | Ham Club Online export format and fields, including household and proxy data | Shapes the import wizard for clubs moving from it | Phase 1 | Decided: [0026](adr/0026-ham-club-online-import.md), no preset |
-| Current PayPal fee for US charities | Sources conflict; the app shows fee guidance to clubs | Phase 1 | Open: [#38](https://github.com/hawkaz/MyARC/issues/38) |
+| Current PayPal fee for US charities | Sources conflict; the app shows fee guidance to clubs | Phase 1 | Decided: [0027](adr/0027-paypal-fee-guidance.md), no figure shown |
 | Whether Quicken accepts QIF files into bank accounts | Sources conflict; decides whether QIF export is offered | Phase 2 | Open: [#39](https://github.com/hawkaz/MyARC/issues/39) |
 | Gmail notification method for the gateway: Pub/Sub push or polling | Push adds Google Cloud setup steps; polling adds delay | Phase 3 | Open: [#40](https://github.com/hawkaz/MyARC/issues/40) |
 | Minimum Google admin roles for each feature, so clubs avoid using a super admin account | Least privilege and a simpler setup guide | Phase 3 | Open: [#41](https://github.com/hawkaz/MyARC/issues/41) |
