@@ -16,6 +16,7 @@ export type TypeFormValues = {
   votes: boolean;
   householdAllowed: boolean;
   eligibilityNotes: string;
+  approvalMode: string;
 };
 
 /** The input the values stand for, and every problem: parse problems first, then the first rule the library finds broken. */
@@ -35,6 +36,7 @@ export function toTypeInput(values: TypeFormValues): { input: MembershipTypeInpu
     votes: values.votes,
     eligibilityNotes: values.eligibilityNotes,
     householdAllowed: values.householdAllowed,
+    approvalMode: values.approvalMode,
   } as MembershipTypeInput;
   // Check the rest with stand-ins for the fields that didn't parse, so their own message isn't repeated.
   try {
@@ -58,5 +60,6 @@ export function readTypeForm(form: FormData): { input: MembershipTypeInput; prob
     votes: form.has("votes"),
     householdAllowed: form.has("householdAllowed"),
     eligibilityNotes: text("eligibilityNotes"),
+    approvalMode: text("approvalMode"),
   });
 }
