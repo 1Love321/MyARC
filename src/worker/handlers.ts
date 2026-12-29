@@ -8,6 +8,7 @@ import { EXPORT_JOB, EXPORT_RETRY, exportJob } from "./jobs/export.ts";
 import { NOTIFY_APPROVERS_JOB, NOTIFY_APPROVERS_RETRY, notifyApproversJob } from "../lib/membership/notify.ts";
 import { MEMBER_IMPORT_JOB, MEMBER_IMPORT_RETRY, memberImportJob } from "../lib/membership/import-run.ts";
 import { FCC_IMPORT_JOB, FCC_IMPORT_RETRY, fccImportJob } from "./jobs/fcc-import.ts";
+import { RENEWALS_JOB, RENEWALS_RETRY, renewalsJob } from "./jobs/renewals.ts";
 import { PAYPAL_PAYOUTS_JOB, PAYPAL_PAYOUTS_RETRY, paypalPayoutsJob } from "./jobs/paypal-payouts.ts";
 
 export interface HandlerEntry {
@@ -26,4 +27,5 @@ export const handlers: HandlerEntry[] = [
   { name: PAYPAL_PAYOUTS_JOB, handler: paypalPayoutsJob, retry: PAYPAL_PAYOUTS_RETRY },
   { name: MEMBER_IMPORT_JOB, handler: memberImportJob, retry: MEMBER_IMPORT_RETRY },
   { name: NOTIFY_APPROVERS_JOB, handler: notifyApproversJob, retry: NOTIFY_APPROVERS_RETRY },
+  { name: RENEWALS_JOB, handler: renewalsJob, retry: RENEWALS_RETRY },
 ];
