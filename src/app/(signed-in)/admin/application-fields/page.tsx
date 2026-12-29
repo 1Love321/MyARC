@@ -16,6 +16,7 @@ import { RetireButton } from "./RetireButton";
 export const dynamic = "force-dynamic";
 
 const path = "/admin/application-fields";
+const TYPES_PATH = "/admin/membership/types";
 const SAVED = ["added", "changed", "moved", "retired"] as const;
 const KEEP = ["type"];
 const UP = "up";
@@ -66,7 +67,12 @@ export default async function ApplicationFieldsPage({ searchParams }: { searchPa
           </SaveResult>
         )}
         {!chosen ? (
-          <p>{t("noTypes")}</p>
+          <p>
+            {t("noTypes")}{" "}
+            <a href={TYPES_PATH} className={`ma-link ${styles.typeLink}`}>
+              {t("noTypesLink")}
+            </a>
+          </p>
         ) : (
           <>
             <nav aria-labelledby="types-label">

@@ -40,7 +40,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     test("a membership manager adds, edits, moves and retires questions", async ({ page }, info) => {
       const typeName = `Sample ${run} ${info.project.name} ${colorScheme}`;
-      await addMembershipType(clubId, typeName);
+      await addMembershipType(clubId, { name: typeName });
       await signIn(page, await addMember(clubId, "membershipManager"));
       await expect(page.getByRole("link", { name: messages.nav.applicationFields, includeHidden: true })).toBeAttached();
       await openType(page, typeName);
@@ -112,7 +112,7 @@ test("someone without membership.manage gets not found", async ({ page }) => {
 test("works by keyboard alone", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "One project is enough for the keyboard path.");
   const typeName = `Keyboard ${run}`;
-  await addMembershipType(clubId, typeName);
+  await addMembershipType(clubId, { name: typeName });
   await signIn(page, await addMember(clubId, "membershipManager"));
   await openType(page, typeName);
 

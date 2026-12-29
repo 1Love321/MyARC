@@ -183,7 +183,26 @@
     "security": "Sign-in security",
     "branding": "Branding",
     "strongSignIn": "Strong sign-in",
-    "applicationFields": "Application questions"
+    "applicationFields": "Application questions",
+    "membershipTypes": "Membership types"
+  },
+  "membershipTypes": {
+    "title": "Membership types",
+    "intro": "What the club offers new and renewing members. Retired types stay on existing terms.",
+    "count": "{count, plural, one {# membership type} other {# membership types}}{retired, plural, =0 {.} other {, # retired.}}",
+    "add": "Add membership type",
+    "name": "Membership type",
+    "price": "Price",
+    "term": "Term",
+    "free": "Free",
+    "retired": "Retired",
+    "edit": "Edit",
+    "editLabel": "Edit {name}",
+    "neverExpires": "Never expires",
+    "termCalendar": "{years, plural, one {Calendar year} other {# calendar years}}",
+    "termFiscal": "{years, plural, one {Fiscal year} other {# fiscal years}}",
+    "termAnniversary": "{months, plural, one {# month} other {# months}} from joining",
+    "empty": "No membership types yet. Add your club’s first membership type so people can apply to join."
   },
   "officerHistory": {
     "title": "Officer history",
@@ -635,11 +654,13 @@
       "choices": "Choices",
       "required": "Required",
       "position": "Position",
-      "status": "Status",
       "call_sign": "Call sign",
       "license_class": "License class",
       "license_expires_on": "License expires on",
       "license_lookup": "License lookup",
+      "arrl_member": "ARRL member",
+      "arrl_expires_on": "ARRL membership expires on",
+      "fcc_refreshed_at": "FCC data last refreshed at",
       "answers": "Answers",
       "submitted_at": "Submitted at",
       "decided_at": "Decided at",
@@ -889,6 +910,7 @@
       "choicesRemoved": "Keep the choices already saved. Retire the question to change them."
     },
     "failedChange": "The question couldn't be changed.",
-    "remove": "Remove"
+    "remove": "Remove",
+    "noTypesLink": "Go to membership types"
   }
 }

@@ -21,7 +21,12 @@ let pool: pg.Pool | undefined;
 let db: Db | undefined;
 
 export function getPool(): pg.Pool {
-  pool ??= new pg.Pool({ connectionString: databaseUrl() });
+  if (!pool) {
+    pool = new pg.Pool({ connectionString: databaseUrl() });
+    // The server can end an idle connection (a restart, or a test dropping its scratch database).
+    // pg then emits the error on the pool, which drops that connection; without a listener it would crash the process.
+    pool.on("error", (error) => console.error("Database connection error:", error.message));
+  }
   return pool;
 }
 

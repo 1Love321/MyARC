@@ -127,6 +127,13 @@
       "when": 1798514732796,
       "tag": "0017_members_households",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798516949941,
+      "tag": "0018_member_record",
+      "breakpoints": true
     }
   ]
 }

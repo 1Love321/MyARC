@@ -79,3 +79,13 @@ export {
   type RosterCounts,
   type TermStatus,
 } from "./members.ts";
+// Member records: license details and ARRL membership (P1-14, docs/specs/member-record.md).
+export {
+  arrlShare,
+  getMemberRecord,
+  updateMemberRecord,
+  type ArrlShare,
+  type LicenseClass,
+  type MemberRecord,
+  type MemberRecordChanges,
+} from "./record.ts";

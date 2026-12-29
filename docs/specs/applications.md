@@ -61,7 +61,7 @@ Contributors writing the public form (#127) and the approvals queue and status p
 
 ## Screens and states
 
-Part 3 only: the field editor. Empty states: no membership types yet (add one first), and a type with no extra questions yet, with the add form below. Error: a summary linking to the field, and the message next to the input; a lost permission or a field that went away says nothing was changed. Success: a status message after adding, saving, moving or retiring. Loading: the signed-in shell's. Retired types aren't listed, so their fields can't change.
+Part 3 only: the field editor. Empty states: no membership types yet (add one first, with a link to the membership types screen), and a type with no extra questions yet, with the add form below. Error: a summary linking to the field, and the message next to the input; a lost permission or a field that went away says nothing was changed. Success: a status message after adding, saving, moving or retiring. Loading: the signed-in shell's. Retired types aren't listed, so their fields can't change.
 
 ## Settings
 
