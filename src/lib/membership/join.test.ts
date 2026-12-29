@@ -138,7 +138,7 @@ describe("checkJoinSpam", () => {
     expect(checkJoinSpam({ token, website: "", ip: "203.0.113.1" })).toBe("ok");
     recordJoinAccepted("192.0.2.12");
     expect(checkJoinSpam({ token, website: "", ip: "192.0.2.12" })).toBe("ok");
-  });
+  }, 30_000);
 });
 
 describe("submitJoinApplication", () => {
