@@ -6,7 +6,7 @@ Same commands in bash and PowerShell. Node.js version is in .nvmrc (26 LTS); pnp
 - Dev server: pnpm dev (http://localhost:3000)
 - Type-check: pnpm typecheck
 - Lint: pnpm lint (warnings fail)
-- Unit tests: pnpm test; one file: pnpm vitest run path/to/file.test.ts
+- Unit tests: pnpm test; one file: pnpm vitest run path/to/file.test.ts (each run uses a new migrated database, dropped at the end, so the database login must be allowed to create databases)
 - End-to-end and accessibility: pnpm e2e (builds the app first; screenshots land in screenshots/)
 - Type-check, lint and unit tests together: pnpm check
 - Regenerate src/ui/tokens.css after the design system changes: pnpm tokens
