@@ -8,3 +8,4 @@ export * from "./roles.ts";
 export * from "./membership.ts";
 export * from "./payments.ts";
 export * from "./applications.ts";
+export * from "./fcc.ts";

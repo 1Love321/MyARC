@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import * as schema from "./schema/index.ts";
 
 // Tables that are allowed to have no club_id column. Keep this list short.
-const NO_CLUB_ID = new Set(["club"]);
+const NO_CLUB_ID = new Set(["club", "fcc_license"]); // fcc_license: public FCC data shared by every club (docs/specs/fcc-license-data.md)
 
 const tables = (Object.values(schema) as unknown[])
   .filter((value): value is PgTable => is(value, PgTable))

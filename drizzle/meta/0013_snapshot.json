@@ -1,5 +1,5 @@
 {
-  "id": "d795b9e4-135c-4292-9cd0-8a23f4a05ea4",
+  "id": "d6cc6780-5de9-4335-85e3-809b6b0e98e3",
   "prevId": "4ee14b66-5b97-42be-9a23-8a00d639ac0a",
   "version": "7",
   "dialect": "postgresql",
@@ -2500,81 +2500,51 @@
       },
       "isRLSEnabled": false
     },
-    "public.application_field": {
-      "name": "application_field",
+    "public.fcc_license": {
+      "name": "fcc_license",
       "schema": "",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
+        "call_sign": {
+          "name": "call_sign",
+          "type": "text",
           "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "nullif(current_setting('app.club_id', true), '')::uuid"
-        },
-        "membership_type_id": {
-          "name": "membership_type_id",
-          "type": "uuid",
-          "primaryKey": false,
           "notNull": true
         },
-        "label": {
-          "name": "label",
+        "name": {
+          "name": "name",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "help_text": {
-          "name": "help_text",
+        "license_class": {
+          "name": "license_class",
           "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "choices": {
-          "name": "choices",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "required": {
-          "name": "required",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "retired_at": {
-          "name": "retired_at",
-          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
+        "status": {
+          "name": "status",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+          "notNull": true
+        },
+        "granted_on": {
+          "name": "granted_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_on": {
+          "name": "expires_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_on": {
+          "name": "cancelled_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
         },
         "updated_at": {
           "name": "updated_at",
@@ -2584,98 +2554,32 @@
           "default": "now()"
         }
       },
-      "indexes": {
-        "application_field_type_idx": {
-          "name": "application_field_type_idx",
-          "columns": [
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "membership_type_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "position",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "application_field_club_id_club_id_fk": {
-          "name": "application_field_club_id_club_id_fk",
-          "tableFrom": "application_field",
-          "tableTo": "club",
-          "columnsFrom": [
-            "club_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "application_field_type_fk": {
-          "name": "application_field_type_fk",
-          "tableFrom": "application_field",
-          "tableTo": "membership_type",
-          "columnsFrom": [
-            "club_id",
-            "membership_type_id"
-          ],
-          "columnsTo": [
-            "club_id",
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
+      "indexes": {},
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "application_field_club_id_id_unique": {
-          "name": "application_field_club_id_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "club_id",
-            "id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {
-        "club_isolation": {
-          "name": "club_isolation",
+        "shared_public_read": {
+          "name": "shared_public_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "public"
+          ],
+          "using": "true"
+        },
+        "fcc_import_write": {
+          "name": "fcc_import_write",
           "as": "PERMISSIVE",
           "for": "ALL",
           "to": [
             "public"
           ],
-          "using": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid",
-          "withCheck": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid"
+          "using": "current_setting('app.fcc_import', true) = 'on'",
+          "withCheck": "current_setting('app.fcc_import', true) = 'on'"
         }
       },
-      "checkConstraints": {
-        "application_field_kind": {
-          "name": "application_field_kind",
-          "value": "\"application_field\".\"kind\" in ('text', 'choice', 'yes_no', 'date')"
-        },
-        "application_field_choices": {
-          "name": "application_field_choices",
-          "value": "jsonb_typeof(\"application_field\".\"choices\") = 'array'"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },
