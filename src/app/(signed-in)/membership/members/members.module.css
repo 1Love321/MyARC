@@ -77,3 +77,9 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
+/* "Hidden from other members" on its own line under the value. */
+.hiddenNote {
+  display: block;
+  white-space: normal;
+}

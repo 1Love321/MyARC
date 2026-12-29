@@ -56,6 +56,12 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
       <div className="ma-pagehead">
         <h1 className="ma-title-1">{name}
           {callSign && <> · {callSign}</>}</h1>
+        {/* One edit page for the license, ARRL and contact details, so its button sits above every section. */}
+        {canManage && (
+          <Link className="ma-btn" href={`/membership/members/${personId}/edit`}>
+            {t("edit")}
+          </Link>
+        )}
       </div>
       <div className={styles.page}>
         {saved !== undefined && (
@@ -77,13 +83,6 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
               </div>
             ))}
           </dl>
-          {canManage && (
-            <p>
-              <Link className="ma-btn" href={`/membership/members/${personId}/edit`}>
-                {t("edit")}
-              </Link>
-            </p>
-          )}
         </section>
         {contact && (
           <section className={styles.section} aria-labelledby="contact">
@@ -102,7 +101,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
                   <dt>{term}</dt>
                   <dd className={styles.contactValue}>
                     {value || t("notSet")}
-                    {value && hidden && <span className="ma-help"> · {t("hiddenFromMembers")}</span>}
+                    {hidden && <span className={`ma-help ${styles.hiddenNote}`}>{t("hiddenFromMembers")}</span>}
                   </dd>
                 </div>
               ))}

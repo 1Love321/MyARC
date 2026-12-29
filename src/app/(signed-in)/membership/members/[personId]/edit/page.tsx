@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { LICENSE_CLASSES, withClub } from "@/db";
+import { MAX_ADDRESS_LENGTH, MAX_PHONE_LENGTH } from "@/lib/membership";
 import { can } from "@/lib/permissions";
 import { Alert, Button, Checkbox, Select, TextField } from "@/ui";
 import { SaveResult } from "../../../../admin/SaveResult";
@@ -21,9 +22,12 @@ const listPath = "/membership/members";
 const noClass = "none";
 const yes = "yes";
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ personId: string }> }): Promise<Metadata> {
+  const { clubId, person: me } = await viewer();
+  const { personId } = await params;
+  const data = await withClub(clubId, async (tx) => ((await can(tx, me.id, "membership.manage")) ? loadMember(tx, clubId, me.id, personId) : null));
   const t = await getTranslations("members");
-  return { title: t("edit") };
+  return { title: data ? t("editTitle", { name: data.name }) : t("edit") };
 }
 
 // Edit license and ARRL details (P1-14), and phone and address (P1-17), behind membership.manage. A refused save comes back with the answers in the address, except phone and address.
@@ -75,6 +79,7 @@ export default async function EditMemberPage({ params, searchParams }: { params:
               <a className={`ma-link ${styles.problem}`} href={`#${fieldError.field}`}>
                 {fieldError.text}
               </a>
+              {contact && <p>{t("contactReset")}</p>}
             </Alert>
           </SaveResult>
         )}
@@ -82,6 +87,7 @@ export default async function EditMemberPage({ params, searchParams }: { params:
           <SaveResult keepAddress>
             <Alert tone="danger" title={t("failed")}>
               {t("failedFix")}
+              {contact && <> {t("contactReset")}</>}
             </Alert>
           </SaveResult>
         )}
@@ -111,8 +117,8 @@ export default async function EditMemberPage({ params, searchParams }: { params:
         {/* Contact details only for viewers who see every roster field, as on the member page. */}
         {contact && (
           <>
-            <TextField {...fields.phone} type="tel" autoComplete="off" label={t("phone")} description={t("phoneHelp")} />
-            <TextField {...fields.address} multiline autoComplete="off" label={t("address")} description={t("addressHelp")} />
+            <TextField {...fields.phone} type="tel" autoComplete="off" maxLength={MAX_PHONE_LENGTH} label={t("phone")} description={t("phoneHelp")} />
+            <TextField {...fields.address} multiline autoComplete="off" maxLength={MAX_ADDRESS_LENGTH} label={t("address")} description={t("addressHelp")} />
           </>
         )}
         <div className={styles.actions}>

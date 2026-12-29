@@ -298,6 +298,9 @@ describe("updateMemberContact", () => {
     expect(await fieldError(inA((tx) => updateMemberContact(tx, actor, lee, { phone: "5".repeat(41) })))).toBe("phone:tooLong");
     expect(await fieldError(inA((tx) => updateMemberContact(tx, actor, lee, { address: "a".repeat(501) })))).toBe("address:tooLong");
     expect(await fieldError(withClub(clubB, (tx) => updateMemberContact(tx, actor, lee, { phone: "555-0100" })))).toBe("personId:notFound");
+    expect(await read()).toEqual({ phone: null, address: "2 Sample Road\nPhoenix AZ" });
+    await inA((tx) => updateMemberContact(tx, actor, lee, { phone: "5".repeat(40), address: "a".repeat(500) }));
+    expect(await read()).toEqual({ phone: "5".repeat(40), address: "a".repeat(500) });
   });
 });
 
