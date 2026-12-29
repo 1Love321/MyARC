@@ -5,3 +5,4 @@ export * from "./auth.ts";
 export * from "./person.ts";
 export * from "./positions.ts";
 export * from "./roles.ts";
+export * from "./membership.ts";

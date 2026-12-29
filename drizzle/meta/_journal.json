@@ -71,6 +71,13 @@
       "when": 1798397662457,
       "tag": "0009_wrong_code",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798507607079,
+      "tag": "0010_membership_type",
+      "breakpoints": true
     }
   ]
 }
