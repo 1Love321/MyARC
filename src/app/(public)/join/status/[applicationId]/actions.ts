@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { application, withClub } from "@/db";
 import { ApplicationError, routeApplication, submitApplication, type ApplicationStatus } from "@/lib/membership";
 import { checkApplicationStatusKey, notifyApplicant } from "@/lib/membership/notify";
+import { getTranslations } from "next-intl/server";
 import { installedClubId } from "@/lib/install";
+import { CheckoutError, startApplicationCheckout } from "@/lib/payments";
 
 /** Refusals the page explains; anything else says nothing was sent. */
 const EXPLAINED = ["message.required", "message.tooLong", "status.notAllowed", "answers.invalid"];
@@ -40,4 +42,29 @@ export async function answerApplication(form: FormData): Promise<void> {
   // at makes each try's address new, so the form is drawn afresh.
   const at = String(Date.now());
   redirect(`${page}?${new URLSearchParams(error ? { key, error, at } : { key, sent: "1", at })}`);
+}
+
+/**
+ * Sends the applicant to the chosen processor's hosted checkout for what is still due
+ * (docs/specs/application-checkout.md). The status key is checked first; a refusal or a
+ * processor that fails comes back to the status page with a reason.
+ */
+export async function payApplication(form: FormData): Promise<void> {
+  const clubId = await installedClubId();
+  const id = String(form.get("applicationId") ?? "");
+  const key = String(form.get("key") ?? "");
+  const provider = String(form.get("provider") ?? "");
+  if (!clubId || !checkApplicationStatusKey(clubId, id, key)) redirect("/sign-in");
+  const t = await getTranslations("applicationStatus");
+  let url: string | undefined;
+  let payError = "failed";
+  try {
+    ({ url } = await startApplicationCheckout(clubId, id, provider, { description: (typeName) => t("checkoutDescription", { typeName }) }));
+  } catch (caught) {
+    if (caught instanceof CheckoutError) payError = caught.reason;
+    // Only the error's name: a processor's message can carry request details.
+    else console.warn("A checkout could not be started:", caught instanceof Error ? caught.name : "unknown error");
+  }
+  if (url) redirect(url);
+  redirect(`/join/status/${encodeURIComponent(id)}?${new URLSearchParams({ key, payError, at: String(Date.now()) })}`);
 }

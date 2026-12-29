@@ -8,6 +8,8 @@ import { Alert, StatusBadge, type StatusTone } from "@/ui";
 import { SaveResult } from "../../../../(signed-in)/admin/SaveResult";
 import { clubBranding, PublicPage } from "../../../../PublicPage";
 import { AnswerForm } from "./AnswerForm";
+import { PayForm } from "./PayForm";
+import { Refresh } from "./Refresh";
 import { ANSWER_FIELD, QUESTION } from "./ids";
 import { loadStatus } from "./load";
 import styles from "./status.module.css";
@@ -44,6 +46,7 @@ export default async function ApplicationStatusPage({ params, searchParams }: Pr
   const { applicationId } = await params;
   const query = await searchParams;
   const [key, sent, error, at] = [one(query.key), one(query.sent), one(query.error), one(query.at)];
+  const [checkout, payError] = [one(query.checkout), one(query.payError)];
   const branding = await clubBranding();
   const found = branding ? await loadStatus(branding.clubId, applicationId, key) : null;
   if (!branding || !found) notFound();
@@ -76,6 +79,27 @@ export default async function ApplicationStatusPage({ params, searchParams }: Pr
   };
   const errorText = error ? (Object.hasOwn(errors, error) ? errors[error] : errors.failed) : undefined;
   const fieldError = error?.startsWith("message.") ? errorText : undefined;
+  // Each processor by its own name, as the payment settings screen shows it.
+  // next-intl types raw() only for single messages, so the providers object is read untyped (as admin/payments/text.ts does).
+  const providerNames = ((await getTranslations("paymentSettings")).raw as (key: string) => unknown)("providers") as Readonly<Record<string, { name: string }>>;
+  const providers = found.providers.map((name) => ({ name, label: Object.hasOwn(providerNames, name) ? providerNames[name]!.name : name }));
+  const payErrors: Record<string, string> = {
+    failed: t("payErrors.failed"),
+    provider: t("payErrors.provider"),
+    notDue: t("payErrors.notDue"),
+    notFound: t("payErrors.notFound"),
+  };
+  // Back from checkout: the webhook may already have confirmed the payment, or not yet.
+  // While confirming, the address keeps checkout=done and the page reads itself again, so it shows the payment once it arrives;
+  // the pay buttons stay hidden meanwhile, so nobody pays twice.
+  const confirming = checkout === "done" && found.status === "waiting_for_payment";
+  const returned = confirming
+    ? { tone: "info" as const, title: t("confirming"), text: t("confirmingText") }
+    : checkout === "done"
+      ? { tone: "success" as const, title: t("paid"), text: found.status === "approved" ? t("paidApproved", { clubName: branding.name }) : t("paidText") }
+      : checkout === "cancelled" && found.paying
+        ? { tone: "info" as const, title: t("cancelled"), text: t("cancelledText") }
+        : undefined;
   // The club's latest message is the question the answer box answers.
   const question = found.messages.filter((message) => !message.fromApplicant).at(-1);
   return (
@@ -102,6 +126,21 @@ export default async function ApplicationStatusPage({ params, searchParams }: Pr
             </Alert>
           </SaveResult>
         )}
+        {returned && (
+          <SaveResult keep={KEEP} keepAddress={confirming}>
+            <Alert tone={returned.tone} title={returned.title}>
+              {returned.text}
+            </Alert>
+          </SaveResult>
+        )}
+        {confirming && <Refresh />}
+        {payError && (
+          <SaveResult keep={KEEP}>
+            <Alert tone="danger" title={t("payFailed")}>
+              {Object.hasOwn(payErrors, payError) ? payErrors[payError] : payErrors.failed}
+            </Alert>
+          </SaveResult>
+        )}
         <section className={styles.section} aria-labelledby="application-status">
           <h2 id="application-status" className={`ma-title-2 ${styles.heading}`}>
             {t("status")}
@@ -111,6 +150,25 @@ export default async function ApplicationStatusPage({ params, searchParams }: Pr
           </p>
           <p className={styles.text}>{explanations[found.status]}</p>
         </section>
+        {found.paying && !confirming && (
+          <section className={styles.section} aria-labelledby="application-pay">
+            <h2 id="application-pay" className={`ma-title-2 ${styles.heading}`}>
+              {t("payTitle", { amount: formatMoney(found.dueCents) })}
+            </h2>
+            {providers.length > 0 && (
+              <>
+                <p className={styles.text}>{t("payOnline")}</p>
+                <PayForm applicationId={applicationId} statusKey={key!} providers={providers} />
+              </>
+            )}
+            {found.manualInstructions && providers.length > 0 && <h3 className={`ma-title-3 ${styles.heading}`}>{t("otherWays")}</h3>}
+            {found.manualInstructions ? (
+              <p className={styles.text}>{found.manualInstructions}</p>
+            ) : (
+              providers.length === 0 && <p className={styles.text}>{t("noWays")}</p>
+            )}
+          </section>
+        )}
         <section className={styles.section} aria-labelledby="application-messages">
           <h2 id="application-messages" className={`ma-title-2 ${styles.heading}`}>
             {t("messages")}

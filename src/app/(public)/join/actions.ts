@@ -2,8 +2,10 @@
 import { headers } from "next/headers";
 import { withClub } from "@/db";
 import { installedClubId } from "@/lib/install";
+import { applicationStatusUrl } from "@/lib/membership/notify";
 import {
   ApplicationError,
+  getApplication,
   checkJoinSpam,
   joinFormToken,
   lookupCallSign,
@@ -35,7 +37,7 @@ export type JoinInput = {
 };
 
 export type JoinResult =
-  | { ok: true; emailed: boolean }
+  | { ok: true; emailed: boolean; payUrl?: string; dueCents?: number }
   | { ok: false; field: string; code: string; problems?: { fieldId: string; code: string }[]; token?: string };
 
 /** Sends the application, after spam checks that ask nothing; a filled hidden field gets a confirmation and nothing is stored. */
@@ -53,7 +55,7 @@ export async function sendApplication(given: JoinInput): Promise<JoinResult> {
   // The form offers the FCC's class names only; anything else is refused rather than stored.
   if (text(input.licenseClass) && !LICENSE_CLASS_NAMES.includes(text(input.licenseClass))) return { ok: false, field: "licenseClass", code: "unknown" };
   try {
-    const { emailed } = await submitJoinApplication(clubId, {
+    const { id, emailed } = await submitJoinApplication(clubId, {
       membershipTypeId: text(input.membershipTypeId),
       name: text(input.name),
       email: text(input.email),
@@ -63,7 +65,11 @@ export async function sendApplication(given: JoinInput): Promise<JoinResult> {
       answers: input.answers && typeof input.answers === "object" && !Array.isArray(input.answers) ? input.answers : {},
     });
     recordJoinAccepted(ip);
-    return { ok: true, emailed };
+    // An application waiting for payment links straight to its status page to pay (docs/specs/application-checkout.md).
+    const found = await withClub(clubId, (tx) => getApplication(tx, id));
+    if (found?.status !== "waiting_for_payment") return { ok: true, emailed };
+    const url = new URL(await applicationStatusUrl(clubId, id));
+    return { ok: true, emailed, payUrl: `${url.pathname}${url.search}`, dueCents: found.priceCents ?? 0 };
   } catch (error) {
     if (!(error instanceof ApplicationError)) throw error;
     return { ok: false, field: error.field, code: error.code, problems: error.problems };

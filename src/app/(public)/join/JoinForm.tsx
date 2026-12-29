@@ -1,7 +1,7 @@
 "use client";
 import { useMessages, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { formatCalendarDate } from "@/lib/format";
+import { formatCalendarDate, formatMoney } from "@/lib/format";
 import { Alert, Button, RadioGroup, Select, TextField } from "@/ui";
 import { lookUp, sendApplication } from "./actions";
 import styles from "./join.module.css";
@@ -53,7 +53,7 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
   const [errors, setErrors] = useState<Problem[]>([]);
   const [failure, setFailure] = useState<Failure | "">("");
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState<{ emailed: boolean } | null>(null);
+  const [sent, setSent] = useState<{ emailed: boolean; payUrl?: string | undefined; dueCents?: number | undefined } | null>(null);
   const [changing, setChanging] = useState(false);
   const token = useRef(firstToken);
   const website = useRef<HTMLInputElement>(null);
@@ -165,7 +165,7 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
       const result = await sendApplication({ membershipTypeId: typeId, ...details, answers: kept, token: token.current, website: website.current?.value ?? "" });
       if (result.ok) {
         moved.current = true;
-        return setSent({ emailed: result.emailed });
+        return setSent({ emailed: result.emailed, payUrl: result.payUrl, dueCents: result.dueCents });
       }
       if (result.token) token.current = result.token;
       // A type retired since the page loaded can't be chosen again here: the page must be loaded again.
@@ -194,6 +194,16 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
         <Alert tone="success" title={t("sent", { clubName })}>
           {sent.emailed ? t("sentEmail", { email }) : t("sentNoEmail", { email })}
         </Alert>
+        {sent.payUrl && (
+          <>
+            <p className={styles.heading}>{t("sentPay", { amount: formatMoney(sent.dueCents ?? 0) })}</p>
+            <div>
+              <a href={sent.payUrl} className={`ma-btn ma-btn-primary ${styles.buttonLink}`}>
+                {t("sentPayLink", { amount: formatMoney(sent.dueCents ?? 0) })}
+              </a>
+            </div>
+          </>
+        )}
       </section>
     );
   }
