@@ -1,0 +1,101 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { withClub } from "@/db";
+import { formatCalendarDate, formatDateTime } from "@/lib/format";
+import { getSetting } from "@/lib/settings";
+import type { StatusTone } from "@/ui";
+import { SignedInShell } from "../../../SignedInShell";
+import { viewer } from "../../../viewer";
+import { memberLabels } from "../labels";
+import { loadMember } from "../load";
+import { HouseholdTable, TermsTable } from "../MemberTables";
+import styles from "../members.module.css";
+
+export const dynamic = "force-dynamic";
+
+const listPath = "/membership/members";
+
+const tones: Record<string, StatusTone> = { pending: "info", active: "success", grace: "warning", lapsed: "danger", cancelled: "danger" };
+
+export async function generateMetadata({ params }: { params: Promise<{ personId: string }> }): Promise<Metadata> {
+  const { clubId, person: me } = await viewer();
+  const { personId } = await params;
+  const data = await withClub(clubId, (tx) => loadMember(tx, clubId, me.id, personId));
+  const t = await getTranslations("members");
+  return { title: data ? t("pageTitle", { name: data.name }) : t("pageTitle", { name: "" }) };
+}
+
+// The member page (P1-14): the record, terms and household, behind membership.view.
+export default async function MemberPage({ params, }: { params: Promise<{ personId: string }> }) {
+  const { clubId, person: me } = await viewer();
+  const { personId } = await params;
+  const data = await withClub(clubId, (tx) => loadMember(tx, clubId, me.id, personId));
+  if (!data) notFound();
+  const t = await getTranslations("members");
+  const labels = await memberLabels();
+  const timeZone = await getSetting(clubId, "club.timeZone");
+  const { name, record, terms, household } = data;
+  const date = (value: string | null, empty: string) => (value ? formatCalendarDate(value) : empty);
+  const callSign = record.callSign && <span className="ma-callsign">{record.callSign}</span>;
+  const details: [string, ReactNode][] = [
+    [t("callSign"), callSign || t("noCallSign")],
+    [t("licenseClass"), record.licenseClass ? labels.classes[record.licenseClass] : t("notSet")],
+    [t("licenseExpiresOn"), date(record.licenseExpiresOn, t("notSet"))],
+    [t("arrlMember"), record.arrlMember ? t("yes") : t("no")],
+    ...(record.arrlMember ? [[t("arrlExpiresOn"), date(record.arrlExpiresOn, t("noExpiry"))] as [string, ReactNode]] : []),
+    [t("fccRefreshedAt"), record.fccRefreshedAt ? formatDateTime(record.fccRefreshedAt, { timeZone }) : t("never")],
+  ];
+
+  return (
+    <SignedInShell current={listPath}>
+      <div className="ma-pagehead">
+        <h1 className="ma-title-1">{name}
+          {callSign && <> · {callSign}</>}</h1>
+      </div>
+      <div className={styles.page}>
+        <section className={styles.section} aria-labelledby="license">
+          <h2 id="license" className="ma-title-2">
+            {t("license")}
+          </h2>
+          <dl className={styles.details}>
+            {details.map(([term, value]) => (
+              <div key={term}>
+                <dt>{term}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section className={styles.section} aria-labelledby="terms">
+          <h2 id="terms" className="ma-title-2">
+            {t("terms")}
+          </h2>
+          <TermsTable
+            rows={terms.map((term) => ({
+              id: term.id,
+              type: term.typeName,
+              dates: t("termDates", { start: formatCalendarDate(term.startDate), end: date(term.endDate, t("neverExpires")) }),
+              status: labels.statuses[term.status],
+              tone: tones[term.status]!,
+            }))}
+          />
+        </section>
+        <section className={styles.section} aria-labelledby="household">
+          <h2 id="household" className="ma-title-2">
+            {t("household")}
+          </h2>
+          {household ? (
+            <>
+              <p>{t("householdOf", { type: household.typeName })}</p>
+              <HouseholdTable rows={household.members.map((member) => ({ id: member.id, name: member.name, role: member.primary ? t("primary") : member.rule }))} />
+            </>
+          ) : (
+            <p>{t("noHousehold")}</p>
+          )}
+        </section>
+      </div>
+    </SignedInShell>
+  );
+}
