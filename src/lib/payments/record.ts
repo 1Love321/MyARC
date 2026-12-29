@@ -1,0 +1,120 @@
+// Records verified processor events exactly once (P1-07, P1-09, docs/specs/payments-core.md).
+// Server code only. An adapter verifies a webhook and turns it into a ProviderEvent; recordEvent
+// stores it inside the caller's withClub transaction.
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { payment, paymentEvent, payout, refund, type ClubTransaction } from "../../db/index.ts";
+import { recordAudit } from "../audit/index.ts";
+
+const cents = z.number().int().refine(Number.isSafeInteger);
+const id = z.string().min(1).max(255);
+const common = { eventId: id, type: z.string().min(1).max(100) };
+
+/** A verified event in the app's terms. Amounts are integer cents. */
+export const providerEvent = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("payment"),
+    ...common,
+    providerPaymentId: id,
+    grossCents: cents.positive(),
+    feeCents: cents.nonnegative(),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    paidAt: z.date(),
+    payerPersonId: z.uuid().nullable(),
+    purposeType: z.string().min(1).max(50),
+    purposeId: id.nullable(),
+  }),
+  z.object({
+    kind: z.literal("refund"),
+    ...common,
+    providerPaymentId: id,
+    providerRefundId: id,
+    amountCents: cents.positive(),
+    feeReturnedCents: cents.nonnegative(),
+    refundedAt: z.date(),
+  }),
+  z.object({
+    kind: z.literal("payout"),
+    ...common,
+    providerPayoutId: id,
+    amountCents: cents.refine((n) => n !== 0),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    arrivedAt: z.date(),
+  }),
+  z.object({ kind: z.literal("ignored"), ...common }),
+]);
+
+export type ProviderEvent = z.infer<typeof providerEvent>;
+export type RecordOutcome = "recorded" | "duplicate" | "ignored";
+
+export const PROVIDER_NAME = /^[a-z][a-z0-9_]{0,31}$/;
+
+export class PaymentRecordError extends Error {
+  override name = "PaymentRecordError";
+}
+
+/**
+ * Stores one verified event for provider. Returns "duplicate", writing nothing, when the
+ * provider's event ID was handled before, or when an earlier event already stored the same
+ * payment, refund or payout. Throws PaymentRecordError (so the transaction rolls back and the
+ * processor retries) for a refund of a payment the club hasn't recorded.
+ */
+export async function recordEvent(tx: ClubTransaction, provider: string, input: ProviderEvent): Promise<RecordOutcome> {
+  if (!PROVIDER_NAME.test(provider)) throw new PaymentRecordError("The provider name is not valid.");
+  const event = providerEvent.parse(input);
+  const [seen] = await tx
+    .select({ id: paymentEvent.id })
+    .from(paymentEvent)
+    .where(and(eq(paymentEvent.provider, provider), eq(paymentEvent.providerEventId, event.eventId)));
+  if (seen) return "duplicate";
+
+  const actor = `payments:${provider}`;
+  let stored: { id: string; after: Record<string, unknown> } | undefined;
+  if (event.kind === "ignored") {
+    // Nothing to store but the event row.
+  } else if (event.kind === "payment") {
+    const { providerPaymentId, payerPersonId, purposeType, purposeId, currency, paidAt, grossCents, feeCents } = event;
+    const [row] = await tx
+      .insert(payment)
+      .values({ provider, providerPaymentId, payerPersonId, purposeType, purposeId, currency, paidAt, grossCents, feeCents, netCents: grossCents - feeCents })
+      .onConflictDoNothing()
+      .returning({ id: payment.id });
+    if (row) stored = { id: row.id, after: { provider, grossCents, feeCents, netCents: grossCents - feeCents } };
+  } else if (event.kind === "refund") {
+    const [paid] = await tx
+      .select({ id: payment.id })
+      .from(payment)
+      .where(and(eq(payment.provider, provider), eq(payment.providerPaymentId, event.providerPaymentId)));
+    if (!paid) throw new PaymentRecordError("The refund is for a payment that has not been recorded.");
+    const { amountCents, feeReturnedCents } = event;
+    const netCents = amountCents - feeReturnedCents;
+    const [row] = await tx
+      .insert(refund)
+      .values({ paymentId: paid.id, providerRefundId: event.providerRefundId, amountCents, feeReturnedCents, netCents, refundedAt: event.refundedAt })
+      .onConflictDoNothing()
+      .returning({ id: refund.id });
+    if (row) stored = { id: row.id, after: { paymentId: paid.id, amountCents, feeReturnedCents, netCents } };
+  } else {
+    const { amountCents, currency } = event;
+    const [row] = await tx
+      .insert(payout)
+      .values({ provider, providerPayoutId: event.providerPayoutId, amountCents, currency, arrivedAt: event.arrivedAt })
+      .onConflictDoNothing()
+      .returning({ id: payout.id });
+    if (row) stored = { id: row.id, after: { provider, amountCents, currency } };
+  }
+  // Written last, with its outcome, because the row can't be changed later. A second copy of the
+  // event arriving at the same moment waits on the unique key and then finds this one.
+  const outcome: RecordOutcome = event.kind === "ignored" ? "ignored" : stored ? "recorded" : "duplicate";
+  const [handled] = await tx
+    .insert(paymentEvent)
+    .values({ provider, providerEventId: event.eventId, eventType: event.type, outcome })
+    .onConflictDoNothing()
+    .returning({ id: paymentEvent.id });
+  if (!handled && stored) throw new PaymentRecordError("The event was handled by another request at the same time.");
+  if (!handled) return "duplicate";
+  if (!stored) return outcome;
+  // Amounts and IDs only: no payer details in the audit log.
+  await recordAudit(tx, { actor, action: `${event.kind}.recorded`, targetType: event.kind, targetId: stored.id, after: stored.after });
+  return "recorded";
+}
