@@ -3,12 +3,13 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { withClub } from "@/db";
 import { formatCalendarDate } from "@/lib/format";
-import { feeGuidance } from "@/lib/payments/settings";
+import { feeGuidance, readPaymentSettings } from "@/lib/payments/settings";
 import { can } from "@/lib/permissions";
 import { SignedInShell } from "../../SignedInShell";
 import { viewer } from "../../viewer";
 import styles from "../admin.module.css";
 import own from "./payments.module.css";
+import { ProviderForm, type ProviderText } from "./ProviderForm";
 
 export const dynamic = "force-dynamic";
 
@@ -19,15 +20,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-// The club's payment processors and their fee notes (P1-06); only for people with finance.post.
+// The club's payment processor keys, their webhook addresses and fee notes (P1-06); only for people with finance.post.
 export default async function PaymentSettingsPage() {
   const { clubId, person } = await viewer();
-  if (!(await withClub(clubId, (tx) => can(tx, person.id, "finance.post")))) notFound();
+  const settings = await withClub(clubId, async (tx) => ((await can(tx, person.id, "finance.post")) ? readPaymentSettings(tx, clubId) : null));
+  if (!settings) notFound();
   const t = await getTranslations("paymentSettings");
   const locale = await getLocale();
   // Each processor's own words, looked up by its name; one without any shows its name.
   // next-intl types raw() only for single messages, so the whole providers object is read untyped.
-  const words = (t.raw as (key: string) => unknown)("providers") as Readonly<Record<string, { name: string; fee?: string; feeLink?: string }>>;
+  const words = (t.raw as (key: string) => unknown)("providers") as Readonly<Record<string, ProviderText & { fee?: string; feeLink?: string }>>;
   const textOf = (name: string) => (Object.hasOwn(words, name) ? words[name]! : { name });
   return (
     <SignedInShell current={path}>
@@ -36,6 +38,9 @@ export default async function PaymentSettingsPage() {
       </div>
       <div className={styles.sections}>
         <p className={`ma-muted ${own.intro}`}>{t("intro")}</p>
+        {settings.providers.map((provider) => (
+          <ProviderForm key={provider.name} provider={provider} text={textOf(provider.name)} addressIsLocal={settings.addressIsLocal} />
+        ))}
         <section className={styles.section} aria-labelledby="fees-title">
           <h2 id="fees-title" className="ma-title-2">
             {t("feesTitle")}

@@ -1,7 +1,19 @@
-/* The payment settings screen (P1-06): the fee notes. */
+/* The payment settings screen (P1-06): a webhook address in the code face, and the fee notes. */
 .intro {
   margin: 0;
   max-width: var(--measure);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.code {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
 }
 
 .fee {
@@ -15,3 +27,13 @@
   margin: 0;
 }
 
+.copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.copy p {
+  margin: 0;
+}

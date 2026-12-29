@@ -1,0 +1,40 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { withClub } from "@/db";
+import { PaymentSettingsError, savePaymentCredentials, testPaymentConnection, type TestConnectionResult } from "@/lib/payments/settings";
+import { viewer } from "../../viewer";
+
+export type SaveState =
+  | { status: "idle" }
+  | { status: "saved"; at: number }
+  | { status: "invalid"; at: number; fields: string[] }
+  | { status: "forbidden" | "unknown" | "error"; at: number };
+
+export type TestState = { status: "idle" } | (TestConnectionResult & { status: "done"; at: number });
+
+/** Saves one processor's keys, named by the form's provider field; a blank key keeps the saved one. */
+export async function saveKeys(_state: SaveState, form: FormData): Promise<SaveState> {
+  const { clubId, person } = await viewer();
+  const provider = String(form.get("provider") ?? "");
+  const input: Record<string, string> = {};
+  for (const [name, value] of form) if (name.startsWith("key.") && typeof value === "string") input[name.slice(4)] = value;
+  const at = Date.now();
+  try {
+    await withClub(clubId, (tx) => savePaymentCredentials(tx, clubId, person.id, provider, input));
+  } catch (error) {
+    if (error instanceof PaymentSettingsError) return error.reason === "invalid" ? { status: "invalid", at, fields: error.fields } : { status: error.reason, at };
+    return { status: "error", at };
+  }
+  revalidatePath("/admin/payments");
+  return { status: "saved", at };
+}
+
+/** Tests one processor's saved keys with the processor. */
+export async function testKeys(_state: TestState, form: FormData): Promise<TestState> {
+  const { clubId, person } = await viewer();
+  return {
+    status: "done",
+    at: Date.now(),
+    ...(await testPaymentConnection(clubId, person.id, String(form.get("provider") ?? ""))),
+  };
+}
