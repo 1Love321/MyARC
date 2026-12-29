@@ -78,7 +78,10 @@ export function squareSignature(signatureKey: string, notificationUrl: string, r
 }
 
 // Square's webhook and API shapes, as far as the app reads them (snake case on the wire).
-const money = z.object({ amount: z.number().int(), currency: z.string().regex(/^[A-Z]{3}$/) });
+// Amounts are cents, so only currencies with two decimal places are taken (not JPY).
+const money = z.object({ amount: z.number().int(), currency: z.string().regex(/^[A-Z]{3}$/).refine(hasCents, "Not a currency with cents") });
+// Read first, so an event that isn't completed is ignored whatever else it lacks.
+const statusOf = z.object({ status: z.string().nullish() }).passthrough();
 const fees = z.array(z.object({ amount_money: money })).nullish();
 const squareEvent = z.object({
   event_id: z.string().min(1),
@@ -201,13 +204,13 @@ export const squareProvider: PaymentProvider = {
     switch (event.type) {
       case "payment.created":
       case "payment.updated": {
-        const payment = squarePayment.parse(object.payment);
-        return payment.status === "COMPLETED" ? paymentFrom(keysOf(credentials), event.event_id, event.type, payment) : ignored;
+        if (statusOf.parse(object.payment).status !== "COMPLETED") return ignored;
+        return paymentFrom(keysOf(credentials), event.event_id, event.type, squarePayment.parse(object.payment));
       }
       case "refund.created":
       case "refund.updated": {
+        if (statusOf.parse(object.refund).status !== "COMPLETED") return ignored;
         const refund = squareRefund.parse(object.refund);
-        if (refund.status !== "COMPLETED") return ignored;
         // Square shows fee it gives back as a negative amount; anything else gives nothing back.
         const fee = sumFees(refund.processing_fee ?? [], refund.amount_money.currency);
         return {

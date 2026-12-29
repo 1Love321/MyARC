@@ -160,6 +160,27 @@ describe("Square payments", () => {
     expect(await eventOf(other.event.event_id)).toMatchObject([{ outcome: "ignored" }]);
     expect(seen).toEqual([]);
   });
+
+  it("ignores a payment that isn't completed even when it lacks the fields a completed one has", async () => {
+    const failed = fixture("payment-updated", (e) => {
+      e.data.object.payment = { id: "SAMPLEfailed", status: "FAILED" };
+    });
+    expect(await send(failed.body)).toBe(200);
+    expect(await eventOf(failed.event.event_id)).toMatchObject([{ outcome: "ignored" }]);
+  });
+
+  it("answers 400 to a completed payment in a currency without cents, and records nothing", async () => {
+    const yen = fixture("payment-updated", (e) => {
+      const p = e.data.object.payment!;
+      p.total_money = { amount: 3000, currency: "JPY" };
+      p.processing_fee = [{ amount_money: { amount: 117, currency: "JPY" } }];
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await send(yen.body)).toBe(400);
+    warn.mockRestore();
+    expect(await paymentsOf(yen.event.data.object.payment!.id as string)).toEqual([]);
+    expect(await eventOf(yen.event.event_id)).toEqual([]);
+  });
 });
 
 describe("Square refunds", () => {
@@ -184,6 +205,24 @@ describe("Square refunds", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await send(fixture("refund-updated").body)).toBe(409);
     warn.mockRestore();
+    const failed = fixture("refund-updated", (e) => {
+      e.data.object.refund = { id: "SAMPLErefundFailed", status: "FAILED" };
+    });
+    expect(await send(failed.body)).toBe(200);
+    expect(await eventOf(failed.event.event_id)).toMatchObject([{ outcome: "ignored" }]);
+  });
+
+  it("dates a refund without updated_at by its created_at, and gives back no fee when Square shows none", async () => {
+    const paymentId = await paid();
+    const { body, event } = fixture("refund-updated", (e) => {
+      const r = e.data.object.refund!;
+      r.payment_id = paymentId;
+      delete r.updated_at;
+      delete r.processing_fee;
+    });
+    expect(await send(body)).toBe(200);
+    const refunds = await inClub((tx) => tx.select().from(refund).where(eq(refund.providerRefundId, event.data.object.refund!.id as string)));
+    expect(refunds).toMatchObject([{ amountCents: 1000, feeReturnedCents: 0, refundedAt: new Date("2026-12-30T18:00:00Z") }]);
   });
 
   it("asks Square for a refund in the payment's currency, with an idempotency key of at most 45 characters", async () => {
