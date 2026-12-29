@@ -147,12 +147,14 @@
     "steps": {
       "type": "Choose a membership type",
       "details": "Your details",
+      "household": "Household members",
       "questions": "The club's questions",
       "check": "Check your answers"
     },
     "intro": {
       "type": "Choose the membership type you're applying for.",
       "details": "If you have a call sign, enter it first: your name and license details are filled in from the Federal Communications Commission (FCC) records.",
+      "household": "Add the people in your household this membership covers. If they have call signs, enter them first to fill in their details. You can also apply on your own.",
       "questions": "The club asks these questions of everyone applying for this membership.",
       "check": "Check your answers, then send your application. You'll get an email with a link to follow it."
     },
@@ -212,11 +214,34 @@
       "tooLong": "This is too long. Shorten it to 200 characters for a name, or 254 for an email address.",
       "answerRequired": "Answer this question.",
       "answerDate": "Enter the date as year, month and day, such as 2030-06-30.",
-      "answerInvalid": "Check this answer."
+      "answerInvalid": "Check this answer.",
+      "householdKind": "Choose the kind of household member.",
+      "householdName": "Enter the household member's name.",
+      "householdFull": "There are more household members of this kind than the membership allows. Choose another kind, or remove a household member.",
+      "householdDuplicate": "This call sign is already on this application. Check it, or leave it empty.",
+      "householdNotAllowed": "This membership type doesn't cover household members. Remove them, or choose another type."
     },
     "sentPay": "Your membership costs {amount}. The club looks at your application once it's paid. The link in the email also takes you back to pay.",
     "sentPayNoEmail": "Your membership costs {amount}. The club looks at your application once it's paid. No email was sent, so bookmark the next page: it's where you see where your application stands.",
-    "sentPayLink": "Pay {amount}"
+    "sentPayLink": "Pay {amount}",
+    "householdKindDetails": "{price} each, up to {max}. {votes}",
+    "householdVotes": "Can vote.",
+    "householdNoVote": "Can't vote.",
+    "householdEmpty": "No household members added yet.",
+    "householdMember": "Household member {number}",
+    "householdKind": "Kind of household member",
+    "householdCallSignHelp": "Optional. Leave it empty if they don't have a license.",
+    "householdLookupFound": "Found {callSign} in the FCC records and filled in their details. Change anything that's wrong.",
+    "householdLookupFoundKept": "Found {callSign} in the FCC records. Their details are as you typed them.",
+    "householdAdd": "Add household member",
+    "householdRemove": "Remove",
+    "householdRemoveLabel": "Remove household member {number}, {name}",
+    "householdLimit": "You have added the most household members this membership allows ({max}).",
+    "householdNone": "None",
+    "total": "Total for this application: {amount}",
+    "free": "Free",
+    "householdFieldLabel": "Household member {number}, {field}",
+    "householdRemoveUnnamed": "Remove household member {number}"
   },
   "email": {
     "test": {
