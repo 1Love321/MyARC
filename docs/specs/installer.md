@@ -39,7 +39,7 @@ The wizard screens and redirects (#18), the branding screen, call sign and movin
 
 - Deciding that no club exists means reading across clubs, so `installState` and `install` need a database login that is a superuser or has BYPASSRLS, as the Docker install's, CI's and the backups' do. With any other login they throw `InstallRoleError` instead of reporting `needs-install` and letting a second club be created.
 - `withNewClub(name, fn)` in `src/db/install.ts` (imported directly, like `src/db/operator.ts`, not through `@/db`) takes a PostgreSQL advisory lock, checks that no club exists, inserts the club and runs `fn` in the same transaction, scoped to the new club as `withClub` is. That is what makes concurrent installs safe; it lives in `src/db` because only `src/db` reaches the connection.
-- ESLint lets only `src/lib/install` import `src/db/install.ts`, and only test files import the test helper `src/db/scratch-database.ts`, which gives each installer test an empty database of its own.
+- ESLint lets only `src/lib/install` import `src/db/install.ts`, and only test files and the unit test run's setup (`src/db/test-run-database.setup.ts`) import the test helper `src/db/scratch-database.ts`, which gives each installer test an empty database of its own.
 - Optional fields (colors, logo) may be left out, empty or `null`.
 - One install has one club. A hosted multi-club service needs another way to create clubs.
 - Settings and the user are written inside the installer's transaction through `writeSetting` and `createUserForPersonIn`, the transaction-taking forms of `setSetting` and `createUserForPerson`.
