@@ -121,16 +121,32 @@ for (const colorScheme of ["light", "dark"] as const) {
       await shot(page, "payment-settings-square", info.project.name, colorScheme);
     });
 
-    test("the treasurer writes how to pay by Zelle, cash or check, and applicants are told", async ({ page }, info) => {
+    test("the treasurer writes how to pay by Zelle, cash or check, with the keyboard alone", async ({ page }, info) => {
       await signIn(page, await addMember(clubId, "treasurer"));
       await page.goto("/admin/payments");
       const field = page.getByRole("textbox", { name: p.manualLabel });
+      // Too long: nothing is saved, and the summary links to the field.
+      await field.fill("x".repeat(2001));
+      await field.press("Tab");
+      await expect(page.getByRole("button", { name: p.manualSave })).toBeFocused();
+      await page.keyboard.press("Enter");
+      const summary = page.getByRole("alert").filter({ hasText: p.manualInvalid });
+      await expect(summary).toBeVisible();
+      // What was typed stays, so it can be shortened rather than typed again.
+      await expect(field).toHaveValue("x".repeat(2001));
+      await expectAccessible(page);
+      await shot(page, "payment-settings-instructions-invalid", info.project.name, colorScheme);
+      await summary.getByRole("link", { name: p.manualTooLong }).click();
+      await expect(field).toBeFocused();
+
       await field.fill(`  ${SAMPLE_PAYMENT_INSTRUCTIONS}  `);
-      await page.getByRole("button", { name: p.manualSave }).click();
+      await field.press("Tab");
+      await expect(page.getByRole("button", { name: p.manualSave })).toBeFocused();
+      await page.keyboard.press("Enter");
       await expect(page.getByRole("status").filter({ hasText: p.manualSaved })).toBeVisible();
       await expectAccessible(page);
       await shot(page, "payment-settings-instructions", info.project.name, colorScheme);
-      // Saved trimmed, and shown again on the next visit.
+      // Saved trimmed, and shown again on the next visit; applicants read it on their status page (application-status.spec.ts).
       await page.reload();
       await expect(page.getByRole("textbox", { name: p.manualLabel })).toHaveValue(SAMPLE_PAYMENT_INSTRUCTIONS);
     });

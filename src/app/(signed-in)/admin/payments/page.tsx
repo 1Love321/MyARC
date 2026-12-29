@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { withClub } from "@/db";
 import { formatCalendarDate } from "@/lib/format";
-import { feeGuidance, MAX_MANUAL_INSTRUCTIONS, readPaymentSettings } from "@/lib/payments/settings";
+import { feeGuidance, readPaymentSettings } from "@/lib/payments/settings";
 import { can } from "@/lib/permissions";
 import { StatusBadge } from "@/ui";
 import { SignedInShell } from "../../SignedInShell";
@@ -59,7 +59,7 @@ export default async function PaymentSettingsPage() {
             {t("manualTitle")}
           </h2>
           <p className={`ma-muted ${own.intro}`}>{t("manualIntro")}</p>
-          <InstructionsForm saved={settings.manualInstructions} maxLength={MAX_MANUAL_INSTRUCTIONS} />
+          <InstructionsForm saved={settings.manualInstructions} />
         </section>
         <section className={styles.section} aria-labelledby="fees-title">
           <h2 id="fees-title" className="ma-title-2">
