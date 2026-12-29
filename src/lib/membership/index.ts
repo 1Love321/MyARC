@@ -130,6 +130,8 @@ export {
   type MemberImport,
   type SavedImportMapping,
 } from "./import.ts";
+// Planning and running a member import (P1-21).
+export { MEMBER_IMPORT_JOB, planImport, runImport, startImport, type ImportCounts, type ImportPlan } from "./import-run.ts";
 // The roster and who sees which of its fields (P1-17, P1-18, docs/specs/roster.md).
 export {
   getRosterPreference,
