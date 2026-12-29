@@ -22,7 +22,8 @@ const audits = () =>
     tx
       .select()
       .from(auditEntry)
-      .where(and(eq(auditEntry.clubId, clubId), eq(auditEntry.action, "setting.update"), eq(auditEntry.targetId, "auth.strongSignIn"))),
+      .where(and(eq(auditEntry.clubId, clubId), eq(auditEntry.action, "setting.update"), eq(auditEntry.targetId, "auth.strongSignIn")))
+      .orderBy(auditEntry.seq),
   );
 const refusal = async (promise: Promise<unknown>) => {
   const error = await promise.then(

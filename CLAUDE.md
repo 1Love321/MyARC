@@ -32,3 +32,4 @@ Same commands in bash and PowerShell. Node.js version is in .nvmrc (26 LTS); pnp
 - Secrets are encrypted with the master key; use src/lib/secrets
 - State rules and form templates are data in packs/, not code
 - Never put real member data in tests, fixtures, screenshots or issues; use sample data such as callsign N0CALL
+- PostgreSQL returns rows in no set order without ORDER BY; when a test compares audit entries in order, read them with .orderBy(auditEntry.seq)

@@ -98,7 +98,8 @@ describe("saved matchings", () => {
       tx
         .select()
         .from(auditEntry)
-        .where(and(eq(auditEntry.action, "importMapping.save"), eq(auditEntry.targetId, id))),
+        .where(and(eq(auditEntry.action, "importMapping.save"), eq(auditEntry.targetId, id)))
+        .orderBy(auditEntry.seq),
     );
     expect(audits.map((a) => a.after)).toEqual([
       { name: "Old system", mapping: { name: "Member", callSign: "Call" } },
