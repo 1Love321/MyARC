@@ -2,8 +2,8 @@
 // caller's withClub transaction, so a change and its audit entry commit or roll back together.
 // Queries filter on the club too; row-level security is the second guard (ADR 0002).
 import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
-import { membershipType, type ClubTransaction } from "@/db";
-import { recordAudit } from "@/lib/audit";
+import { membershipType, type ClubTransaction } from "../../db/index.ts";
+import { recordAudit } from "../audit/index.ts";
 import { checkMembershipType as validate, fail, FIELDS, pick, type MembershipTypeInput } from "./rules.ts";
 
 export {
