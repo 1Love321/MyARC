@@ -195,6 +195,9 @@ describe("recordManualPayment", () => {
       ["notDue:purpose", treasurer, manual({ type: "renewal", termId: lifeTerm })],
       ["notDue:purpose", treasurer, manual({ type: "renewal", termId: pendingTerm })],
     ];
+    // Every wrong field is named at once.
+    const all = await inA((tx) => recordManualPayment(tx, treasurer, manual(app, { method: "zelle", reference: "", payerName: "", amountCents: 0 }))).catch((error: ManualPaymentError) => error.fields);
+    expect(all).toEqual(["payerName", "reference", "amountCents"]);
     for (const [expected, actor, input] of cases) expect([expected, await refusal(inA((tx) => recordManualPayment(tx, actor, input)))]).toEqual([expected, expected]);
     expect((await inA((tx) => tx.select({ id: payment.id }).from(payment))).length).toBe(before);
     // Cash needs no reference.

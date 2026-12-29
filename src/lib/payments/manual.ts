@@ -40,9 +40,15 @@ export class ManualPaymentError extends Error {
   override name = "ManualPaymentError";
   constructor(
     readonly reason: "forbidden" | "invalid" | "notFound" | "notDue",
-    readonly field?: ManualField,
+    /** Every field that is wrong, for an invalid input; the purpose for notFound and notDue. */
+    readonly fields: ManualField[] = [],
   ) {
-    super(field ? `${reason}: ${field}` : reason);
+    super(fields.length > 0 ? `${reason}: ${fields.join(", ")}` : reason);
+  }
+
+  /** The first field named, if any. */
+  get field(): ManualField | undefined {
+    return this.fields[0];
   }
 }
 
@@ -66,37 +72,39 @@ function validDate(date: string): boolean {
   return at.getUTCFullYear() === y && at.getUTCMonth() === m - 1 && at.getUTCDate() === d;
 }
 
+// Throws one refusal naming every wrong field, so a form can list them all at once.
 function check(input: ManualPaymentInput, today: string): ManualMethod {
-  const invalid = (field: ManualField) => new ManualPaymentError("invalid", field);
   // The key is a hidden field the form makes, so a bad one names no field the person can fix.
   if (!UUID.test(input.key)) throw new ManualPaymentError("invalid");
-  if (!(MANUAL_METHODS as readonly string[]).includes(input.method)) throw invalid("method");
-  const method = input.method as ManualMethod;
+  const known = (MANUAL_METHODS as readonly string[]).includes(input.method);
   const payer = input.payerName.trim();
-  if (payer.length === 0 || payer.length > MAX_PAYER_NAME) throw invalid("payerName");
   const reference = input.reference.trim();
-  if (reference.length > MAX_REFERENCE || (method !== "cash" && reference.length === 0)) throw invalid("reference");
-  if (!validDate(input.paidOn) || input.paidOn > today || input.paidOn < "2000-01-01") throw invalid("paidOn");
-  if (!Number.isSafeInteger(input.amountCents) || input.amountCents < 1 || input.amountCents > MAX_MANUAL_CENTS) throw invalid("amountCents");
-  return method;
+  const wrong: ManualField[] = [];
+  if (!known) wrong.push("method");
+  if (payer.length === 0 || payer.length > MAX_PAYER_NAME) wrong.push("payerName");
+  if (reference.length > MAX_REFERENCE || (known && input.method !== "cash" && reference.length === 0)) wrong.push("reference");
+  if (!validDate(input.paidOn) || input.paidOn > today || input.paidOn < "2000-01-01") wrong.push("paidOn");
+  if (!Number.isSafeInteger(input.amountCents) || input.amountCents < 1 || input.amountCents > MAX_MANUAL_CENTS) wrong.push("amountCents");
+  if (wrong.length > 0) throw new ManualPaymentError("invalid", wrong);
+  return input.method as ManualMethod;
 }
 
 // The purpose's ID and payer person, or a refusal. The row is read here only to refuse early;
 // recordEvent's routing locks it and decides what the payment does.
 async function purposeOf(tx: ClubTransaction, clubId: string, purpose: ManualPaymentInput["purpose"]): Promise<{ type: string; id: string; payerPersonId: string | null }> {
   if (purpose.type === "application") {
-    if (!UUID.test(purpose.applicationId)) throw new ManualPaymentError("notFound", "purpose");
+    if (!UUID.test(purpose.applicationId)) throw new ManualPaymentError("notFound", ["purpose"]);
     const { rows } = await tx.execute<{ status: string }>(sql`select status from application where club_id = ${clubId} and id = ${purpose.applicationId}`);
-    if (!rows[0]) throw new ManualPaymentError("notFound", "purpose");
-    if (rows[0].status !== "waiting_for_payment") throw new ManualPaymentError("notDue", "purpose");
+    if (!rows[0]) throw new ManualPaymentError("notFound", ["purpose"]);
+    if (rows[0].status !== "waiting_for_payment") throw new ManualPaymentError("notDue", ["purpose"]);
     return { type: "application", id: purpose.applicationId, payerPersonId: null };
   }
-  if (purpose.type !== "renewal" || !UUID.test(purpose.termId)) throw new ManualPaymentError("notFound", "purpose");
+  if (purpose.type !== "renewal" || !UUID.test(purpose.termId)) throw new ManualPaymentError("notFound", ["purpose"]);
   const { rows } = await tx.execute<{ person_id: string; due: boolean }>(sql`
     select t.person_id, (t.end_date is not null and t.status in ('active', 'grace', 'lapsed') and not ${renewed("t")}) as due
     from membership_term t where t.club_id = ${clubId} and t.id = ${purpose.termId}`);
-  if (!rows[0]) throw new ManualPaymentError("notFound", "purpose");
-  if (!rows[0].due) throw new ManualPaymentError("notDue", "purpose");
+  if (!rows[0]) throw new ManualPaymentError("notFound", ["purpose"]);
+  if (!rows[0].due) throw new ManualPaymentError("notDue", ["purpose"]);
   return { type: "renewal", id: purpose.termId, payerPersonId: rows[0].person_id };
 }
 
