@@ -103,6 +103,8 @@ describe("approval mode", () => {
     expect(await failure(newType({ approvalMode: "sometimes" as never }))).toBe("approvalMode:unknown");
     await inA((tx) => updateMembershipType(tx, "system", manual, { approvalMode: "automatic" }));
     expect(await read(manual)).toEqual([{ mode: "automatic" }]);
+    await inA((tx) => updateMembershipType(tx, "system", manual, { ...base, name: `Type ${++n}` }));
+    expect(await read(manual)).toEqual([{ mode: "automatic" }]);
     expect(await failure(inA((tx) => updateMembershipType(tx, "system", manual, { approvalMode: "never" as never })))).toBe("approvalMode:unknown");
     const sqlState = await inA((tx) => tx.update(membershipType).set({ approvalMode: "x" as never }).where(eq(membershipType.id, manual))).then(
       () => "no error",

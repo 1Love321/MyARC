@@ -155,9 +155,9 @@ export function checkMembershipType(input: MembershipTypeInput): MembershipTypeI
   }
   if (typeof input.votes !== "boolean") fail("votes", "required", "Voting rights must be yes or no");
   if (typeof input.householdAllowed !== "boolean") fail("householdAllowed", "required", "Household members must be yes or no");
-  const approvalMode = input.approvalMode ?? "manual";
-  if (!APPROVAL_MODES.includes(approvalMode)) fail("approvalMode", "unknown", "Unknown approval mode");
-  return { ...pick(input), name, approvalMode };
+  // Left out, a new type gets the column's default (manual) and a changed one keeps its mode.
+  if (input.approvalMode !== undefined && !APPROVAL_MODES.includes(input.approvalMode)) fail("approvalMode", "unknown", "Unknown approval mode");
+  return { ...pick(input), name };
 }
 
 export function pick(row: MembershipTypeInput): MembershipTypeInput {
