@@ -25,7 +25,7 @@ The public (applicants). Approvers see the result through the approvals queue (#
 5a. `src/ui` has a `RadioGroup` (React Aria `RadioGroup` and `Radio`, documented in `docs/design/system/components/RadioGroup/README.md`): a labelled group of bordered options, each with optional details read with its label, an error under the group with its icon, arrow keys to move and choose, and options at least `control-height` tall. The components page shows one, and its axe and keyboard tests cover it.
 5b. The sign-in page's branded signed-out layout is a shared `PublicPage`, so the join page and the status page (#128) can look like the sign-in page.
 
-### Join page (parts 3 and 4)
+### Join page (parts 3 to 5)
 
 5. `/join` is open to signed-out visitors and shows the club's branding as the sign-in page does. It lists the club's offered membership types with price, term and eligibility notes as a choice of one (a `RadioGroup`, so they can be compared), then the applicant's details (call sign, name, email, license class, license expiry) and the chosen type's extra questions in form order.
 6. Leaving the call sign field fills in name, license class and license expiry from `lookupCallSign` when they are empty, and says so in a polite live region; an unknown call sign says it wasn't found and that the application can still be sent, and the approver sees the note (#128).
@@ -58,5 +58,7 @@ None new.
 - Spam protection is a hidden field, a minimum time to fill the form, a signed form token and a per-address limit kept in memory (like the sign-in rate limit), not a puzzle (P0-07). A filled hidden field gets the same confirmation as a real application, but nothing is stored or sent, so a bot learns nothing. The limits (3 seconds, 24 hours, 5 an hour) are fixed in code, not settings.
 - The address used for the rate limit is the first entry of `x-forwarded-for`, as the payment webhooks read it, else `unknown`. Behind no proxy that header can be forged, so the limit slows bots down rather than stopping a determined sender; the hidden field and the time check do most of the work.
 - The membership type list shows each type's price for a full term; proration, when the type uses it, is applied when the application is submitted (`price_cents`).
-- This ships in four pull requests: the library (criteria 1 to 4); the radio group and shared public page (5a, 5b); the page with its main flow (5 to 7 and 10); then the club's questions step, the error and closed states and their tests (8, 9).
+- This ships in five pull requests: the library (criteria 1 to 4); the radio group and shared public page (5a, 5b); the page with its main flow (5, 7, 10); the call sign lookup in the browser and the club's questions step (6); then the error and closed states and their tests (8, 9).
+- Until part 4 adds the questions step, the page leaves out types with a required question, so nobody meets an error they can't fix; part 4 removes that filter.
+- The server action refuses a license class that isn't one of the six FCC names the form offers, so a hand-made request can't store any other text.
 - `src/ui` had no control for a visible choice of one, and a `Select` hides each type's term and eligibility until it is chosen, so part 2 adds `RadioGroup` to the design system rather than ship the form with a dropdown.

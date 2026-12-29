@@ -1,0 +1,298 @@
+"use client";
+import { useMessages, useTranslations } from "next-intl";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { formatCalendarDate } from "@/lib/format";
+import { Alert, Button, RadioGroup, Select, TextField } from "@/ui";
+import { sendApplication } from "./actions";
+import styles from "./join.module.css";
+
+type Kind = "text" | "choice" | "yes_no" | "date";
+export type JoinType = {
+  id: string;
+  name: string;
+  /** Price, term and who can apply, in one sentence for the option's details. */
+  details: string;
+  fields: { id: string; label: string; helpText: string; kind: Kind; choices: string[]; required: boolean }[];
+};
+type Detail = "callSign" | "name" | "email" | "licenseClass" | "licenseExpiresOn";
+type Problem = { field: string; code: string; fixed?: boolean };
+type StepKey = "type" | "details" | "check";
+type Failure = "expired" | "tooFast" | "rateLimited" | "closed" | "network" | "retired";
+
+const DETAILS: Detail[] = ["callSign", "name", "email", "licenseClass", "licenseExpiresOn"];
+const CLASSES = ["Technician", "General", "Amateur Extra", "Advanced", "Novice", "Technician Plus"];
+const NO_CLASS = "none";
+const TYPE_FIELD = "membershipTypeId";
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const CALL_SIGN = /^[A-Za-z0-9/]{3,12}$/;
+const focusField = (field: string) => document.querySelector<HTMLElement>(`#field-${CSS.escape(field)} :is(input, button)`)?.focus();
+// A date on the check page in the club's format; anything else as typed.
+function asDate(value: string): string {
+  try {
+    return formatCalendarDate(value);
+  } catch {
+    return value;
+  }
+}
+
+/** The public application form, in short steps with a check-your-answers page: docs/specs/join-form.md. */
+export function JoinForm({ types, token: firstToken, clubName }: { types: JoinType[]; token: string; clubName: string }) {
+  const t = useTranslations("join");
+  // Per-field and per-step text is read by key from the message file, which a literal t() call can't do.
+  const text = useMessages().join;
+  const [step, setStep] = useState(0);
+  const [typeId, setTypeId] = useState(types.length === 1 ? types[0]!.id : "");
+  const [details, setDetails] = useState<Record<Detail, string>>({ callSign: "", name: "", email: "", licenseClass: "", licenseExpiresOn: "" });
+  const [errors, setErrors] = useState<Problem[]>([]);
+  const [failure, setFailure] = useState<Failure | "">("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<{ emailed: boolean } | null>(null);
+  const [changing, setChanging] = useState(false);
+  const token = useRef(firstToken);
+  const website = useRef<HTMLInputElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const summary = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  // Counts moves, so the same failure twice still moves focus back to the summary.
+  const [moves, setMoves] = useState(0);
+
+  const type = types.find((candidate) => candidate.id === typeId);
+  const steps: StepKey[] = ["type", "details", "check"];
+  const current = steps[step]!;
+  const last = steps.length - 1;
+  // The step a field from the server is on, or -1 for a problem with the whole form.
+  const stepOf = (field: string) => (field === TYPE_FIELD ? 0 : DETAILS.includes(field as Detail) ? 1 : -1);
+
+  // A new step, new errors or the result move focus, so screen readers say where the applicant is.
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    (errors.length || failure ? summary.current : heading.current)?.focus();
+  }, [step, errors, failure, sent, moves]);
+
+  const go = (next: number, nextErrors: Problem[] = []) => {
+    moved.current = true;
+    setMoves((n) => n + 1);
+    setStep(next);
+    setErrors(nextErrors);
+    setFailure("");
+  };
+  const fail = (reason: Failure) => {
+    moved.current = true;
+    setMoves((n) => n + 1);
+    setFailure(reason);
+  };
+  // A field's error goes once the applicant changes it; the summary stays until the next Continue.
+  const clear = (field: string) => setErrors((all) => all.map((e) => (e.field === field ? { ...e, fixed: true } : e)));
+  const message = ({ field, code }: Problem) => {
+    if (field === TYPE_FIELD) return text.errors.type;
+    if (code === "tooLong" && (field === "name" || field === "email")) return text.errors.tooLong;
+    return DETAILS.includes(field as Detail) ? text.errors[field as Detail] : code;
+  };
+  const labelOf = (field: string) => (field === TYPE_FIELD ? text.type : DETAILS.includes(field as Detail) ? text[field as Detail] : field);
+
+  function check(key: StepKey): Problem[] {
+    const problems: Problem[] = [];
+    if (key === "type" && !type) problems.push({ field: TYPE_FIELD, code: "required" });
+    if (key === "details") {
+      if (details.callSign.trim() && !CALL_SIGN.test(details.callSign.trim())) problems.push({ field: "callSign", code: "invalid" });
+      if (!details.name.trim()) problems.push({ field: "name", code: "required" });
+      else if (details.name.trim().length > 200) problems.push({ field: "name", code: "tooLong" });
+      if (details.email.trim().length > 254) problems.push({ field: "email", code: "tooLong" });
+      else if (!EMAIL.test(details.email.trim())) problems.push({ field: "email", code: "invalid" });
+      if (details.licenseExpiresOn.trim() && !DATE.test(details.licenseExpiresOn.trim())) problems.push({ field: "licenseExpiresOn", code: "notDate" });
+    }
+    return problems;
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    if (current !== "check") {
+      const problems = check(current);
+      if (problems.length) return go(step, problems);
+      if (changing) setChanging(false);
+      return go(changing ? last : step + 1);
+    }
+    setBusy(true);
+    try {
+      const result = await sendApplication({ membershipTypeId: typeId, ...details, answers: {}, token: token.current, website: website.current?.value ?? "" });
+      if (result.ok) {
+        moved.current = true;
+        return setSent({ emailed: result.emailed });
+      }
+      if (result.token) token.current = result.token;
+      // A type retired since the page loaded can't be chosen again here: the page must be loaded again.
+      if (result.field === TYPE_FIELD && result.code === "retired") return fail("retired");
+      const problems = [{ field: result.field, code: result.code }];
+      const first = problems.map((p) => stepOf(p.field)).find((index) => index >= 0);
+      if (first === undefined) return fail(result.field === "form" ? (result.code as Failure) : "closed");
+      go(first, problems);
+    } catch {
+      fail("network");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const email = details.email.trim();
+  if (sent) {
+    return (
+      <section className={styles.form} aria-labelledby="join-sent">
+        <h1 id="join-sent" ref={heading} tabIndex={-1} className={`ma-title-1 ${styles.heading}`}>
+          {t("sentTitle")}
+        </h1>
+        <Alert tone="success" title={t("sent", { clubName })}>
+          {sent.emailed ? t("sentEmail", { email }) : t("sentNoEmail", { email })}
+        </Alert>
+      </section>
+    );
+  }
+
+  const invalid = (field: string) => {
+    const error = errors.find((e) => e.field === field && !e.fixed);
+    return error ? { isInvalid: true, errorMessage: message(error) } : {};
+  };
+  const setDetail = (field: Detail) => (value: string | null) => {
+    setDetails((d) => ({ ...d, [field]: value ?? "" }));
+    clear(field);
+  };
+  // Each detail's value, change handler and error, so the fields below need no literal names.
+  const props = Object.fromEntries(DETAILS.map((field) => [field, { value: details[field], onChange: setDetail(field), ...invalid(field) }])) as Record<
+    Detail,
+    { value: string; onChange: (value: string | null) => void; isInvalid?: boolean; errorMessage?: string }
+  >;
+  const shown = (value: string, kind?: Kind) => (!value ? t("notGiven") : kind === "date" ? asDate(value) : value);
+  const callSign = details.callSign.trim().toUpperCase();
+  const answerRows: { label: string; value: string; target: StepKey; mono?: boolean }[] = [
+    { label: text.type, value: type?.name ?? "", target: "type" },
+    { label: text.callSign, value: shown(callSign), target: "details", mono: Boolean(callSign) },
+    { label: text.name, value: shown(details.name), target: "details" },
+    { label: text.email, value: shown(email), target: "details" },
+    { label: text.licenseClass, value: shown(details.licenseClass), target: "details" },
+    { label: text.licenseExpiresOn, value: shown(details.licenseExpiresOn, "date"), target: "details" },
+  ];
+
+  return (
+    <form className={styles.form} onSubmit={submit} noValidate aria-busy={busy}>
+      <div>
+        <p className="ma-small ma-muted">{t("progress", { step: step + 1, total: steps.length })}</p>
+        <h1 ref={heading} tabIndex={-1} className={`ma-title-1 ${styles.heading}`}>
+          {text.steps[current]}
+        </h1>
+        <p className="ma-muted">{text.intro[current]}</p>
+      </div>
+      {(errors.length > 0 || failure) && (
+        <div ref={summary} tabIndex={-1} className={styles.summary}>
+          {failure ? (
+            <Alert tone="danger" title={text.failed[failure]} />
+          ) : (
+            <Alert
+              tone="danger"
+              title={t("problem")}
+              action={
+                <ul className={styles.summaryList}>
+                  {errors.map((error) => (
+                    <li key={error.field}>
+                      <a
+                        className="ma-link"
+                        href={`#field-${error.field}`}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          requestAnimationFrame(() => focusField(error.field));
+                        }}
+                      >
+                        {labelOf(error.field)}: {message(error)}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              }
+            />
+          )}
+        </div>
+      )}
+      {current === "type" && (
+        <div id={`field-${TYPE_FIELD}`}>
+          <RadioGroup
+            label={t("type")}
+            options={types.map(({ id, name, details: about }) => ({ id, label: name, details: about }))}
+            value={typeId || null}
+            onChange={(value) => {
+              setTypeId(value);
+              clear(TYPE_FIELD);
+            }}
+            {...invalid(TYPE_FIELD)}
+          />
+        </div>
+      )}
+      {current === "details" && (
+        <>
+          <div id="field-callSign">
+            <TextField
+              label={t("callSign")}
+              description={t("callSignHelp")}
+              callsign
+              {...props.callSign}
+            />
+          </div>
+          <div id="field-name">
+            <TextField label={t("name")} autoComplete="name" {...props.name} />
+          </div>
+          <div id="field-email">
+            <TextField label={t("email")} description={t("emailHelp")} type="email" autoComplete="email" {...props.email} />
+          </div>
+          <div id="field-licenseClass">
+            <Select
+              label={t("licenseClass")}
+              description={t("optionalHelp")}
+              options={[{ id: NO_CLASS, label: t("noClass") }, ...CLASSES.map((name) => ({ id: name, label: name }))]}
+              {...props.licenseClass}
+              value={details.licenseClass || NO_CLASS}
+              onChange={(value) => props.licenseClass.onChange(value === NO_CLASS ? "" : value)}
+            />
+          </div>
+          <div id="field-licenseExpiresOn">
+            <TextField label={t("licenseExpiresOn")} description={t("licenseExpiresOnHelp")} {...props.licenseExpiresOn} />
+          </div>
+        </>
+      )}
+      {current === "check" && (
+        <dl className={`ma-facts ${styles.answers}`}>
+          {answerRows.map((row, index) => (
+            <div key={index} className={styles.answer}>
+              <dt>{row.label}</dt>
+              <dd className={row.mono ? "ma-callsign" : undefined}>{row.value}</dd>
+              <dd>
+                <Button
+                  variant="quiet"
+                  aria-label={t("changeLabel", { field: row.label })}
+                  onPress={() => {
+                    setChanging(true);
+                    go(steps.indexOf(row.target));
+                  }}
+                >
+                  {t("change")}
+                </Button>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {/* Spam protection without a puzzle: people never see or fill this field. */}
+      <div className={styles.trap} aria-hidden="true">
+        <label>
+          {t("website")}
+          <input ref={website} name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+        </label>
+      </div>
+      <div className={styles.actions}>
+        <Button type="submit" variant="primary">
+          {current === "check" ? (busy ? t("sending") : t("send")) : t("continue")}
+        </Button>
+        {step > 0 && <Button onPress={() => go(step - 1)}>{t("back")}</Button>}
+      </div>
+    </form>
+  );
+}
