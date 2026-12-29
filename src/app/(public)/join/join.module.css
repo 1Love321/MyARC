@@ -1,0 +1,22 @@
+/* The public application form: short steps in one column, as the install wizard (tokens only). */
+.form { display: flex; flex-direction: column; gap: var(--space-5); }
+.form p { margin: 0; }
+.heading { margin: var(--space-1) 0 var(--space-2); }
+.heading:focus, .summary:focus { outline: none; }
+/* The focus ring of src/ui/components.css. */
+.heading:focus-visible, .summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.summaryList { margin: 0; padding-left: var(--space-5); }
+.answers { grid-template-columns: fit-content(40%) minmax(0, 1fr) auto; align-items: center; }
+.answers dd { overflow-wrap: anywhere; }
+.answer { display: contents; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+/* Off screen rather than display: none, so bots that skip hidden fields still fill it. */
+.trap { position: absolute; left: -100vw; width: 1px; height: 1px; overflow: hidden; }
+
+/* Phones: each answer stacks: label, answer, then Change. */
+@media (max-width: 39.99em) {
+  .answers { grid-template-columns: minmax(0, 1fr); }
+  .answers dt { margin-top: var(--space-3); }
+  /* Change lines up with the label and answer above it; its target stays 44px. */
+  .answers dd :global(.ma-btn) { margin-inline-start: calc(-1 * var(--space-5)); }
+}
