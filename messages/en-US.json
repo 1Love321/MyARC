@@ -239,7 +239,7 @@
     },
     "applicationApproved": {
       "subject": "Welcome to {clubName}",
-      "body": "Hello {name},\n\nYour membership application to {clubName} has been approved. Welcome!\n\nYour application's page:\n{statusUrl}"
+      "body": "Hello {name},\n\nYour membership application to {clubName} has been approved. Welcome to the club.\n\nYour application's page:\n{statusUrl}"
     },
     "applicationRejected": {
       "subject": "Your application to {clubName}",
@@ -1403,6 +1403,46 @@
         "notAllowed": "The application changed while you were looking at it. Check its status and try again."
       },
       "forbidden": "You no longer have permission to decide applications.",
+      "failed": "Something went wrong. Try again."
+    }
+  },
+  "applicationStatus": {
+    "pageTitle": "Your application to {clubName}",
+    "title": "Your application, {name}",
+    "status": "Where it stands",
+    "statuses": {
+      "submitted": "Received",
+      "waiting_for_payment": "Waiting for payment",
+      "waiting_for_approval": "Waiting for a decision",
+      "needs_information": "Question for you",
+      "approved": "Approved",
+      "rejected": "Not approved"
+    },
+    "explanations": {
+      "submitted": "The club has your application.",
+      "waiting_for_payment": "The club is waiting for your payment of {amount}. Your application goes to the club once it arrives.",
+      "waiting_for_approval": "Your application is complete. Someone at the club will look at it and decide.",
+      "needs_information": "The club has a question about your application. Read it below and send your answer.",
+      "approved": "Welcome to {clubName}. Your membership has started.",
+      "rejected": "The club didn't approve your application. Its message below says why.",
+      "rejectedNoMessage": "The club didn't approve your application. Contact the club if you have questions."
+    },
+    "messages": "Messages",
+    "noMessages": "No messages yet.",
+    "fromYou": "From you",
+    "fromClub": "From {clubName}",
+    "answerTitle": "Answer the club",
+    "answer": "Your answer",
+    "answerHelp": "When you send your answer, the club looks at your application again.",
+    "send": "Send answer",
+    "sent": "Answer sent",
+    "sentText": "Your answer is with the club. The club will email you when it decides.",
+    "notSent": "Nothing was sent",
+    "errors": {
+      "required": "Write your answer first.",
+      "tooLong": "Your answer is longer than 5,000 characters.",
+      "notAllowed": "The club isn't waiting for an answer any more. Check where your application stands above.",
+      "answers": "The club has changed the questions on its form. Contact the club to finish your application.",
       "failed": "Something went wrong. Try again."
     }
   }
