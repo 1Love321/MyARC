@@ -1,7 +1,7 @@
 // The pure membership rules (P1-01, docs/specs/membership-types.md): the term rules, which work out
 // when a term starts and expires and what it costs for a join date, and the checks a membership type
 // must pass. No database imports, so the type form's preview in the browser uses the same rules.
-import { APPROVAL_MODES, PRORATION_RULES, RENEWAL_MODELS } from "@/db/schema/membership-values";
+import { APPROVAL_MODES, PRORATION_RULES, RENEWAL_MODELS } from "../../db/schema/membership-values.ts";
 
 export type RenewalModel = (typeof RENEWAL_MODELS)[number];
 export type Proration = (typeof PRORATION_RULES)[number];
@@ -117,12 +117,13 @@ export type MembershipTypeField = (typeof FIELDS)[number] | "id";
  */
 export class MembershipTypeError extends Error {
   override name = "MembershipTypeError";
-  constructor(
-    readonly field: MembershipTypeField,
-    readonly code: string,
-    message: string,
-  ) {
+  // Plain fields, not constructor parameter properties, so the worker can run this file as is.
+  readonly field: MembershipTypeField;
+  readonly code: string;
+  constructor(field: MembershipTypeField, code: string, message: string) {
     super(message);
+    this.field = field;
+    this.code = code;
   }
 }
 

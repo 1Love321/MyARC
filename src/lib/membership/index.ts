@@ -96,6 +96,7 @@ export { applicationPaidCents, approveApplication, licenseClassCode, routeApplic
 // The public application form: call sign lookup, spam checks and submission (P1-03, docs/specs/join-form.md).
 export {
   checkJoinSpam,
+  JOIN_MIN_FILL_MS,
   joinFormToken,
   lookupCallSign,
   recordJoinAccepted,
