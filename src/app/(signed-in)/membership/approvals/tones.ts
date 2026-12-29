@@ -13,7 +13,10 @@ export const STATUS_TONES: Record<ApplicationStatus, StatusTone> = {
   rejected: "danger",
 };
 
-/** Names for application statuses. The keys are literal so the message test can check them. */
+/**
+ * Names for application statuses, and the message for each refusal the decision form explains.
+ * The keys are literal so the message test can check them.
+ */
 export async function approvalLabels() {
   const t = await getTranslations("approvals");
   const statuses: Record<ApplicationStatus, string> = {
@@ -25,5 +28,14 @@ export async function approvalLabels() {
     approved: t("statuses.approved"),
     rejected: t("statuses.rejected"),
   };
-  return { statuses };
+  const errors: Record<string, string> = {
+    "message.required": t("errors.message.required"),
+    "message.tooLong": t("errors.message.tooLong"),
+    "callSign.taken": t("errors.callSign.taken"),
+    "membershipTypeId.retired": t("errors.membershipTypeId.retired"),
+    "status.notAllowed": t("errors.status.notAllowed"),
+    forbidden: t("errors.forbidden"),
+    failed: t("errors.failed"),
+  };
+  return { statuses, errors };
 }

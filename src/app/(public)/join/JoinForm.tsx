@@ -3,7 +3,7 @@ import { useMessages, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatCalendarDate } from "@/lib/format";
 import { Alert, Button, RadioGroup, Select, TextField } from "@/ui";
-import { sendApplication } from "./actions";
+import { lookUp, sendApplication } from "./actions";
 import styles from "./join.module.css";
 
 type Kind = "text" | "choice" | "yes_no" | "date";
@@ -16,12 +16,16 @@ export type JoinType = {
 };
 type Detail = "callSign" | "name" | "email" | "licenseClass" | "licenseExpiresOn";
 type Problem = { field: string; code: string; fixed?: boolean };
-type StepKey = "type" | "details" | "check";
-type Failure = "expired" | "tooFast" | "rateLimited" | "closed" | "network" | "retired";
+type StepKey = "type" | "details" | "questions" | "check";
+type Notice = "checking" | "found" | "foundKept" | "notFound" | "lookupFailed" | "";
+type Failure = "expired" | "tooFast" | "rateLimited" | "closed" | "network" | "retired" | "changed";
 
 const DETAILS: Detail[] = ["callSign", "name", "email", "licenseClass", "licenseExpiresOn"];
 const CLASSES = ["Technician", "General", "Amateur Extra", "Advanced", "Novice", "Technician Plus"];
 const NO_CLASS = "none";
+const YES = "yes";
+const NO = "no";
+const UNANSWERED = "unanswered";
 const TYPE_FIELD = "membershipTypeId";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -44,6 +48,8 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
   const [step, setStep] = useState(0);
   const [typeId, setTypeId] = useState(types.length === 1 ? types[0]!.id : "");
   const [details, setDetails] = useState<Record<Detail, string>>({ callSign: "", name: "", email: "", licenseClass: "", licenseExpiresOn: "" });
+  const [answers, setAnswers] = useState<Record<string, string | boolean>>({});
+  const [notice, setNotice] = useState<Notice>("");
   const [errors, setErrors] = useState<Problem[]>([]);
   const [failure, setFailure] = useState<Failure | "">("");
   const [busy, setBusy] = useState(false);
@@ -54,15 +60,25 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
   const heading = useRef<HTMLHeadingElement>(null);
   const summary = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
+  // The call sign as typed now, so a lookup reply for an older one is dropped.
+  const typedCallSign = useRef("");
+  const onDetails = useRef(false);
   // Counts moves, so the same failure twice still moves focus back to the summary.
   const [moves, setMoves] = useState(0);
 
   const type = types.find((candidate) => candidate.id === typeId);
-  const steps: StepKey[] = ["type", "details", "check"];
+  const fields = type?.fields ?? [];
+  // Before a type is chosen, count the questions step if any type has one.
+  const hasQuestions = type ? fields.length > 0 : types.some((candidate) => candidate.fields.length > 0);
+  const steps: StepKey[] = hasQuestions ? ["type", "details", "questions", "check"] : ["type", "details", "check"];
   const current = steps[step]!;
+  useEffect(() => {
+    onDetails.current = current === "details";
+  }, [current]);
   const last = steps.length - 1;
   // The step a field from the server is on, or -1 for a problem with the whole form.
-  const stepOf = (field: string) => (field === TYPE_FIELD ? 0 : DETAILS.includes(field as Detail) ? 1 : -1);
+  const stepOf = (field: string) =>
+    field === TYPE_FIELD ? 0 : DETAILS.includes(field as Detail) ? 1 : fields.some((f) => f.id === field) ? steps.indexOf("questions") : -1;
 
   // A new step, new errors or the result move focus, so screen readers say where the applicant is.
   useEffect(() => {
@@ -88,9 +104,10 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
   const message = ({ field, code }: Problem) => {
     if (field === TYPE_FIELD) return text.errors.type;
     if (code === "tooLong" && (field === "name" || field === "email")) return text.errors.tooLong;
-    return DETAILS.includes(field as Detail) ? text.errors[field as Detail] : code;
+    if (DETAILS.includes(field as Detail)) return text.errors[field as Detail];
+    return code === "required" ? text.errors.answerRequired : code === "notDate" ? text.errors.answerDate : text.errors.answerInvalid;
   };
-  const labelOf = (field: string) => (field === TYPE_FIELD ? text.type : DETAILS.includes(field as Detail) ? text[field as Detail] : field);
+  const labelOf = (field: string) => (field === TYPE_FIELD ? text.type : DETAILS.includes(field as Detail) ? text[field as Detail] : (fields.find((f) => f.id === field)?.label ?? field));
 
   function check(key: StepKey): Problem[] {
     const problems: Problem[] = [];
@@ -103,7 +120,37 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
       else if (!EMAIL.test(details.email.trim())) problems.push({ field: "email", code: "invalid" });
       if (details.licenseExpiresOn.trim() && !DATE.test(details.licenseExpiresOn.trim())) problems.push({ field: "licenseExpiresOn", code: "notDate" });
     }
+    if (key === "questions") {
+      for (const field of fields) {
+        const value = answers[field.id];
+        if (value === undefined || value === "") {
+          if (field.required) problems.push({ field: field.id, code: "required" });
+        } else if (field.kind === "date" && typeof value === "string" && !DATE.test(value.trim())) problems.push({ field: field.id, code: "notDate" });
+      }
+    }
     return problems;
+  }
+
+  async function fillFromLicense() {
+    const callSign = details.callSign.trim();
+    if (!CALL_SIGN.test(callSign)) return setNotice("");
+    // A reply for a call sign changed since, or arriving after the applicant moved on, is dropped.
+    const stale = () => typedCallSign.current.trim() !== callSign || onDetails.current !== true;
+    setNotice("checking");
+    try {
+      const found = await lookUp(callSign);
+      if (stale()) return;
+      if (!found.found) return setNotice("notFound");
+      // Only fields still empty when the reply arrives are filled, so nothing typed meanwhile is overwritten.
+      const filled = { name: found.name, licenseClass: found.licenseClass ?? "", licenseExpiresOn: found.expiresOn ?? "" };
+      const keys = Object.keys(filled) as (keyof typeof filled)[];
+      const empty = (d: Record<Detail, string>) => keys.filter((field) => !d[field] && filled[field]);
+      setNotice(empty(details).length ? "found" : "foundKept");
+      empty(details).forEach(clear);
+      setDetails((d) => ({ ...d, ...Object.fromEntries(empty(d).map((field) => [field, filled[field]])) }));
+    } catch {
+      if (!stale()) setNotice("lookupFailed");
+    }
   }
 
   async function submit(event: FormEvent) {
@@ -112,12 +159,17 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
     if (current !== "check") {
       const problems = check(current);
       if (problems.length) return go(step, problems);
-      if (changing) setChanging(false);
-      return go(changing ? last : step + 1);
+      if (!changing) return go(step + 1);
+      // After a Change, go back to Check your answers, unless a later step now needs answers
+      // (another type with required questions, say).
+      const pending = steps.findIndex((key, index) => index > step && index < last && check(key).length > 0);
+      if (pending < 0) setChanging(false);
+      return go(pending >= 0 ? pending : last);
     }
     setBusy(true);
+    const kept = Object.fromEntries(Object.entries(answers).filter(([id]) => fields.some((field) => field.id === id)));
     try {
-      const result = await sendApplication({ membershipTypeId: typeId, ...details, answers: {}, token: token.current, website: website.current?.value ?? "" });
+      const result = await sendApplication({ membershipTypeId: typeId, ...details, answers: kept, token: token.current, website: website.current?.value ?? "" });
       if (result.ok) {
         moved.current = true;
         return setSent({ emailed: result.emailed });
@@ -125,9 +177,12 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
       if (result.token) token.current = result.token;
       // A type retired since the page loaded can't be chosen again here: the page must be loaded again.
       if (result.field === TYPE_FIELD && result.code === "retired") return fail("retired");
-      const problems = [{ field: result.field, code: result.code }];
+      const problems = result.field === "answers" ? (result.problems ?? []).map((p) => ({ field: p.fieldId, code: p.code })) : [{ field: result.field, code: result.code }];
       const first = problems.map((p) => stepOf(p.field)).find((index) => index >= 0);
-      if (first === undefined) return fail(result.field === "form" ? (result.code as Failure) : "closed");
+      // A question this page doesn't show, or a refusal of the whole form.
+      if (first === undefined || problems.some((p) => stepOf(p.field) < 0)) {
+        return fail(result.field === "form" ? (result.code as Failure) : result.field === "club" ? "closed" : "changed");
+      }
       go(first, problems);
     } catch {
       fail("network");
@@ -137,6 +192,8 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
   }
 
   const email = details.email.trim();
+  // Refusals that only loading the page again can fix.
+  const deadEnd = failure === "retired" || failure === "changed" || failure === "closed";
   if (sent) {
     return (
       <section className={styles.form} aria-labelledby="join-sent">
@@ -163,7 +220,12 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
     Detail,
     { value: string; onChange: (value: string | null) => void; isInvalid?: boolean; errorMessage?: string }
   >;
-  const shown = (value: string, kind?: Kind) => (!value ? t("notGiven") : kind === "date" ? asDate(value) : value);
+  const yesNo = [
+    { id: YES, label: t("yes") },
+    { id: NO, label: t("no") },
+  ];
+  const shown = (value: string | boolean | undefined, kind?: Kind) =>
+    value === true ? t("yes") : value === false ? t("no") : !value ? t("notGiven") : kind === "date" ? asDate(value) : value;
   const callSign = details.callSign.trim().toUpperCase();
   const answerRows: { label: string; value: string; target: StepKey; mono?: boolean }[] = [
     { label: text.type, value: type?.name ?? "", target: "type" },
@@ -172,6 +234,7 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
     { label: text.email, value: shown(email), target: "details" },
     { label: text.licenseClass, value: shown(details.licenseClass), target: "details" },
     { label: text.licenseExpiresOn, value: shown(details.licenseExpiresOn, "date"), target: "details" },
+    ...fields.map((field) => ({ label: field.label, value: shown(answers[field.id], field.kind), target: "questions" as const })),
   ];
 
   return (
@@ -186,7 +249,19 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
       {(errors.length > 0 || failure) && (
         <div ref={summary} tabIndex={-1} className={styles.summary}>
           {failure ? (
-            <Alert tone="danger" title={text.failed[failure]} />
+            <Alert
+              tone="danger"
+              title={text.failed[failure]}
+              {...(deadEnd
+                ? {
+                    action: (
+                      <a className="ma-link" href="/join">
+                        {t("reload")}
+                      </a>
+                    ),
+                  }
+                : {})}
+            />
           ) : (
             <Alert
               tone="danger"
@@ -203,7 +278,7 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
                           requestAnimationFrame(() => focusField(error.field));
                         }}
                       >
-                        {labelOf(error.field)}: {message(error)}
+                        {/[?.!:]$/.test(labelOf(error.field)) ? `${labelOf(error.field)} ${message(error)}` : `${labelOf(error.field)}: ${message(error)}`}
                       </a>
                     </li>
                   ))}
@@ -235,7 +310,21 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
               description={t("callSignHelp")}
               callsign
               {...props.callSign}
+              onChange={(value) => {
+                typedCallSign.current = value;
+                props.callSign.onChange(value);
+                setNotice("");
+              }}
+              onBlur={fillFromLicense}
             />
+            {/* Always in the page, so screen readers announce the text when it arrives. */}
+            <p role="status" className={styles.lookup}>
+              {notice === "checking" && t("lookupChecking", { callSign })}
+              {notice === "found" && t("lookupFound", { callSign })}
+              {notice === "foundKept" && t("lookupFoundKept", { callSign })}
+              {notice === "notFound" && t("lookupNotFound", { callSign })}
+              {notice === "lookupFailed" && t("lookupFailed")}
+            </p>
           </div>
           <div id="field-name">
             <TextField label={t("name")} autoComplete="name" {...props.name} />
@@ -258,6 +347,35 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
           </div>
         </>
       )}
+      {current === "questions" &&
+        fields.map((field) => {
+          const help = [field.required ? "" : t("optionalHelp"), field.helpText, field.kind === "date" ? t("dateHelp") : ""].filter(Boolean).join(" ");
+          const common = { label: field.label, ...(help ? { description: help } : {}), ...invalid(field.id) };
+          const value = answers[field.id];
+          const answer = (next: string | boolean | null) => {
+            setAnswers((a) => ({ ...a, [field.id]: next ?? "" }));
+            clear(field.id);
+          };
+          return (
+            <div id={`field-${field.id}`} key={field.id}>
+              {field.kind === "choice" || field.kind === "yes_no" ? (
+                <Select
+                  {...common}
+                  placeholder={t("chooseAnswer")}
+                  options={[
+                    // An optional question can be put back to unanswered.
+                    ...(field.required ? [] : [{ id: UNANSWERED, label: t("notAnswered") }]),
+                    ...(field.kind === "choice" ? field.choices.map((choice) => ({ id: choice, label: choice })) : yesNo),
+                  ]}
+                  value={field.kind === "yes_no" ? (value === true ? YES : value === false ? NO : null) : typeof value === "string" && value ? value : null}
+                  onChange={(next) => answer(next === null || next === UNANSWERED ? null : field.kind === "yes_no" ? next === YES : next)}
+                />
+              ) : (
+                <TextField {...common} value={typeof value === "string" ? value : ""} onChange={answer} />
+              )}
+            </div>
+          );
+        })}
       {current === "check" && (
         <dl className={`ma-facts ${styles.answers}`}>
           {answerRows.map((row, index) => (
@@ -267,6 +385,7 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
               <dd>
                 <Button
                   variant="quiet"
+                  isUnavailable={busy || deadEnd}
                   aria-label={t("changeLabel", { field: row.label })}
                   onPress={() => {
                     setChanging(true);
@@ -287,12 +406,19 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
           <input ref={website} name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
         </label>
       </div>
-      <div className={styles.actions}>
-        <Button type="submit" variant="primary">
-          {current === "check" ? (busy ? t("sending") : t("send")) : t("continue")}
-        </Button>
-        {step > 0 && <Button onPress={() => go(step - 1)}>{t("back")}</Button>}
-      </div>
+      {/* After a refusal that sending again can't fix, the reload link in the summary is the way on. */}
+      {!deadEnd && (
+        <div className={styles.actions}>
+          <Button type="submit" variant="primary" isUnavailable={busy}>
+            {current === "check" ? (busy ? t("sending") : t("send")) : t("continue")}
+          </Button>
+          {step > 0 && (
+            <Button isUnavailable={busy} onPress={() => go(step - 1)}>
+              {t("back")}
+            </Button>
+          )}
+        </div>
+      )}
     </form>
   );
 }

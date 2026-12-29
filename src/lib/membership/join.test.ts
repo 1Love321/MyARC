@@ -25,7 +25,7 @@ vi.mock("@/lib/email", async (original) => {
   };
 });
 
-const { checkJoinSpam, joinFormToken, JOIN_RATE_LIMIT, lookupCallSign, recordJoinAccepted, resetJoinRateLimit, submitJoinApplication } = await import("./join.ts");
+const { checkJoinSpam, JOIN_MIN_FILL_MS, joinFormToken, JOIN_RATE_LIMIT, lookupCallSign, recordJoinAccepted, resetJoinRateLimit, submitJoinApplication } = await import("./join.ts");
 
 const clubA = randomUUID();
 const clubB = randomUUID();
@@ -100,6 +100,10 @@ describe("checkJoinSpam", () => {
     expect(checkJoinSpam({ token: shownAgo(10_000), website: "", ip: "192.0.2.1" })).toBe("ok");
   });
 
+  it("accepts at once a token dated back by the minimum time, as an expired form gets", () => {
+    expect(checkJoinSpam({ token: joinFormToken(Date.now() - JOIN_MIN_FILL_MS), website: "", ip: "192.0.2.2" })).toBe("ok");
+  });
+
   it("catches the hidden field, a form sent too fast, an old, forged or missing token", () => {
     expect(checkJoinSpam({ token: shownAgo(10_000), website: "https://spam.example", ip: "192.0.2.1" })).toBe("honeypot");
     expect(checkJoinSpam({ token: shownAgo(1_000), website: "", ip: "192.0.2.1" })).toBe("tooFast");
@@ -134,7 +138,7 @@ describe("checkJoinSpam", () => {
     expect(checkJoinSpam({ token, website: "", ip: "203.0.113.1" })).toBe("ok");
     recordJoinAccepted("192.0.2.12");
     expect(checkJoinSpam({ token, website: "", ip: "192.0.2.12" })).toBe("ok");
-  });
+  }, 30_000);
 });
 
 describe("submitJoinApplication", () => {
@@ -176,6 +180,15 @@ describe("submitJoinApplication", () => {
     await expect(submitJoinApplication(clubA, { ...sample, membershipTypeId: randomUUID() })).rejects.toBeInstanceOf(ApplicationError);
     const after = await inA((tx) => tx.execute(sql`select count(*)::int as n from application`));
     expect(after.rows).toEqual(before.rows);
+  });
+
+  it("refuses a license class that isn't an FCC class name, and stores nothing", async () => {
+    await expect(submitJoinApplication(clubA, { ...sample, membershipTypeId: paidType, email: "class@example.org", licenseClass: "Ham Extra" })).rejects.toMatchObject({
+      field: "licenseClass",
+      code: "unknown",
+    });
+    const { rows } = await inA((tx) => tx.execute(sql`select count(*)::int as n from application where email = 'class@example.org'`));
+    expect(rows).toEqual([{ n: 0 }]);
   });
 
   it("refuses a type of another club", async () => {

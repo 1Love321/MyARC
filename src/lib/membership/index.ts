@@ -96,6 +96,7 @@ export { applicationPaidCents, approveApplication, licenseClassCode, routeApplic
 // The public application form: call sign lookup, spam checks and submission (P1-03, docs/specs/join-form.md).
 export {
   checkJoinSpam,
+  JOIN_MIN_FILL_MS,
   joinFormToken,
   lookupCallSign,
   recordJoinAccepted,
@@ -117,3 +118,15 @@ export {
   type ImportProblem,
   type ImportRow,
 } from "./import-file.ts";
+// Member imports and saved column matchings (P1-21).
+export {
+  createMemberImport,
+  getMemberImport,
+  listImportMappings,
+  listMemberImports,
+  MAX_IMPORT_BYTES,
+  saveImportMapping,
+  setImportMapping,
+  type MemberImport,
+  type SavedImportMapping,
+} from "./import.ts";

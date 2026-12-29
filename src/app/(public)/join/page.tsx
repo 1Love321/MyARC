@@ -7,6 +7,7 @@ import { isModuleOn } from "@/lib/modules";
 import { Alert } from "@/ui";
 import { clubBranding, PublicPage } from "../../PublicPage";
 import { JoinForm, type JoinType } from "./JoinForm";
+import styles from "./join.module.css";
 
 // Reads the club's types and questions on each request.
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export default async function JoinPage() {
     ? await withClub(branding.clubId, async (tx) => {
         if (!(await isModuleOn(tx, "membership"))) return [];
         const list = await listMembershipTypes(tx);
-        const types = await Promise.all(
+        return Promise.all(
           list.map(async (type) => ({
             id: type.id,
             name: type.name,
@@ -45,8 +46,6 @@ export default async function JoinPage() {
             fields: (await listApplicationFields(tx, type.id)).map(({ id, label, helpText, kind, choices, required }) => ({ id, label, helpText, kind, choices, required })),
           })),
         );
-        // Until the form asks the club's questions, a type with a required one can't be applied for here.
-        return types.filter((type) => !type.fields.some((field) => field.required));
       })
     : [];
   return (
@@ -54,10 +53,10 @@ export default async function JoinPage() {
       {offered.length ? (
         <JoinForm types={offered} token={joinFormToken()} clubName={branding?.name ?? ""} />
       ) : (
-        <>
+        <div className={styles.form}>
           <h1 className="ma-title-1">{t("title")}</h1>
           <Alert tone="info" title={t("closed")} />
-        </>
+        </div>
       )}
     </PublicPage>
   );

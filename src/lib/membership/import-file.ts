@@ -35,6 +35,8 @@ export type ImportRow = {
   licenseExpiresOn: string | null;
   arrlMember: boolean;
   arrlExpiresOn: string | null;
+  /** The membership type as written, kept even when the term is refused, so planImport can check it too. */
+  membershipType: string | null;
   term: {
     membershipType: string;
     startDate: string;
@@ -50,12 +52,13 @@ export const MAX_IMPORT_ROWS = 5000;
 /** A file or mapping that can't be read at all; code names why. */
 export class ImportFileError extends Error {
   override name = "ImportFileError";
-  constructor(
-    readonly code: "empty" | "unclosedQuote" | "duplicateHeader" | "tooManyRows" | "mapping",
-    message: string,
-    readonly line?: number,
-  ) {
+  // Plain fields, not constructor parameter properties, so the worker can run this file as is.
+  readonly code: "empty" | "unclosedQuote" | "duplicateHeader" | "tooManyRows" | "tooBig" | "mapping";
+  readonly line: number | undefined;
+  constructor(code: ImportFileError["code"], message: string, line?: number) {
     super(message);
+    this.code = code;
+    this.line = line;
   }
 }
 
@@ -202,6 +205,7 @@ export function checkRows(
   const problems: ImportProblem[] = [];
   const seenEmail = new Set<string>();
   const seenCall = new Set<string>();
+  const seenName = new Set<string>();
   const out = rows.map(({ line, cells }): ImportRow => {
     const get = (field: ImportField) => (index[field] === undefined ? "" : (cells[index[field]] ?? "").trim());
     const problem = (field: ImportField, code: string) => problems.push({ row: line, field, code });
@@ -230,6 +234,11 @@ export function checkRows(
       problem("callSign", "repeated");
       callSign = null;
     } else if (callSign) seenCall.add(callSign);
+    // With neither email nor call sign, the name is all that tells two people apart.
+    if (name && !email && !callSign) {
+      if (seenName.has(name.toLowerCase())) problem("name", "repeated");
+      seenName.add(name.toLowerCase());
+    }
     const classText = normal(get("licenseClass"));
     const licenseClass = classText ? (LICENSE_NAMES.get(classText) ?? null) : null;
     if (classText && !licenseClass) problem("licenseClass", "unknown");
@@ -274,6 +283,7 @@ export function checkRows(
       licenseExpiresOn,
       arrlMember,
       arrlExpiresOn: arrlMember ? arrlExpiresOn : null,
+      membershipType: membershipType || null,
       term,
       household,
     };

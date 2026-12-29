@@ -147,27 +147,36 @@
     "steps": {
       "type": "Choose a membership type",
       "details": "Your details",
+      "questions": "The club's questions",
       "check": "Check your answers"
     },
     "intro": {
       "type": "Choose the membership type you're applying for.",
-      "details": "Your call sign and license details are optional: leave them empty if you aren't licensed yet.",
+      "details": "If you have a call sign, enter it first: your name and license details are filled in from the Federal Communications Commission (FCC) records.",
+      "questions": "The club asks these questions of everyone applying for this membership.",
       "check": "Check your answers, then send your application. You'll get an email with a link to follow it."
     },
     "problem": "There's a problem with your answers",
+    "reload": "Load this page again",
     "failed": {
       "expired": "This form was open too long. Send it again: your answers are still here.",
       "tooFast": "That was sent very quickly. Wait a few seconds, then send it again.",
       "rateLimited": "Too many applications have come from your connection in the last hour. Try again later.",
       "closed": "The club isn't taking applications online right now. Nothing was sent.",
       "network": "Your application couldn't be sent. Check your connection and send it again: your answers are still here.",
-      "retired": "That membership type is no longer offered. Load this page again to see the types on offer: nothing was sent."
+      "retired": "That membership type is no longer offered. Load this page again to see the types on offer: nothing was sent.",
+      "changed": "The club changed this form since you opened it. Load this page again to see it as it is now: nothing was sent."
     },
     "type": "Membership type",
     "typeDetails": "{price}. {term}.",
     "typeEligibility": "Who can apply: {notes}",
     "callSign": "Call sign",
     "callSignHelp": "Optional. Leave it empty if you don't have a license yet.",
+    "lookupChecking": "Checking {callSign} in the FCC records…",
+    "lookupFound": "Found {callSign} in the FCC records and filled in your details. Change anything that's wrong.",
+    "lookupFoundKept": "Found {callSign} in the FCC records. Your details are as you typed them.",
+    "lookupNotFound": "{callSign} isn't in the FCC records this club has. You can still apply: the club will check it.",
+    "lookupFailed": "The FCC records couldn't be checked just now. You can still apply.",
     "name": "Name",
     "email": "Email",
     "emailHelp": "The link to your application is sent here.",
@@ -175,8 +184,13 @@
     "noClass": "No license, or not sure",
     "licenseExpiresOn": "License expiry date",
     "licenseExpiresOnHelp": "Optional. Year, month and day, such as 2030-06-30.",
+    "dateHelp": "Year, month and day, such as 2030-06-30.",
     "optionalHelp": "Optional.",
     "notGiven": "Not given",
+    "notAnswered": "Not answered",
+    "chooseAnswer": "Choose an answer",
+    "yes": "Yes",
+    "no": "No",
     "change": "Change",
     "changeLabel": "Change {field}",
     "website": "Leave this empty",
@@ -195,7 +209,10 @@
       "email": "Enter an email address with a domain, such as n0call@example.org.",
       "licenseClass": "Choose a license class, or No license.",
       "licenseExpiresOn": "Enter the date as year, month and day, such as 2030-06-30, or leave it empty.",
-      "tooLong": "This is too long. Shorten it to 200 characters for a name, or 254 for an email address."
+      "tooLong": "This is too long. Shorten it to 200 characters for a name, or 254 for an email address.",
+      "answerRequired": "Answer this question.",
+      "answerDate": "Enter the date as year, month and day, such as 2030-06-30.",
+      "answerInvalid": "Check this answer."
     }
   },
   "email": {
@@ -225,7 +242,7 @@
     },
     "applicationApproved": {
       "subject": "Welcome to {clubName}",
-      "body": "Hello {name},\n\nYour membership application to {clubName} has been approved. Welcome!\n\nYour application's page:\n{statusUrl}"
+      "body": "Hello {name},\n\nYour membership application to {clubName} has been approved. Welcome to the club.\n\nYour application's page:\n{statusUrl}"
     },
     "applicationRejected": {
       "subject": "Your application to {clubName}",
@@ -311,6 +328,8 @@
       "neverExpires": "Never expires, such as a life or honorary membership",
       "proration": "Proration",
       "prorationHelp": "Whether someone joining part-way through a calendar or fiscal year pays less.",
+      "approvalMode": "Approval",
+      "approvalModeHelp": "Who approves applications for this type. Automatic approves an application once it is complete and paid.",
       "votes": "Members of this type can vote",
       "householdAllowed": "Household members can be added",
       "eligibilityNotes": "Eligibility notes",
@@ -324,6 +343,10 @@
     "proration": {
       "none": "None: always the full price",
       "monthly": "Monthly: pay for the months left in the year"
+    },
+    "approvalModes": {
+      "manual": "An approver decides each application",
+      "automatic": "Automatic once complete and paid"
     },
     "previewTitle": "Someone joining today",
     "preview": "{start} to {end}, {price}.",
@@ -370,6 +393,9 @@
       },
       "eligibilityNotes": {
         "tooLong": "Use 2,000 characters or fewer."
+      },
+      "approvalMode": {
+        "unknown": "Choose who approves applications for this type."
       }
     }
   },
@@ -839,7 +865,15 @@
       "message": "Message",
       "approval_mode": "Approval mode",
       "approvers_notified_at": "Approvers emailed at",
-      "from_applicant": "From the applicant"
+      "from_applicant": "From the applicant",
+      "file_name": "File name",
+      "header": "Column names",
+      "rows": "Rows",
+      "mapping": "Column matching",
+      "counts": "Counts",
+      "problems": "Problems",
+      "created_by": "Started by",
+      "finished_at": "Finished at"
     },
     "startAgain": "Start a new export",
     "busy": "An export is already being made. You can start another when it finishes.",
@@ -1329,10 +1363,89 @@
     "fromClub": "The club",
     "fromSystem": "MyARC",
     "statusChange": "Status: {status}",
+    "decide": "Decide",
     "decision": "Decision",
-    "waitingDecision": "Not decided yet.",
     "decidedApproved": "Approved on {date}. The member's record has been created.",
     "decidedRejected": "Rejected on {date}.",
-    "viewMember": "View the member"
+    "viewMember": "View the member",
+    "approve": "Approve application",
+    "approveHelp": "Creates the member, their record and term from this application. If you write a message, the applicant sees it.",
+    "waitingHelp": "The applicant has been asked for more information. Once they answer, you can approve the application.",
+    "message": "Message to the applicant",
+    "messageHelp": "Needed to ask for more information or to reject. The applicant reads it on their application's page.",
+    "ask": "Ask for more information",
+    "send": "Send message",
+    "reject": "Reject application",
+    "rejectTitle": "Reject the application from {name}?",
+    "rejectBody": "The applicant sees your message and can't change the application again.",
+    "rejecting": "Rejecting…",
+    "cancel": "Cancel",
+    "saved": {
+      "approve": "Application approved",
+      "reject": "Application rejected",
+      "ask": "More information requested",
+      "message": "Message sent"
+    },
+    "emailed": "The applicant has been emailed a link to their application's page.",
+    "notEmailed": "The club's email isn't set up, so the applicant wasn't emailed. Tell them another way.",
+    "emailFailed": "The applicant couldn't be emailed just now. Tell them another way.",
+    "failedTitle": "Nothing was changed",
+    "errors": {
+      "message": {
+        "required": "Write a message to the applicant first.",
+        "tooLong": "The message is longer than 5,000 characters."
+      },
+      "callSign": {
+        "taken": "Another person already has this call sign. Check the member records, or ask the applicant."
+      },
+      "membershipTypeId": {
+        "retired": "This membership type is no longer offered. Ask the applicant to choose another, or reject the application."
+      },
+      "status": {
+        "notAllowed": "The application changed while you were looking at it. Check its status and try again."
+      },
+      "forbidden": "You no longer have permission to decide applications.",
+      "failed": "Something went wrong. Try again."
+    }
+  },
+  "applicationStatus": {
+    "pageTitle": "Your application to {clubName}",
+    "title": "Your application, {name}",
+    "status": "Where it stands",
+    "statuses": {
+      "submitted": "Received",
+      "waiting_for_payment": "Waiting for payment",
+      "waiting_for_approval": "Waiting for a decision",
+      "needs_information": "Question for you",
+      "approved": "Approved",
+      "rejected": "Not approved"
+    },
+    "explanations": {
+      "submitted": "The club has your application.",
+      "waiting_for_payment": "The club is waiting for your payment of {amount}. Your application goes to the club once it arrives.",
+      "waiting_for_approval": "Your application is complete. Someone at the club will look at it and decide.",
+      "needs_information": "The club has a question about your application. Read it below and send your answer.",
+      "approved": "Welcome to {clubName}. Your membership has started.",
+      "rejected": "The club didn't approve your application. Its message below says why.",
+      "rejectedNoMessage": "The club didn't approve your application. Contact the club if you have questions."
+    },
+    "messages": "Messages",
+    "noMessages": "No messages yet.",
+    "fromYou": "From you",
+    "fromClub": "From {clubName}",
+    "answerTitle": "Answer the club",
+    "answer": "Your answer",
+    "answerHelp": "When you send your answer, the club looks at your application again.",
+    "send": "Send answer",
+    "sent": "Answer sent",
+    "sentText": "Your answer is with the club. The club will email you when it decides.",
+    "notSent": "Nothing was sent",
+    "errors": {
+      "required": "Write your answer first.",
+      "tooLong": "Your answer is longer than 5,000 characters.",
+      "notAllowed": "The club isn't waiting for an answer any more. Check where your application stands above.",
+      "answers": "The club has changed the questions on its form. Contact the club to finish your application.",
+      "failed": "Something went wrong. Try again."
+    }
   }
 }
