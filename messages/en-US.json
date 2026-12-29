@@ -215,6 +215,7 @@
     "branding": "Branding",
     "strongSignIn": "Strong sign-in",
     "applicationFields": "Application questions",
+    "approvals": "Approvals",
     "membershipTypes": "Membership types",
     "payments": "Payments"
   },
@@ -1227,5 +1228,51 @@
         "feeLink": "PayPal fees"
       }
     }
+  },
+  "approvals": {
+    "title": "Approvals",
+    "intro": "Applications waiting for a decision, for more information or for payment, oldest first.",
+    "tableLabel": "Applications",
+    "empty": "No applications are waiting. New applications show up here when someone applies.",
+    "applicant": "Applicant",
+    "type": "Membership type",
+    "status": "Status",
+    "submitted": "Submitted",
+    "submittedOn": "Submitted {date}",
+    "statuses": {
+      "submitted": "Submitted",
+      "waiting_for_payment": "Waiting for payment",
+      "waiting_for_approval": "Waiting for approval",
+      "needs_information": "Needs information",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "pageTitle": "Application from {name}",
+    "back": "Back to approvals",
+    "details": "Details",
+    "email": "Email",
+    "callSign": "Call sign",
+    "noCallSign": "None given",
+    "notFound": "Not found in the FCC license data. Check the call sign with the applicant before approving.",
+    "licenseClass": "License class",
+    "licenseExpiresOn": "License expires",
+    "notGiven": "Not given",
+    "amountDue": "Amount due",
+    "paid": "Paid",
+    "free": "Free",
+    "answers": "Answers",
+    "noAnswers": "No answers to extra questions.",
+    "yes": "Yes",
+    "no": "No",
+    "history": "History and messages",
+    "fromApplicant": "{name} (applicant)",
+    "fromClub": "The club",
+    "fromSystem": "MyARC",
+    "statusChange": "Status: {status}",
+    "decision": "Decision",
+    "waitingDecision": "Not decided yet.",
+    "decidedApproved": "Approved on {date}. The member's record has been created.",
+    "decidedRejected": "Rejected on {date}.",
+    "viewMember": "View the member"
   }
 }
