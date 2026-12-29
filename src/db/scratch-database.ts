@@ -27,7 +27,22 @@ export async function createScratchDatabase(): Promise<{ url: string; drop: () =
   const url = new URL(base);
   url.pathname = `/${name}`;
   await migrate({ connectionString: url.toString() });
-  return { url: url.toString(), drop: () => run(base, `drop database ${name} with (force)`) };
+  return { url: url.toString(), drop: () => dropWhenClosed(base, name) };
+}
+
+// A pool's clients can still be closing just after pool.end(). Forcing the drop at that moment
+// terminates them, and the client's error event fails the test run (57P01). So wait up to two
+// seconds for them to close, and force only after that.
+async function dropWhenClosed(base: string, name: string): Promise<void> {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    try {
+      return await run(base, `drop database ${name}`);
+    } catch (error) {
+      if ((error as { code?: string }).code !== "55006") throw error;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+  await run(base, `drop database ${name} with (force)`);
 }
 
 /** Creates the database and switches DATABASE_URL to it; the returned function drops it and switches back. */
