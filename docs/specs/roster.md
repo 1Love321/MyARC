@@ -37,11 +37,18 @@ The club decides who sees each roster field, and each member can hide their own 
 9. Tests cover every viewer (signed out, a signed-in person without `directory.view`, a member, the board) against every visibility of every field, and every hide choice against every viewer: a field is present exactly when the model says so. A person without a current term, and a person of another club, is never listed.
 10. Cross-club isolation: another club's visibility, preferences and members don't change or appear in a club's roster.
 
-The roster page, the visibility screen and the privacy page are specified in parts 2 and 3 below as they are built.
+11. Part 2: `/roster` answers every viewer at one address. Signed out, it uses the public page layout and links to sign-in; signed in, it uses the signed-in shell with Roster selected. From 40em up it shows a table with a column for each field in `rosterFor`'s `fields`, in roster order, and a row per listed member; on a phone, one card per member (MemberCard), headed by the first field. The license class shows by name, an address with its line breaks, an email as a mail link and a phone as a call link without its extension. An empty or hidden value shows "Not shown", so the two can't be told apart. For a viewer with `membership.view`, a name links to the member page. Someone who needs strong sign-in without it goes to sign-in security first, as on every signed-in page.
+12. With no field the viewer may see, the page says the roster isn't shared (signed out: "Members can sign in to see it", with the sign-in link) and shows no table; with fields but no listed member, it says there are no current members yet.
+13. The page's HTML, including the data sent for the browser's components, holds no value the viewer may not see: end-to-end tests check it signed out, signed in without `directory.view`, as a member and as the board.
+14. The menu has a Roster item for anyone with `directory.view`.
+15. All interface text comes from `messages/en-US.json`; the page uses only `src/ui` components and passes the axe WCAG 2.2 AA checks on phone and desktop in light and dark themes, signed out and as a member.
+
+The visibility screen and the privacy page are specified in part 3 as they are built.
 
 ## Screens and states
 
-Parts 2 and 3. Part 1 has no screen.
+- **Roster** (`/roster`): heading, a sentence on what the viewer sees, the member count and the table. Empty: "No current members to show yet." Nothing shared: the not-shared sentence (signed out, with the sign-in link). Loading: "Loading the roster…". Error: an alert saying the roster couldn't be loaded, with Try again.
+- Part 3 adds the visibility screen and the privacy page.
 
 ## Settings
 
@@ -60,6 +67,8 @@ None.
 
 ## Assumptions
 
+- The empty-roster sentence isn't covered end to end: the shared end-to-end club always has members. The nothing-shared state is tested in `e2e/roster-closed.spec.ts`, which runs with the branding tests because it changes club-wide visibility.
+- The roster page is under `src/app/(public)/roster/` because it answers signed-out visitors; signed in, it draws the signed-in shell around the same table.
 - Built in parts: part 1 the columns, table, setting, permission, functions, export and tests; part 2 the roster page; part 3 the visibility screen and the member's privacy page, and editing phone and address on the member edit page.
 - "Board" is a permission, `directory.viewAll`, not a position flag: roles are data (P0-08) and positions already receive roles. Administrator and Membership manager have it by default because they can already see every member's page.
 - A signed-in person without `directory.view` sees what the public sees.

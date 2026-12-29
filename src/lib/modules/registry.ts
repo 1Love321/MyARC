@@ -1,4 +1,4 @@
-import { ClipboardList, Inbox, CreditCard, DatabaseBackup, Download, History, House, IdCard, Info, KeyRound, ListChecks, Mail, Palette, Settings, ShieldCheck, ShieldUser, UsersRound } from "lucide-react";
+import { ClipboardList, FileUp, Inbox, CreditCard, DatabaseBackup, Download, History, House, IdCard, Info, KeyRound, ListChecks, Mail, Palette, Settings, ShieldCheck, ShieldUser, UsersRound, Contact } from "lucide-react";
 import { defineModule, definePermissions, ModuleError, type ModuleDefinition } from "./define.ts";
 
 /**
@@ -45,6 +45,7 @@ export const builtinModules = [
       { href: "/admin/membership/types", label: "membershipTypes", icon: IdCard, group: "officers", permission: "membership.manage" },
       { href: "/admin/application-fields", label: "applicationFields", icon: ClipboardList, group: "officers", permission: "membership.manage" },
       { href: "/membership/approvals", label: "approvals", icon: Inbox, group: "officers", permission: "membership.approve" },
+      { href: "/membership/import", label: "memberImport", icon: FileUp, group: "officers", permission: "membership.manage" },
     ],
   }),
   defineModule({
@@ -52,7 +53,12 @@ export const builtinModules = [
     permissions: definePermissions("finance", ["view", "post"]),
     menu: [{ href: "/admin/payments", label: "payments", icon: CreditCard, group: "officers", permission: "finance.post" }],
   }),
-  defineModule({ key: "directory", permissions: definePermissions("directory", ["view", "viewAll"]) }),
+  defineModule({
+    key: "directory",
+    permissions: definePermissions("directory", ["view", "viewAll"]),
+    // The roster page (docs/specs/roster.md) also answers signed out, with the public fields.
+    menu: [{ href: "/roster", label: "roster", icon: Contact, permission: "directory.view" }],
+  }),
 ] as const;
 
 const added = new Map<string, ModuleDefinition>();
