@@ -17,7 +17,7 @@ export type JoinType = {
 type Detail = "callSign" | "name" | "email" | "licenseClass" | "licenseExpiresOn";
 type Problem = { field: string; code: string; fixed?: boolean };
 type StepKey = "type" | "details" | "questions" | "check";
-type Notice = "found" | "foundKept" | "notFound" | "lookupFailed" | "";
+type Notice = "checking" | "found" | "foundKept" | "notFound" | "lookupFailed" | "";
 type Failure = "expired" | "tooFast" | "rateLimited" | "closed" | "network" | "retired" | "changed";
 
 const DETAILS: Detail[] = ["callSign", "name", "email", "licenseClass", "licenseExpiresOn"];
@@ -62,6 +62,7 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
   const moved = useRef(false);
   // The call sign as typed now, so a lookup reply for an older one is dropped.
   const typedCallSign = useRef("");
+  const onDetails = useRef(false);
   // Counts moves, so the same failure twice still moves focus back to the summary.
   const [moves, setMoves] = useState(0);
 
@@ -71,6 +72,9 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
   const hasQuestions = type ? fields.length > 0 : types.some((candidate) => candidate.fields.length > 0);
   const steps: StepKey[] = hasQuestions ? ["type", "details", "questions", "check"] : ["type", "details", "check"];
   const current = steps[step]!;
+  useEffect(() => {
+    onDetails.current = current === "details";
+  }, [current]);
   const last = steps.length - 1;
   // The step a field from the server is on, or -1 for a problem with the whole form.
   const stepOf = (field: string) =>
@@ -130,7 +134,9 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
   async function fillFromLicense() {
     const callSign = details.callSign.trim();
     if (!CALL_SIGN.test(callSign)) return setNotice("");
-    const stale = () => typedCallSign.current.trim() !== callSign;
+    // A reply for a call sign changed since, or arriving after the applicant moved on, is dropped.
+    const stale = () => typedCallSign.current.trim() !== callSign || onDetails.current !== true;
+    setNotice("checking");
     try {
       const found = await lookUp(callSign);
       if (stale()) return;
@@ -140,6 +146,7 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
       const keys = Object.keys(filled) as (keyof typeof filled)[];
       const empty = (d: Record<Detail, string>) => keys.filter((field) => !d[field] && filled[field]);
       setNotice(empty(details).length ? "found" : "foundKept");
+      empty(details).forEach(clear);
       setDetails((d) => ({ ...d, ...Object.fromEntries(empty(d).map((field) => [field, filled[field]])) }));
     } catch {
       if (!stale()) setNotice("lookupFailed");
@@ -185,6 +192,8 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
   }
 
   const email = details.email.trim();
+  // Refusals that only loading the page again can fix.
+  const deadEnd = failure === "retired" || failure === "changed" || failure === "closed";
   if (sent) {
     return (
       <section className={styles.form} aria-labelledby="join-sent">
@@ -250,7 +259,19 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
       {(errors.length > 0 || failure) && (
         <div ref={summary} tabIndex={-1} className={styles.summary}>
           {failure ? (
-            <Alert tone="danger" title={text.failed[failure]} />
+            <Alert
+              tone="danger"
+              title={text.failed[failure]}
+              {...(deadEnd
+                ? {
+                    action: (
+                      <a className="ma-link" href="/join">
+                        {t("reload")}
+                      </a>
+                    ),
+                  }
+                : {})}
+            />
           ) : (
             <Alert
               tone="danger"
@@ -267,7 +288,7 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
                           requestAnimationFrame(() => focusField(error.field));
                         }}
                       >
-                        {labelOf(error.field)}: {message(error)}
+                        {/[?.!:]$/.test(labelOf(error.field)) ? `${labelOf(error.field)} ${message(error)}` : `${labelOf(error.field)}: ${message(error)}`}
                       </a>
                     </li>
                   ))}
@@ -308,6 +329,7 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
             />
             {/* Always in the page, so screen readers announce the text when it arrives. */}
             <p role="status" className={styles.lookup}>
+              {notice === "checking" && t("lookupChecking", { callSign })}
               {notice === "found" && t("lookupFound", { callSign })}
               {notice === "foundKept" && t("lookupFoundKept", { callSign })}
               {notice === "notFound" && t("lookupNotFound", { callSign })}
@@ -349,6 +371,7 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
               {field.kind === "choice" || field.kind === "yes_no" ? (
                 <Select
                   {...common}
+                  placeholder={t("chooseAnswer")}
                   options={[
                     // An optional question can be put back to unanswered.
                     ...(field.required ? [] : [{ id: UNANSWERED, label: t("notAnswered") }]),
@@ -372,6 +395,7 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
               <dd>
                 <Button
                   variant="quiet"
+                  isUnavailable={busy || deadEnd}
                   aria-label={t("changeLabel", { field: row.label })}
                   onPress={() => {
                     setChanging(true);
@@ -392,12 +416,19 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
           <input ref={website} name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
         </label>
       </div>
-      <div className={styles.actions}>
-        <Button type="submit" variant="primary">
-          {current === "check" ? (busy ? t("sending") : t("send")) : t("continue")}
-        </Button>
-        {step > 0 && <Button onPress={() => go(step - 1)}>{t("back")}</Button>}
-      </div>
+      {/* After a refusal that sending again can't fix, the reload link in the summary is the way on. */}
+      {!deadEnd && (
+        <div className={styles.actions}>
+          <Button type="submit" variant="primary" isUnavailable={busy}>
+            {current === "check" ? (busy ? t("sending") : t("send")) : t("continue")}
+          </Button>
+          {step > 0 && (
+            <Button isUnavailable={busy} onPress={() => go(step - 1)}>
+              {t("back")}
+            </Button>
+          )}
+        </div>
+      )}
     </form>
   );
 }

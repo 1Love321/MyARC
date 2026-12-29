@@ -2,8 +2,8 @@
 // runs inside the caller's withClub transaction, so a change and its audit entry commit together.
 // Queries filter on the club too; row-level security is the second guard (ADR 0002).
 import { and, asc, count, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { household, householdMember, householdRule, membershipType, person, type ClubTransaction } from "@/db";
-import { recordAudit } from "@/lib/audit";
+import { household, householdMember, householdRule, membershipType, person, type ClubTransaction } from "../../db/index.ts";
+import { recordAudit } from "../audit/index.ts";
 import { MAX_NAME_LENGTH, MAX_PRICE_CENTS } from "./types.ts";
 
 export type HouseholdRule = typeof householdRule.$inferSelect;
@@ -13,12 +13,13 @@ export type Household = { id: string; membershipTypeId: string; members: { perso
 /** Input that breaks a rule, or a record that isn't in the club; field and code name the problem. */
 export class MembershipError extends Error {
   override name = "MembershipError";
-  constructor(
-    readonly field: string,
-    readonly code: string,
-    message: string,
-  ) {
+  // Plain fields, not constructor parameter properties, so the worker can run this file as is.
+  readonly field: string;
+  readonly code: string;
+  constructor(field: string, code: string, message: string) {
     super(message);
+    this.field = field;
+    this.code = code;
   }
 }
 

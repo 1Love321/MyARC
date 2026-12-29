@@ -45,9 +45,12 @@ const RATE_WINDOW_MS = 3600_000;
 
 const sign = (time: string) => createHmac("sha256", deriveKey("myarc:join-form")).update(time).digest("base64url");
 
-/** A token holding when the form was shown, signed so it can't be made up. */
-export function joinFormToken(): string {
-  const time = String(Date.now());
+/**
+ * A token holding when the form was shown, signed so it can't be made up. A form whose token ran
+ * out gets one dated JOIN_MIN_FILL_MS back, so the applicant can send it again at once.
+ */
+export function joinFormToken(shownAt = Date.now()): string {
+  const time = String(shownAt);
   return `${time}.${sign(time)}`;
 }
 
@@ -104,6 +107,9 @@ export function checkJoinSpam(form: { token: unknown; website: unknown; ip: stri
  * page. `emailed` is false when the club has no email set up; the application is kept.
  */
 export async function submitJoinApplication(clubId: string, input: ApplicationInput): Promise<{ id: string; emailed: boolean }> {
+  // The form offers the FCC's class names only; anything else is refused rather than stored.
+  const licenseClass = typeof input.licenseClass === "string" ? input.licenseClass.trim() : "";
+  if (licenseClass && !Object.values(CLASS_NAMES).includes(licenseClass)) throw new ApplicationError("licenseClass", "unknown", "Not an FCC license class");
   const id = await withClub(clubId, async (tx) => {
     if (!(await isModuleOn(tx, "membership"))) throw new ApplicationError("club", "closed", "The club isn't taking applications online");
     const callSign = typeof input.callSign === "string" ? input.callSign.trim() : "";

@@ -106,6 +106,7 @@ describe("checkRows", () => {
         licenseExpiresOn: "2031-03-09",
         arrlMember: true,
         arrlExpiresOn: "2027-12-31",
+        membershipType: "Family",
         term: {
           membershipType: "Family",
           startDate: "2027-01-01",
@@ -243,6 +244,16 @@ describe("checkRows", () => {
     expect(result.rows[1]).toMatchObject({ email: null, callSign: null, term: { endDate: null } });
     // No expiry and no status: planImport works out both.
     expect(result.rows[3]!.term).toEqual({ membershipType: "Individual", startDate: "2020-01-01", endDate: null, status: null });
+  });
+
+  it("refuses a repeated name only when neither row has an email or call sign", () => {
+    const result = checkRows(
+      ["Name", "Email"],
+      rows(["Sam Sample", ""], ["sam sample", ""], ["Sam Sample", "sam@example.org"]),
+      { name: "Name", email: "Email" },
+      TODAY,
+    );
+    expect(result.problems).toEqual([{ row: 3, field: "name", code: "repeated" }]);
   });
 
   it("asks for a membership type on every household row", () => {
