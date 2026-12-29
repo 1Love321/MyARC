@@ -1,9 +1,11 @@
 import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import * as api from "./index.ts";
 import * as schema from "./schema/index.ts";
 
 const eslint = new ESLint();
+// Loading the lint configuration takes seconds under a full parallel run; pay it here, not inside a timed test.
+beforeAll(() => eslint.lintText("", { filePath: "src/app/warm-up.ts" }), 60_000);
 
 async function restrictedImportErrors(code: string, filePath: string) {
   const [result] = await eslint.lintText(code, { filePath });
