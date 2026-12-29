@@ -290,6 +290,29 @@ test("refusals say nothing was changed: a call sign on file, and a status that c
   await page.getByRole("button", { name: a.ask }).click();
   await expect(page.getByRole("alert").filter({ hasText: a.failedTitle })).toContainText(a.errors.status.notAllowed);
   expect(await statusOf(moved.id)).toBe("rejected");
+
+  // A message, which the library would add to any application, is refused once it is decided.
+  const late = await seedApplication(`Ora ${run} late`);
+  await page.goto(`/membership/approvals/${late.id}`);
+  await withClub(clubId, (tx) => changeApplicationStatus(tx, "system", late.id, "rejected", { message: "Decided elsewhere." }));
+  await page.getByLabel(a.message).fill("Are you still interested?");
+  await page.getByRole("button", { name: a.send }).click();
+  await expect(page.getByRole("alert").filter({ hasText: a.failedTitle })).toContainText(a.errors.status.notAllowed);
+  const lateEvents = await withClub(clubId, (tx) => tx.select().from(applicationEvent).where(eq(applicationEvent.applicationId, late.id)));
+  expect(lateEvents.some((event) => event.message === "Are you still interested?")).toBe(false);
+});
+
+test("after a decision the page says whether the applicant was emailed, and ignores an unknown error", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Reads club data; one project is enough.");
+  const { id } = await seedApplication(`Pia ${run} notices`);
+  await signIn(page, await addMember(clubId, "membershipManager"));
+  await page.goto(`/membership/approvals/${id}?saved=message&emailed=notSetUp`);
+  await expect(page.getByText(a.notEmailed)).toBeVisible();
+  await page.goto(`/membership/approvals/${id}?saved=message&emailed=failed`);
+  await expect(page.getByText(a.emailFailed)).toBeVisible();
+  await page.goto(`/membership/approvals/${id}?error=toString`);
+  await expect(page.getByRole("alert").filter({ hasText: a.failedTitle })).toContainText(a.errors.failed);
+  await expectAccessible(page);
 });
 
 test("the membership manager sets a type to automatic approval on the type form", async ({ page }, info) => {

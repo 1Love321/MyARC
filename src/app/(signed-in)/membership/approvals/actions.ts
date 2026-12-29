@@ -1,11 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { withClub } from "@/db";
-import { addApplicationMessage, ApplicationError, approveApplication, changeApplicationStatus, getApplication } from "@/lib/membership";
+import { and, eq } from "drizzle-orm";
+import { application, withClub } from "@/db";
+import { addApplicationMessage, ApplicationError, approveApplication, changeApplicationStatus } from "@/lib/membership";
 import { notifyApplicant, type ApplicantNotice } from "@/lib/membership/notify";
 import { can } from "@/lib/permissions";
 import { viewer } from "../../viewer";
+import { emailOutcome } from "./email-outcome";
 
 const PATH = "/membership/approvals";
 /** What an approver can do to an application, and the email the applicant then gets. */
@@ -32,8 +34,11 @@ export async function decideApplication(form: FormData): Promise<void> {
       else if (intent === "reject") await changeApplicationStatus(tx, person.id, id, "rejected", { message });
       else if (intent === "ask") await changeApplicationStatus(tx, person.id, id, "needs_information", { message });
       else {
-        // Messages go only to applications the queue shows: not drafts nor decided ones.
-        const found = await getApplication(tx, id);
+        // Messages go only to applications the queue shows: not drafts nor decided ones. The row is
+        // locked, so a decision committing at the same moment can't slip in between.
+        const [found] = /^[0-9a-f-]{36}$/i.test(id)
+          ? await tx.select({ status: application.status }).from(application).where(and(eq(application.clubId, clubId), eq(application.id, id))).for("update")
+          : [];
         if (found && ["draft", "approved", "rejected"].includes(found.status)) throw new ApplicationError("status", "notAllowed", "Not open for messages");
         await addApplicationMessage(tx, person.id, id, { message, fromApplicant: false });
       }
@@ -50,9 +55,6 @@ export async function decideApplication(form: FormData): Promise<void> {
   const at = String(Date.now());
   if (error) redirect(`${page}?${new URLSearchParams({ error, intent, at })}`);
   // After the commit, so the applicant never hears about a change that rolled back.
-  const emailed = await notifyApplicant(clubId, id, INTENTS[intent]).then(
-    (sent) => (sent ? "yes" : "notSetUp"),
-    () => "failed",
-  );
+  const emailed = await emailOutcome(() => notifyApplicant(clubId, id, INTENTS[intent]));
   redirect(`${page}?${new URLSearchParams({ saved: intent, emailed, at })}`);
 }

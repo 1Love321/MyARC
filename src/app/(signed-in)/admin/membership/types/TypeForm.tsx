@@ -57,6 +57,7 @@ export function TypeForm({ id, name, values, today, fiscalYearStart }: { id?: st
     "termMonths.wholeYears": t("errors.termMonths.wholeYears"),
     "proration.anniversary": t("errors.proration.anniversary"),
     "eligibilityNotes.tooLong": t("errors.eligibilityNotes.tooLong"),
+    "approvalMode.unknown": t("errors.approvalMode.unknown"),
   };
   const message = (problem: Problem) => messages[`${problem.field}.${problem.code}`] ?? t("errors.fallback");
   const renewalLabels: Record<(typeof RENEWAL_MODELS)[number], string> = {

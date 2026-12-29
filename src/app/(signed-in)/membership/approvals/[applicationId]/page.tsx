@@ -46,7 +46,8 @@ export default async function ApplicationPage({ params, searchParams }: Params &
   const savedKey = SAVED.find((key) => key === saved);
   const savedTitle = { approve: t("saved.approve"), reject: t("saved.reject"), ask: t("saved.ask"), message: t("saved.message") };
   const decided = app.status === "approved" || app.status === "rejected";
-  const errorText = error ? (labels.errors[error] ?? labels.errors.failed) : undefined;
+  // Only the messages the page knows: the address can hold anything.
+  const errorText = error ? (Object.hasOwn(labels.errors, error) ? labels.errors[error] : labels.errors.failed) : undefined;
   const money = (cents: number) => (cents === 0 ? t("free") : formatMoney(cents));
   const details: [string, ReactNode][] = [
     [t("email"), app.email],

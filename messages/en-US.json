@@ -310,6 +310,9 @@
       },
       "eligibilityNotes": {
         "tooLong": "Use 2,000 characters or fewer."
+      },
+      "approvalMode": {
+        "unknown": "Choose who approves applications for this type."
       }
     }
   },
