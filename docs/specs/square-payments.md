@@ -28,7 +28,7 @@ The payer (an applicant or member, on Square's page); the treasurer (refunds and
 
 ## Acceptance criteria
 
-1. (Part 1) The adapter describes four keys: `accessToken` (letters, digits, `-` and `_`, 32 to 256 characters), `locationId` (capital letters and digits, 8 to 32), `webhookSignatureKey` (letters, digits, `-` and `_`, 16 to 128) and `environment` (`sandbox` or `production`).
+1. (Part 1) The adapter describes four keys: `accessToken` (letters, digits, `-` and `_`, 32 to 256 characters), `locationId` (capital letters and digits, 8 to 32), `webhookSignatureKey` (letters, digits, `-` and `_`, 16 to 128) and `environment` (a choice of `production` or `sandbox`, from Part 3).
 2. (Part 1) `testConnection` reads the saved location from the chosen environment with the access token, and answers `ok` on 200, `rejected` on 401, 403 or 404, `unreachable` on a 5xx or no answer and `failed` otherwise.
 3. (Part 1) `createCheckout` for an application or renewal sends Square a payment link with an idempotency key, an order at the saved location with one line item for the amount in cents, the currency and the description, the payer and purpose as order metadata, tipping off and the success address as the redirect, authenticated with the access token and `Square-Version`, and returns Square's address and the link's ID. A currency without two decimal places or an amount that isn't a positive whole number of cents is refused and calls nothing; so is a call while any key is missing or the environment is neither `sandbox` nor `production`.
 4. (Part 1) A webhook is accepted only when `x-square-hmacsha256-signature` is the HMAC-SHA-256, under the saved signature key, of the club's webhook address followed by the exact body bytes. A signature under another key, over another body or another address, a missing header or any missing key is refused (the route answers 400), and Square is not called.
@@ -39,12 +39,12 @@ The payer (an applicant or member, on Square's page); the treasurer (refunds and
 9. (Part 2) A `payout.paid` webhook is recorded once with its amount, currency and arrival date.
 10. (Part 2) A refund started in the app sends Square the payment ID, the amount in the payment's currency and an idempotency key of at most 45 characters derived from the request's, and returns Square's refund ID.
 11. (Part 2) A payment that isn't completed and any other event type answer 200 and are recorded as ignored.
-12. (Part 3) `/admin/payments` lists Square with its four keys, its webhook address and the connection test; all its text comes from `messages/en-US.json`, and the screen passes axe with the WCAG 2.2 AA tags on phone and desktop in light and dark themes.
+12. (Part 3) `/admin/payments` lists Stripe, PayPal and Square, each with whether it is connected and a link to its own page; `/admin/payments/square` shows Square's four keys, its webhook address and the connection test, and an unknown processor's page answers 404; all its text comes from `messages/en-US.json`, and the screen passes axe with the WCAG 2.2 AA tags on phone and desktop in light and dark themes.
 13. Tests use fixtures in `src/lib/payments/fixtures/square/`, signed the way Square signs, and a local HTTP server in place of Square's API; no test calls Square.
 
 ## Screens and states
 
-None of its own. Part 3 adds Square to the payment settings screen (#131), which lists every registered adapter's `credentialFields`, with Square's labels, help, errors and connection test text; the pay buttons belong to the application and renewal screens.
+Part 3 adds Square to the payment settings screen (#131) with Square's labels, help, errors and connection test text. With two processors registered, the screen splits as [payment-settings.md](payment-settings.md) planned: `/admin/payments` lists the processors with their status and a "Set up <processor>" link, and `/admin/payments/<processor>` holds one processor's webhook address, keys and test, so each page has one primary action. Its states are the settings screen's: not connected, saving and testing, invalid keys, saved and tested. The pay buttons belong to the application and renewal screens.
 
 ## Settings
 
@@ -72,9 +72,10 @@ None blocking. Square's documentation (developer.squareup.com) and API were not 
 - A refund's amount is taken in its own currency without comparing it with the payment's, because Square refunds a payment only in the payment's currency (unverified) and `ProviderEvent` carries no refund currency. A payment, refund or payout in a currency without cents (such as JPY) is refused (the route answers 400).
 - An event whose payment or refund isn't `COMPLETED` is ignored before anything else in it is read, so a failed payment missing its amounts is still answered 200.
 - The payer and purpose travel as order metadata, read with one extra call per completed payment, because a payment carries its order's ID but not its metadata.
-- `environment` is a key on the settings screen like the others, typed as `sandbox` or `production`, because `credentialFields` describes only text keys.
+- `environment` is a setting rather than a secret: it uses the `choices` field kind the PayPal adapter added (`production` or `sandbox`), so the settings screen offers it as a choice and shows the saved one. The location ID isn't secret either, so it is marked `secret: false` and shows as it is typed (never once saved); the access token and signature key stay masked.
+- On the list page a connected processor's link reads "Change <processor> settings", an unconnected one's "Set up <processor>". A processor page's title is "<processor> – Payments".
 - Calls time out after 20 seconds and are not retried by the app; Square retries webhooks that fail.
 - "Checkout" in the glossary means lending an item; here it is only the interface's `createCheckout`. No interface text uses the word.
 - No new table, so nothing new for the full data export; payments, refunds and payouts are already in it (#130).
 - The tests point the adapter at a local server through `setSquareBaseUrlForTests`, a module-level override that production code never sets.
-- The work comes in three pull requests to stay near 400 changed lines: Part 1 (this spec, ADR 0029, the webhook address for adapters, keys, the connection test, checkout and webhook verification; the adapter is not registered yet), Part 2 (payments, refunds, payouts and refunds from the app) and Part 3 (registration and the settings screen text). Only Part 3 closes the issue.
+- The work comes in three pull requests to stay near 400 changed lines: Part 1 (this spec, ADR 0029, the webhook address for adapters, keys, the connection test, checkout and webhook verification; the adapter is not registered yet), Part 2 (payments, refunds, payouts and refunds from the app) and Part 3 (registration, the settings screen text and the split of the settings screen into one page per processor). Only Part 3 closes the issue.
