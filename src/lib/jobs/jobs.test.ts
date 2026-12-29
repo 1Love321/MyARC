@@ -75,14 +75,15 @@ describe("enqueue", () => {
       retryDelay: 30,
       retryBackoff: true,
       retryDelayMax: 3600,
+      expireInSeconds: 15 * 60,
       deleteAfterSeconds: 30 * 24 * 60 * 60,
     });
   });
 
   it("creates a missing queue with the retry policy passed in, and leaves an existing queue's policy alone", async () => {
     const name = `test.${run}.created`;
-    await enqueue(clubA, name, {}, { retry: { limit: 5, delaySeconds: 60 } });
-    expect(await inspector.getQueue(name)).toMatchObject({ retryLimit: 5, retryDelay: 60 });
+    await enqueue(clubA, name, {}, { retry: { limit: 5, delaySeconds: 60, expireSeconds: 4 * 60 * 60 } });
+    expect(await inspector.getQueue(name)).toMatchObject({ retryLimit: 5, retryDelay: 60, expireInSeconds: 4 * 60 * 60 });
     await enqueue(clubA, name, {}, { retry: { limit: 9 } });
     expect(await inspector.getQueue(name)).toMatchObject({ retryLimit: 5 });
   });

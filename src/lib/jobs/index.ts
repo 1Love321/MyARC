@@ -25,6 +25,8 @@ export interface RetryPolicy {
   /** Double the delay after each failed try. */
   backoff?: boolean;
   maxDelaySeconds?: number;
+  /** How long one try may run before it counts as failed and is retried. 15 minutes by default. */
+  expireSeconds?: number;
 }
 
 export interface JobSummary {
@@ -45,7 +47,7 @@ interface StoredData {
 
 const SCHEMA = "pgboss";
 const KEEP_FINISHED_SECONDS = 30 * 24 * 60 * 60;
-const DEFAULT_RETRY: Required<RetryPolicy> = { limit: 3, delaySeconds: 30, backoff: true, maxDelaySeconds: 60 * 60 };
+const DEFAULT_RETRY: Required<RetryPolicy> = { limit: 3, delaySeconds: 30, backoff: true, maxDelaySeconds: 60 * 60, expireSeconds: 15 * 60 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NAME = /^[a-z0-9][a-z0-9._-]*$/;
 const PER_QUEUE_LIMIT = 100;
@@ -97,6 +99,7 @@ function queueOptions(retry: RetryPolicy) {
     retryBackoff: policy.backoff,
     // pg-boss allows a maximum delay only with backoff; null clears one set earlier.
     retryDelayMax: policy.backoff ? policy.maxDelaySeconds : null,
+    expireInSeconds: policy.expireSeconds,
     deleteAfterSeconds: KEEP_FINISHED_SECONDS,
   };
 }

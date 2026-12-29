@@ -111,5 +111,11 @@ export const settingRegistry = {
     default: { enabled: false, endpoint: "", region: "", bucket: "", accessKeyId: "" },
     secret: false,
   }),
+  /** Where the worker downloads the FCC's weekly amateur license file (P1-15, docs/specs/fcc-license-data.md). */
+  "fcc.licenseDataAddress": defineSetting({
+    schema: z.url({ protocol: /^https?$/ }),
+    default: "https://data.fcc.gov/download/pub/uls/complete/l_amat.zip",
+    secret: false,
+  }),
   "backup.storageSecretKey": defineSetting({ schema: z.string(), default: "", secret: true }),
 };
