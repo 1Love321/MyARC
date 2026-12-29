@@ -36,11 +36,14 @@ for (const colorScheme of ["light", "dark"] as const) {
       await addMembershipType(clubId, { name: `Full N0CALL ${tag}`, priceCents: 2400, termMonths: 12, renewalModel: "calendar_year" });
       await addMembershipType(clubId, { name: `Life N0CALL ${tag}`, priceCents: 0, termMonths: null });
       await addMembershipType(clubId, { name: `Old N0CALL ${tag}`, priceCents: 1500, termMonths: 6, renewalModel: "anniversary", retired: true });
+      await addMembershipType(clubId, { name: `Club N0CALL ${tag}`, priceCents: 5000, termMonths: 24, renewalModel: "fiscal_year" });
 
       await signIn(page, await addMember(clubId, "membershipManager"));
-      await page.getByRole("link", { name: messages.nav.membershipTypes, includeHidden: true }).first().dispatchEvent("click");
+      // The item is in the officers group of the menu.
+      const officers = page.getByRole("list", { name: messages.nav.officers, includeHidden: true }).first();
+      await officers.getByRole("link", { name: messages.nav.membershipTypes, includeHidden: true }).first().dispatchEvent("click");
       await expect(page.getByRole("heading", { level: 1, name: m.title })).toBeVisible();
-      await expect(page.getByText(/\d+ membership types?, \d+ retired\./)).toBeVisible();
+      await expect(page.getByText(/^\d+ membership types, \d+ retired\./)).toBeVisible();
       await expect(page.getByRole("link", { name: m.add })).toHaveAttribute("href", "/admin/membership/types/new");
 
       const full = page.getByRole("row", { name: new RegExp(`^Full N0CALL ${tag}`) });
@@ -56,6 +59,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       const old = page.getByRole("row", { name: new RegExp(`^Old N0CALL ${tag}`) });
       await expect(old.getByRole("cell", { name: "6 months from joining" })).toBeVisible();
       await expect(old.getByText(m.retired)).toBeVisible();
+
+      const club = page.getByRole("row", { name: new RegExp(`^Club N0CALL ${tag}`) });
+      await expect(club.getByRole("cell", { name: "2 fiscal years" })).toBeVisible();
+
+      // Ordered by name, retired types included.
+      const names = (await page.getByRole("row").allTextContents()).filter((text) => text.includes(tag)).map((text) => text.slice(0, 4));
+      expect(names).toEqual(["Club", "Full", "Life", "Old "]);
       await expect(old.getByRole("link")).toHaveCount(0);
 
       await expectAccessible(page);

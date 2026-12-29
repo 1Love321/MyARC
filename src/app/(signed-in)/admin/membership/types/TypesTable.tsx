@@ -28,7 +28,7 @@ export function TypesTable({ rows }: { rows: TypeRow[] }) {
         </div>
       ),
     },
-    { id: "price", name: t("price"), cell: (row) => row.price },
+    { id: "price", name: t("price"), numeric: true, cell: (row) => row.price },
     { id: "term", name: t("term"), cell: (row) => row.term },
   ];
   return <DataTable label={t("title")} columns={columns} rows={rows} empty={t("empty")} />;

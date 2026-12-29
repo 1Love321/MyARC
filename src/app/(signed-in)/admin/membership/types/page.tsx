@@ -52,9 +52,12 @@ export default async function MembershipTypesPage() {
         </Link>
       </div>
       <div className={styles.page}>
-        <p className="ma-muted">
-          {t("count", { count: rows.length, retired })} {t("intro")}
-        </p>
+        {/* With no types, the table's empty state says what to do first. */}
+        {rows.length > 0 && (
+          <p className="ma-muted">
+            {t("count", { count: rows.length, retired })} {t("intro")}
+          </p>
+        )}
         <TypesTable rows={rows} />
       </div>
     </SignedInShell>

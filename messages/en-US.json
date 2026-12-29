@@ -188,7 +188,7 @@
   "membershipTypes": {
     "title": "Membership types",
     "intro": "What the club offers new and renewing members. Retired types stay on existing terms.",
-    "count": "{count, plural, =0 {No membership types} one {# membership type} other {# membership types}}, {retired} retired.",
+    "count": "{count, plural, one {# membership type} other {# membership types}}{retired, plural, =0 {.} other {, # retired.}}",
     "add": "Add membership type",
     "name": "Membership type",
     "price": "Price",
@@ -201,7 +201,7 @@
     "termCalendar": "{years, plural, one {Calendar year} other {# calendar years}}",
     "termFiscal": "{years, plural, one {Fiscal year} other {# fiscal years}}",
     "termAnniversary": "{months, plural, one {# month} other {# months}} from joining",
-    "empty": "No membership types yet. Add one so people can join."
+    "empty": "No membership types yet. Add your club’s first membership type so people can apply to join."
   },
   "officerHistory": {
     "title": "Officer history",
