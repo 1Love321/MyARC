@@ -33,3 +33,4 @@ Each decision starts as **Proposed**, copied from the planning documents. When t
 | [0023](0023-email-libraries.md) | Email libraries: nodemailer, and fetch for Brevo | Accepted |
 | [0024](0024-s3-client.md) | S3 client: @aws-sdk/client-s3 | Accepted |
 | [0025](0025-stripe-library.md) | Stripe client: stripe | Accepted |
+| [0026](0026-ham-club-online-import.md) | No Ham Club Online import preset | Accepted |
