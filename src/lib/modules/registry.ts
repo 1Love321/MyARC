@@ -52,7 +52,7 @@ export const builtinModules = [
     permissions: definePermissions("finance", ["view", "post"]),
     menu: [{ href: "/admin/payments", label: "payments", icon: CreditCard, group: "officers", permission: "finance.post" }],
   }),
-  defineModule({ key: "directory", permissions: definePermissions("directory", ["view"]) }),
+  defineModule({ key: "directory", permissions: definePermissions("directory", ["view", "viewAll"]) }),
 ] as const;
 
 const added = new Map<string, ModuleDefinition>();

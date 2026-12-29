@@ -29,6 +29,7 @@ export const EXPORT_TABLES: readonly PgTable[] = [
   schema.householdMember,
   schema.membershipTerm,
   schema.memberRecord,
+  schema.rosterPreference,
   schema.memberImport,
   schema.importMapping,
   schema.applicationField,
