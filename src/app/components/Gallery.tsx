@@ -3,9 +3,12 @@ import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Form } from "react-aria-components";
-import { Alert, Button, Checkbox, ConfirmDialog, Select, StatusBadge, TextField } from "@/ui";
+import { Alert, Button, Checkbox, ConfirmDialog, RadioGroup, Select, StatusBadge, TextField } from "@/ui";
 import styles from "./gallery.module.css";
 import { MembersTable } from "./MembersTable";
+
+const INDIVIDUAL = "individual";
+const FAMILY = "family";
 
 export function Gallery() {
   const t = useTranslations("components");
@@ -13,6 +16,7 @@ export function Gallery() {
   const [status, setStatus] = useState("");
   const [sent, setSent] = useState(false);
   const [state, setState] = useState<string | null>(null);
+  const [membership, setMembership] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
@@ -49,6 +53,18 @@ export function Gallery() {
             validate={(value) => (value.trim() ? null : t("callsignError"))}
           />
           <Checkbox name="directory">{t("directoryLabel")}</Checkbox>
+          <RadioGroup
+            label={t("radioLabel")}
+            name="membership"
+            isRequired
+            errorMessage={t("radioError")}
+            value={membership}
+            onChange={setMembership}
+            options={[
+              { id: INDIVIDUAL, label: t("radioIndividual"), details: t("radioIndividualDetails") },
+              { id: FAMILY, label: t("radioFamily"), details: t("radioFamilyDetails") },
+            ]}
+          />
           <div className={styles.row}>
             <Button type="submit" variant="primary">
               {t("save")}
