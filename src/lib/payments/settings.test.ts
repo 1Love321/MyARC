@@ -85,8 +85,8 @@ describe("reading payment settings", () => {
     expect(await read()).toEqual({
       addressIsLocal: false,
       providers: [
-        { name: "stripe", fields: [{ key: "secretKey", saved: false }, { key: "webhookSecret", saved: false }], connected: false, webhookUrl: "https://members.example.org/api/payments/stripe/webhook" },
-        { name: "test", fields: [{ key: "webhookSecret", saved: false }], connected: false, webhookUrl: "https://members.example.org/api/payments/test/webhook" },
+        { name: "stripe", fields: [{ key: "secretKey", saved: false, secret: true }, { key: "webhookSecret", saved: false, secret: true }], connected: false, webhookUrl: "https://members.example.org/api/payments/stripe/webhook" },
+        { name: "test", fields: [{ key: "webhookSecret", saved: false, secret: true }], connected: false, webhookUrl: "https://members.example.org/api/payments/test/webhook" },
       ],
     });
   });
@@ -100,7 +100,7 @@ describe("reading payment settings", () => {
 
   it("lists the registered processors by default, without the unit-test adapter", async () => {
     const view = await withClub(clubId, (tx) => readPaymentSettings(tx, clubId));
-    expect(view.providers.map((provider) => provider.name)).toEqual(["stripe", "paypal"]);
+    expect(view.providers.map((provider) => provider.name)).toEqual(["stripe", "paypal", "square"]);
   });
 });
 
@@ -258,10 +258,10 @@ describe("a key with choices", () => {
     await withClub(clubId, (tx) => savePaymentCredentials(tx, clubId, treasurer, "paypal", paypal, { providers: { paypal: paypalProvider } }));
     const view = await withClub(clubId, (tx) => readPaymentSettings(tx, clubId, { providers: { paypal: paypalProvider } }));
     expect(view.providers[0]?.fields).toEqual([
-      { key: "clientId", saved: true },
-      { key: "clientSecret", saved: true },
-      { key: "webhookId", saved: true },
-      { key: "environment", saved: true, choices: ["live", "sandbox"], value: "sandbox" },
+      { key: "clientId", saved: true, secret: true },
+      { key: "clientSecret", saved: true, secret: true },
+      { key: "webhookId", saved: true, secret: true },
+      { key: "environment", saved: true, secret: false, choices: ["live", "sandbox"], value: "sandbox" },
     ]);
     expect(JSON.stringify(view)).not.toContain("SAMPLE-client");
     await setSetting(clubId, "payments.credentials", {});
