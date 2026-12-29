@@ -109,9 +109,10 @@ export async function notifyApprovers(clubId: string): Promise<number> {
   }
 }
 
-/** What the applicant hears about: a request for information, a message, or the decision. */
-export type ApplicantNotice = "needsInformation" | "message" | "approved" | "rejected";
+/** What the applicant hears about: their application arriving, a request for information, a message, or the decision. */
+export type ApplicantNotice = "received" | "needsInformation" | "message" | "approved" | "rejected";
 const APPLICANT_TEMPLATES: Record<ApplicantNotice, EmailTemplate> = {
+  received: "applicationReceived",
   needsInformation: "applicationNeedsInformation",
   message: "applicationMessage",
   approved: "applicationApproved",
