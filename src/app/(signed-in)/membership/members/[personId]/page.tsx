@@ -39,7 +39,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
   const t = await getTranslations("members");
   const labels = await memberLabels();
   const timeZone = await getSetting(clubId, "club.timeZone");
-  const { name, record, terms, household, canManage } = data;
+  const { name, record, terms, household, canManage, contact } = data;
   const date = (value: string | null, empty: string) => (value ? formatCalendarDate(value) : empty);
   const callSign = record.callSign && <span className="ma-callsign">{record.callSign}</span>;
   const details: [string, ReactNode][] = [
@@ -56,6 +56,12 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
       <div className="ma-pagehead">
         <h1 className="ma-title-1">{name}
           {callSign && <> · {callSign}</>}</h1>
+        {/* One edit page for the license, ARRL and contact details, so its button sits above every section. */}
+        {canManage && (
+          <Link className="ma-btn" href={`/membership/members/${personId}/edit`}>
+            {t("edit")}
+          </Link>
+        )}
       </div>
       <div className={styles.page}>
         {saved !== undefined && (
@@ -77,14 +83,31 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
               </div>
             ))}
           </dl>
-          {canManage && (
-            <p>
-              <Link className="ma-btn" href={`/membership/members/${personId}/edit`}>
-                {t("edit")}
-              </Link>
-            </p>
-          )}
         </section>
+        {contact && (
+          <section className={styles.section} aria-labelledby="contact">
+            <h2 id="contact" className="ma-title-2">
+              {t("contact")}
+            </h2>
+            <dl className={styles.details}>
+              {(
+                [
+                  [t("email"), contact.email, contact.hidden.hideEmail],
+                  [t("phone"), contact.phone, contact.hidden.hidePhone],
+                  [t("address"), contact.address, contact.hidden.hideAddress],
+                ] as const
+              ).map(([term, value, hidden]) => (
+                <div key={term}>
+                  <dt>{term}</dt>
+                  <dd className={styles.contactValue}>
+                    {value || t("notSet")}
+                    {hidden && <span className={`ma-help ${styles.hiddenNote}`}>{t("hiddenFromMembers")}</span>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
         <section className={styles.section} aria-labelledby="terms">
           <h2 id="terms" className="ma-title-2">
             {t("terms")}
