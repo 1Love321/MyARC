@@ -9,6 +9,7 @@ import { migrate } from "../../src/db/migrate.ts";
 import { createUserForPerson } from "../../src/lib/auth/index.ts";
 import { installedClubId } from "../../src/lib/install/index.ts";
 import { createApplicationField, createMembershipType, listApplications, listMembershipTypes, retireMembershipType, type MembershipTypeInput } from "../../src/lib/membership/index.ts";
+import { setModuleEnabled } from "../../src/lib/modules/index.ts";
 import { grantRole, revokeRole, seedDefaultRoles } from "../../src/lib/permissions/index.ts";
 import { createPosition, movePosition } from "../../src/lib/positions/index.ts";
 import { getSetting, setSetting } from "../../src/lib/settings/index.ts";
@@ -227,4 +228,14 @@ export async function addFccLicense(callSign: string, name: string, licenseClass
 /** The club's applications from this email address, newest first. */
 export async function applicationsFrom(clubId: string, email: string) {
   return (await withClub(clubId, (tx) => listApplications(tx))).filter((application) => application.email === email);
+}
+
+/** Switches the membership module on or off for the club. */
+export async function setMembershipModule(clubId: string, on: boolean): Promise<void> {
+  await withClub(clubId, (tx) => setModuleEnabled(tx, "system", "membership", on));
+}
+
+/** Retires one of the club's membership types. */
+export async function retireType(clubId: string, typeId: string): Promise<void> {
+  await withClub(clubId, (tx) => retireMembershipType(tx, "system", typeId));
 }
