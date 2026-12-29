@@ -169,6 +169,13 @@
       "when": 1798564640612,
       "tag": "0023_import_kinds",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798568372965,
+      "tag": "0024_manual_payments",
+      "breakpoints": true
     }
   ]
 }
