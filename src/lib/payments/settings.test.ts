@@ -1,0 +1,245 @@
+import { randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { and, eq } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { auditEntry, club, person, role, setting, withClub } from "@/db";
+import { migrate } from "@/db/migrate";
+import { setModuleEnabled } from "@/lib/modules";
+import { grantRole, seedDefaultRoles } from "@/lib/permissions";
+import { generateMasterKey } from "@/lib/secrets";
+import { getSetting, setSetting } from "@/lib/settings";
+import feeData from "./fee-guidance.json" with { type: "json" };
+import { feeGuidance, PaymentSettingsError, readPaymentSettings, savePaymentCredentials, testPaymentConnection } from "./settings.ts";
+import { setStripeEndpointForTests, stripeProvider } from "./stripe.ts";
+import { testProvider } from "./test-adapter.ts";
+
+// Sample keys only. Stripe is a local HTTP server standing in for api.stripe.com: no live call.
+const clubId = randomUUID();
+const treasurer = randomUUID();
+const member = randomUUID();
+const keyDir = mkdtempSync(join(tmpdir(), "myarc-payment-settings-"));
+const providers = { stripe: stripeProvider, test: testProvider };
+const options = { providers };
+const SECRET_KEY = "sk_test_SAMPLEonlyN0CALL";
+const WEBHOOK_SECRET = "whsec_SAMPLEonlyN0CALL";
+
+let server: Server;
+let balanceStatus = 200;
+let calls = 0;
+
+const save = (personId: string, name: string, input: Record<string, string>) =>
+  withClub(clubId, (tx) => savePaymentCredentials(tx, clubId, personId, name, input, options));
+const read = () => withClub(clubId, (tx) => readPaymentSettings(tx, clubId, options));
+const saveError = (promise: Promise<unknown>) => promise.then(() => null, (error: unknown) => error as PaymentSettingsError);
+const audits = () =>
+  withClub(clubId, (tx) => tx.select().from(auditEntry).where(and(eq(auditEntry.clubId, clubId), eq(auditEntry.action, "setting.update"))));
+
+beforeAll(async () => {
+  server = createServer((request, response) => {
+    calls++;
+    const ok = request.url === "/v1/balance" && balanceStatus === 200;
+    response.writeHead(ok ? 200 : balanceStatus, { "content-type": "application/json" });
+    response.end(JSON.stringify(ok ? { object: "balance", available: [], pending: [] } : { error: { type: "invalid_request_error", message: "Invalid API Key provided" } }));
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  setStripeEndpointForTests({ host: "127.0.0.1", port: (server.address() as AddressInfo).port, protocol: "http" });
+  const keyPath = join(keyDir, "master");
+  writeFileSync(keyPath, generateMasterKey());
+  process.env.MYARC_KEY_PATH = keyPath;
+  await migrate();
+  await withClub(clubId, async (tx) => {
+    await tx.insert(club).values({ id: clubId, name: "Sample Club" });
+    await seedDefaultRoles(tx, "system");
+    await setModuleEnabled(tx, "system", "finance", true);
+    await tx.insert(person).values([
+      { id: treasurer, clubId, name: "Alice N0CALL", email: "alice-n0call@example.org" },
+      { id: member, clubId, name: "Bob N0CALL", email: "bob-n0call@example.org" },
+    ]);
+    const [found] = await tx.select({ id: role.id }).from(role).where(eq(role.key, "treasurer"));
+    await grantRole(tx, "system", found!.id, { person: treasurer });
+  });
+});
+
+beforeEach(async () => {
+  balanceStatus = 200;
+  calls = 0;
+  await setSetting(clubId, "payments.credentials", {});
+  await setSetting(clubId, "club.address", "https://members.example.org");
+});
+
+afterAll(async () => {
+  setStripeEndpointForTests(undefined);
+  await new Promise((done) => server.close(done));
+  await withClub(clubId, (tx) => tx.delete(setting).where(eq(setting.clubId, clubId)));
+  delete process.env.MYARC_KEY_PATH;
+  rmSync(keyDir, { recursive: true, force: true });
+});
+
+describe("reading payment settings", () => {
+  it("lists each processor's keys as not saved, not connected, with its webhook address", async () => {
+    expect(await read()).toEqual({
+      addressIsLocal: false,
+      providers: [
+        { name: "stripe", fields: [{ key: "secretKey", saved: false }, { key: "webhookSecret", saved: false }], connected: false, webhookUrl: "https://members.example.org/api/payments/stripe/webhook" },
+        { name: "test", fields: [{ key: "webhookSecret", saved: false }], connected: false, webhookUrl: "https://members.example.org/api/payments/test/webhook" },
+      ],
+    });
+  });
+
+  it("says when the club's address is local, so a processor can't reach it", async () => {
+    await setSetting(clubId, "club.address", "http://localhost:3000");
+    const view = await read();
+    expect(view.addressIsLocal).toBe(true);
+    expect(view.providers[0]!.webhookUrl).toBe("http://localhost:3000/api/payments/stripe/webhook");
+  });
+
+  it("lists the registered processors by default, without the unit-test adapter", async () => {
+    const view = await withClub(clubId, (tx) => readPaymentSettings(tx, clubId));
+    expect(view.providers.map((provider) => provider.name)).toEqual(["stripe"]);
+  });
+});
+
+describe("saving keys", () => {
+  it("stores the keys encrypted, shows only that they are saved, and audits without values", async () => {
+    await save(treasurer, "stripe", { secretKey: ` ${SECRET_KEY} `, webhookSecret: WEBHOOK_SECRET });
+    expect(await getSetting(clubId, "payments.credentials")).toEqual({ stripe: { secretKey: SECRET_KEY, webhookSecret: WEBHOOK_SECRET } });
+    const view = await read();
+    expect(view.providers[0]).toMatchObject({ connected: true, fields: [{ key: "secretKey", saved: true }, { key: "webhookSecret", saved: true }] });
+    expect(JSON.stringify(view)).not.toContain("SAMPLEonly");
+    const [row] = await withClub(clubId, (tx) => tx.select().from(setting).where(and(eq(setting.clubId, clubId), eq(setting.key, "payments.credentials"))));
+    expect(row!.isSecret).toBe(true);
+    expect(JSON.stringify(row!.value)).not.toContain("SAMPLEonly");
+    const entries = (await audits()).filter((entry) => entry.actor === treasurer);
+    expect(entries).toHaveLength(1);
+    expect(JSON.stringify(entries)).not.toContain("SAMPLEonly");
+  });
+
+  it("keeps a saved key when its field is blank and writes nothing when nothing changed", async () => {
+    await save(treasurer, "stripe", { secretKey: SECRET_KEY, webhookSecret: WEBHOOK_SECRET });
+    const before = (await audits()).length;
+    await save(treasurer, "stripe", { secretKey: "", webhookSecret: "  " });
+    expect((await audits()).length).toBe(before);
+    await save(treasurer, "stripe", { secretKey: "rk_live_SAMPLEonlyN0CALL", webhookSecret: "" });
+    expect(await getSetting(clubId, "payments.credentials")).toEqual({ stripe: { secretKey: "rk_live_SAMPLEonlyN0CALL", webhookSecret: WEBHOOK_SECRET } });
+  });
+
+  it("saves two processors' keys at the same time without losing either", async () => {
+    // The first save stays uncommitted while the second starts, which must wait for it rather than read the old value.
+    let commit = () => {};
+    const committed = new Promise<void>((done) => (commit = done));
+    let written = () => {};
+    const firstWritten = new Promise<void>((done) => (written = done));
+    const first = withClub(clubId, async (tx) => {
+      await savePaymentCredentials(tx, clubId, treasurer, "test", { webhookSecret: "sample-test-secret" }, options);
+      written();
+      await committed;
+    });
+    await firstWritten;
+    const second = save(treasurer, "stripe", { secretKey: SECRET_KEY, webhookSecret: WEBHOOK_SECRET });
+    await new Promise((done) => setTimeout(done, 100));
+    commit();
+    await Promise.all([first, second]);
+    expect(Object.keys(await getSetting(clubId, "payments.credentials")).sort()).toEqual(["stripe", "test"]);
+  });
+
+  it("leaves the other processors' keys as they were", async () => {
+    await save(treasurer, "test", { webhookSecret: "sample-test-secret" });
+    await save(treasurer, "stripe", { secretKey: SECRET_KEY, webhookSecret: WEBHOOK_SECRET });
+    expect(await getSetting(clubId, "payments.credentials")).toEqual({
+      test: { webhookSecret: "sample-test-secret" },
+      stripe: { secretKey: SECRET_KEY, webhookSecret: WEBHOOK_SECRET },
+    });
+  });
+
+  it("names each key that is missing or in the wrong format and saves nothing", async () => {
+    const missing = await saveError(save(treasurer, "stripe", { secretKey: SECRET_KEY, webhookSecret: "" }));
+    expect(missing).toMatchObject({ reason: "invalid", fields: ["webhookSecret"] });
+    const wrong = await saveError(save(treasurer, "stripe", { secretKey: "pk_test_SAMPLEonlyN0CALL", webhookSecret: "sample" }));
+    expect(wrong).toMatchObject({ reason: "invalid", fields: ["secretKey", "webhookSecret"] });
+    const tooLong = await saveError(save(treasurer, "stripe", { secretKey: `sk_${"a".repeat(4100)}`, webhookSecret: WEBHOOK_SECRET }));
+    expect(tooLong).toMatchObject({ reason: "invalid", fields: ["secretKey"] });
+    expect(await getSetting(clubId, "payments.credentials")).toEqual({});
+  });
+
+  it("refuses someone without finance.post, and an unknown processor", async () => {
+    expect(await saveError(save(member, "stripe", { secretKey: SECRET_KEY, webhookSecret: WEBHOOK_SECRET }))).toMatchObject({ reason: "forbidden" });
+    expect(await saveError(save(treasurer, "square", { accessToken: "sample" }))).toMatchObject({ reason: "unknown" });
+    expect(await saveError(save(treasurer, "constructor", {}))).toMatchObject({ reason: "unknown" });
+    expect(await getSetting(clubId, "payments.credentials")).toEqual({});
+  });
+
+  it("refuses the treasurer while the finance module is off", async () => {
+    await withClub(clubId, (tx) => setModuleEnabled(tx, "system", "finance", false));
+    try {
+      expect(await saveError(save(treasurer, "stripe", { secretKey: SECRET_KEY, webhookSecret: WEBHOOK_SECRET }))).toMatchObject({ reason: "forbidden" });
+      expect(await testPaymentConnection(clubId, treasurer, "stripe", options)).toEqual({ ok: false, reason: "forbidden" });
+    } finally {
+      await withClub(clubId, (tx) => setModuleEnabled(tx, "system", "finance", true));
+    }
+  });
+});
+
+describe("testing the connection", () => {
+  const saveStripe = () => save(treasurer, "stripe", { secretKey: SECRET_KEY, webhookSecret: WEBHOOK_SECRET });
+
+  it("says Stripe accepted the saved keys", async () => {
+    await saveStripe();
+    expect(await testPaymentConnection(clubId, treasurer, "stripe", options)).toEqual({ ok: true });
+    expect(calls).toBe(1);
+  });
+
+  it("says Stripe refused a key it doesn't accept or that lacks permission", async () => {
+    await saveStripe();
+    balanceStatus = 401;
+    expect(await testPaymentConnection(clubId, treasurer, "stripe", options)).toEqual({ ok: false, reason: "rejected" });
+    balanceStatus = 403;
+    expect(await testPaymentConnection(clubId, treasurer, "stripe", options)).toEqual({ ok: false, reason: "rejected" });
+  });
+
+  it("says Stripe couldn't be reached", async () => {
+    await saveStripe();
+    balanceStatus = 503;
+    expect(await testPaymentConnection(clubId, treasurer, "stripe", options)).toEqual({ ok: false, reason: "unreachable" });
+    setStripeEndpointForTests({ host: "127.0.0.1", port: 9, protocol: "http" });
+    try {
+      expect(await testPaymentConnection(clubId, treasurer, "stripe", options)).toEqual({ ok: false, reason: "unreachable" });
+    } finally {
+      setStripeEndpointForTests({ host: "127.0.0.1", port: (server.address() as AddressInfo).port, protocol: "http" });
+    }
+  });
+
+  it("tells another error from Stripe apart from one it couldn't be reached for", async () => {
+    await saveStripe();
+    balanceStatus = 400;
+    expect(await testPaymentConnection(clubId, treasurer, "stripe", options)).toEqual({ ok: false, reason: "failed" });
+    balanceStatus = 429;
+    expect(await testPaymentConnection(clubId, treasurer, "stripe", options)).toEqual({ ok: false, reason: "failed" });
+  });
+
+  it("asks for the keys first, calling nothing, when a key isn't saved", async () => {
+    expect(await testPaymentConnection(clubId, treasurer, "stripe", options)).toEqual({ ok: false, reason: "notSaved" });
+    expect(calls).toBe(0);
+  });
+
+  it("refuses someone without finance.post and an unknown processor", async () => {
+    await saveStripe();
+    expect(await testPaymentConnection(clubId, member, "stripe", options)).toEqual({ ok: false, reason: "forbidden" });
+    expect(await testPaymentConnection(clubId, treasurer, "square", options)).toEqual({ ok: false, reason: "unknown" });
+    expect(calls).toBe(0);
+  });
+});
+
+describe("fee guidance", () => {
+  it("has an entry for Stripe, Square and PayPal with an https source and a date, and no figure", () => {
+    expect(feeGuidance.map((entry) => entry.provider)).toEqual(["stripe", "square", "paypal"]);
+    for (const entry of feeGuidance) {
+      expect(entry.source).toMatch(/^https:\/\//);
+      expect(entry.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    expect(JSON.stringify(feeData)).not.toMatch(/%|\$|\d+\.\d+/);
+  });
+});
