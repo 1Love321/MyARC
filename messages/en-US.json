@@ -138,6 +138,66 @@
     "passkeyFailedTitle": "Your passkey couldn't be used",
     "passkeyFailedBody": "It may have been removed, or the connection failed. Send a code to sign in instead."
   },
+  "join": {
+    "pageTitle": "Apply for membership · {clubName}",
+    "myarc": "MyARC",
+    "title": "Apply for membership",
+    "closed": "The club isn't taking applications online right now. Ask a club officer how to join.",
+    "progress": "Step {step} of {total}",
+    "steps": {
+      "type": "Choose a membership type",
+      "details": "Your details",
+      "check": "Check your answers"
+    },
+    "intro": {
+      "type": "Choose the membership type you're applying for.",
+      "details": "Your call sign and license details are optional: leave them empty if you aren't licensed yet.",
+      "check": "Check your answers, then send your application. You'll get an email with a link to follow it."
+    },
+    "problem": "There's a problem with your answers",
+    "failed": {
+      "expired": "This form was open too long. Send it again: your answers are still here.",
+      "tooFast": "That was sent very quickly. Wait a few seconds, then send it again.",
+      "rateLimited": "Too many applications have come from your connection in the last hour. Try again later.",
+      "closed": "The club isn't taking applications online right now. Nothing was sent.",
+      "network": "Your application couldn't be sent. Check your connection and send it again: your answers are still here.",
+      "retired": "That membership type is no longer offered. Load this page again to see the types on offer: nothing was sent."
+    },
+    "type": "Membership type",
+    "typeDetails": "{price}. {term}.",
+    "typeEligibility": "Who can apply: {notes}",
+    "callSign": "Call sign",
+    "callSignHelp": "Optional. Leave it empty if you don't have a license yet.",
+    "name": "Name",
+    "email": "Email",
+    "emailHelp": "The link to your application is sent here.",
+    "licenseClass": "License class",
+    "noClass": "No license, or not sure",
+    "licenseExpiresOn": "License expiry date",
+    "licenseExpiresOnHelp": "Optional. Year, month and day, such as 2030-06-30.",
+    "optionalHelp": "Optional.",
+    "notGiven": "Not given",
+    "change": "Change",
+    "changeLabel": "Change {field}",
+    "website": "Leave this empty",
+    "continue": "Continue",
+    "back": "Back",
+    "send": "Send application",
+    "sending": "Sending application…",
+    "sentTitle": "Application sent",
+    "sent": "{clubName} has your application.",
+    "sentEmail": "A link was sent to {email}. Use it to see where your application stands and to answer any questions from the club.",
+    "sentNoEmail": "The club can't send email yet, so no link was sent. The club will contact you at {email}.",
+    "errors": {
+      "type": "Choose a membership type.",
+      "callSign": "Enter a call sign of letters, digits and /, such as N0CALL, or leave it empty.",
+      "name": "Enter your name.",
+      "email": "Enter an email address with a domain, such as n0call@example.org.",
+      "licenseClass": "Choose a license class, or No license.",
+      "licenseExpiresOn": "Enter the date as year, month and day, such as 2030-06-30, or leave it empty.",
+      "tooLong": "This is too long. Shorten it to 200 characters for a name, or 254 for an email address."
+    }
+  },
   "email": {
     "test": {
       "subject": "Test email from {clubName}",
