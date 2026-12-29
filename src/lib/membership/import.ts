@@ -32,6 +32,10 @@ export async function createMemberImport(tx: ClubTransaction, actor: string, fil
   const clubId = await currentClub(tx);
   await assertPerson(tx, clubId, actor);
   if (bytes.length > MAX_IMPORT_BYTES) throw new ImportFileError("tooBig", "The file is larger than 2 MB");
+  // A spreadsheet (xlsx is a zip, xls a compound file) or any file with NUL bytes isn't text.
+  if (bytes.subarray(0, 4).equals(Buffer.from("504b0304", "hex")) || bytes.subarray(0, 4).equals(Buffer.from("d0cf11e0", "hex")) || bytes.includes(0)) {
+    throw new ImportFileError("notCsv", "The file isn't a CSV file");
+  }
   const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
   const { header, rows } = parseCsv(text);
   const name = fileName.trim().slice(0, MAX_NAME_LENGTH) || "import.csv";

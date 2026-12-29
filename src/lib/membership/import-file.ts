@@ -53,7 +53,7 @@ export const MAX_IMPORT_ROWS = 5000;
 export class ImportFileError extends Error {
   override name = "ImportFileError";
   // Plain fields, not constructor parameter properties, so the worker can run this file as is.
-  readonly code: "empty" | "unclosedQuote" | "duplicateHeader" | "tooManyRows" | "tooBig" | "mapping";
+  readonly code: "empty" | "unclosedQuote" | "duplicateHeader" | "tooManyRows" | "tooBig" | "notCsv" | "mapping";
   readonly line: number | undefined;
   constructor(code: ImportFileError["code"], message: string, line?: number) {
     super(message);

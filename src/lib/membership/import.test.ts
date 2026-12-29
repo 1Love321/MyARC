@@ -58,6 +58,8 @@ describe("member imports", () => {
   it("refuses a file that is too big or can't be read, and saves nothing", async () => {
     expect(await problem(inA((tx) => createMemberImport(tx, manager, "big.csv", Buffer.alloc(MAX_IMPORT_BYTES + 1, "a"))))).toBe("file:tooBig");
     expect(await problem(inA((tx) => createMemberImport(tx, manager, "bad.csv", file('Name\n"open'))))).toBe("file:unclosedQuote");
+    expect(await problem(inA((tx) => createMemberImport(tx, manager, "roster.xlsx", Buffer.from("504b030414000600", "hex"))))).toBe("file:notCsv");
+    expect(await problem(inA((tx) => createMemberImport(tx, manager, "roster.csv", Buffer.from("Name\u0000\nA"))))).toBe("file:notCsv");
     expect(await inA((tx) => listMemberImports(tx))).toHaveLength(1);
   });
 
