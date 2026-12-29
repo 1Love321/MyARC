@@ -2,8 +2,10 @@
 // club's own Square account, and its webhooks, through Square's REST API with fetch (ADR 0029).
 // The payer pays on Square's page, so no card data reaches the app. Server code only; nothing here
 // logs a body, a token or a key.
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
 import type { CredentialField, PaymentProvider, ProviderCredentials } from "./provider.ts";
+import type { ProviderEvent } from "./record.ts";
 
 export const SQUARE_SIGNATURE_HEADER = "x-square-hmacsha256-signature";
 /** The API version the app's requests and parsing follow (the one square 47.0.0 sends). */
@@ -75,6 +77,72 @@ export function squareSignature(signatureKey: string, notificationUrl: string, r
   return createHmac("sha256", signatureKey).update(notificationUrl).update(rawBody).digest("base64");
 }
 
+// Square's webhook and API shapes, as far as the app reads them (snake case on the wire).
+// Amounts are cents, so only currencies with two decimal places are taken (not JPY).
+const money = z.object({ amount: z.number().int(), currency: z.string().regex(/^[A-Z]{3}$/).refine(hasCents, "Not a currency with cents") });
+// Read first, so an event that isn't completed is ignored whatever else it lacks.
+const statusOf = z.object({ status: z.string().nullish() }).passthrough();
+const fees = z.array(z.object({ amount_money: money })).nullish();
+const squareEvent = z.object({
+  event_id: z.string().min(1),
+  type: z.string().min(1),
+  data: z.object({ object: z.record(z.string(), z.unknown()).nullish() }).nullish(),
+});
+const squarePayment = z.object({
+  id: z.string().min(1),
+  status: z.string(),
+  created_at: z.iso.datetime({ offset: true }),
+  total_money: money,
+  processing_fee: fees,
+  order_id: z.string().min(1).nullish(),
+});
+const squareRefund = z.object({
+  id: z.string().min(1),
+  status: z.string().nullish(),
+  payment_id: z.string().min(1),
+  amount_money: money,
+  processing_fee: fees,
+  created_at: z.iso.datetime({ offset: true }),
+  updated_at: z.iso.datetime({ offset: true }).nullish(),
+});
+const squarePayout = z.object({ id: z.string().min(1), amount_money: money, arrival_date: z.iso.date() });
+const orderMetadata = z.object({ order: z.object({ metadata: z.record(z.string(), z.string().nullable()).nullish() }) });
+
+/** The total of Square's fee lines; fails when one is in another currency, since gross, fee and net share one. */
+function sumFees(lines: readonly { amount_money: { amount: number; currency: string } }[], currency: string): number {
+  let total = 0;
+  for (const { amount_money } of lines) {
+    if (amount_money.currency !== currency) throw new Error("Square's fee is in another currency than the payment.");
+    total += amount_money.amount;
+  }
+  return total;
+}
+
+async function paymentFrom(keys: Keys, eventId: string, type: string, sent: z.infer<typeof squarePayment>): Promise<ProviderEvent> {
+  // The fee may be assessed after the payment completes: fetch it, and fail (Square retries) if it is still missing.
+  let payment = sent;
+  if (!payment.processing_fee?.length) {
+    payment = z.object({ payment: squarePayment }).parse(await api(keys, "GET", `/v2/payments/${encodeURIComponent(sent.id)}`)).payment;
+    if (!payment.processing_fee?.length) throw new Error("The payment has no processing fee yet.");
+  }
+  // The payment names its order; the order holds the payer and purpose the app gave the link.
+  const metadata = payment.order_id ? (orderMetadata.parse(await api(keys, "GET", `/v2/orders/${encodeURIComponent(payment.order_id)}`)).order.metadata ?? {}) : {};
+  const text = (key: string) => (Object.hasOwn(metadata, key) && metadata[key] ? metadata[key] : null);
+  return {
+    kind: "payment",
+    eventId,
+    type,
+    providerPaymentId: payment.id,
+    grossCents: payment.total_money.amount,
+    feeCents: sumFees(payment.processing_fee ?? [], payment.total_money.currency),
+    currency: payment.total_money.currency,
+    paidAt: new Date(payment.created_at),
+    payerPersonId: text("payerPersonId"),
+    purposeType: text("purposeType") ?? "other",
+    purposeId: text("purposeId"),
+  };
+}
+
 const credentialFields: readonly CredentialField[] = [
   { key: "accessToken", pattern: /^[A-Za-z0-9_-]{32,256}$/ },
   { key: "locationId", pattern: /^[A-Z0-9]{8,32}$/ },
@@ -129,13 +197,60 @@ export const squareProvider: PaymentProvider = {
     return actual.length === expected.length && timingSafeEqual(actual, expected);
   },
 
-  async parseWebhook() {
-    // Part 2 of #133; the adapter is not registered until Part 3.
-    throw new Error("Square webhooks are not read yet.");
+  async parseWebhook(credentials, rawBody) {
+    const event = squareEvent.parse(JSON.parse(Buffer.from(rawBody).toString("utf8")));
+    const ignored: ProviderEvent = { kind: "ignored", eventId: event.event_id, type: event.type };
+    const object = event.data?.object ?? {};
+    switch (event.type) {
+      case "payment.created":
+      case "payment.updated": {
+        if (statusOf.parse(object.payment).status !== "COMPLETED") return ignored;
+        return paymentFrom(keysOf(credentials), event.event_id, event.type, squarePayment.parse(object.payment));
+      }
+      case "refund.created":
+      case "refund.updated": {
+        if (statusOf.parse(object.refund).status !== "COMPLETED") return ignored;
+        const refund = squareRefund.parse(object.refund);
+        // Square shows fee it gives back as a negative amount; anything else gives nothing back.
+        const fee = sumFees(refund.processing_fee ?? [], refund.amount_money.currency);
+        return {
+          kind: "refund",
+          eventId: event.event_id,
+          type: event.type,
+          providerPaymentId: refund.payment_id,
+          providerRefundId: refund.id,
+          amountCents: refund.amount_money.amount,
+          feeReturnedCents: fee < 0 ? -fee : 0,
+          refundedAt: new Date(refund.updated_at ?? refund.created_at),
+        };
+      }
+      case "payout.paid": {
+        const payout = squarePayout.parse(object.payout);
+        return {
+          kind: "payout",
+          eventId: event.event_id,
+          type: event.type,
+          providerPayoutId: payout.id,
+          amountCents: payout.amount_money.amount,
+          currency: payout.amount_money.currency,
+          arrivedAt: new Date(`${payout.arrival_date}T00:00:00Z`),
+        };
+      }
+      default:
+        return ignored;
+    }
   },
 
-  async refund() {
-    // Part 2 of #133.
-    throw new Error("Square refunds are not available yet.");
+  async refund(credentials, request) {
+    const keys = keysOf(credentials);
+    const id = encodeURIComponent(request.providerPaymentId);
+    const { payment } = z.object({ payment: squarePayment }).parse(await api(keys, "GET", `/v2/payments/${id}`));
+    const money = toSquareMoney(request.amountCents, payment.total_money.currency);
+    // Square takes at most 45 characters; a longer key is hashed, so a retry still sends the same one.
+    const key = request.idempotencyKey.length <= 45 ? request.idempotencyKey : createHash("sha256").update(request.idempotencyKey).digest("base64url");
+    const answer = z
+      .object({ refund: z.object({ id: z.string().min(1) }) })
+      .parse(await api(keys, "POST", "/v2/refunds", { idempotency_key: key, payment_id: request.providerPaymentId, amount_money: money }));
+    return { providerRefundId: answer.refund.id };
   },
 };
