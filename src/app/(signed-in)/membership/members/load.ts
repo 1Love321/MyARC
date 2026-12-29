@@ -1,0 +1,37 @@
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { householdMember, householdRule, person, type ClubTransaction } from "@/db";
+import { getHousehold, getMemberRecord, listMembershipTerms, listMembershipTypes } from "@/lib/membership";
+import { can } from "@/lib/permissions";
+
+/**
+ * What the member page shows: the person, their record, terms and current household, or null when
+ * the viewer lacks membership.view or the person isn't in the club.
+ */
+export async function loadMember(tx: ClubTransaction, clubId: string, viewerId: string, personId: string) {
+  if (!(await can(tx, viewerId, "membership.view"))) return null;
+  const record = await getMemberRecord(tx, personId);
+  if (!record) return null;
+  const [found] = await tx.select({ name: person.name }).from(person).where(and(eq(person.clubId, clubId), eq(person.id, personId)));
+  const [terms, types] = await Promise.all([listMembershipTerms(tx, personId), listMembershipTypes(tx, { includeRetired: true })]);
+  const [membership] = await tx
+    .select({ householdId: householdMember.householdId })
+    .from(householdMember)
+    .where(and(eq(householdMember.clubId, clubId), eq(householdMember.personId, personId), isNull(householdMember.removedAt)));
+  const household = membership ? await getHousehold(tx, membership.householdId) : null;
+  const ids = household?.members.map((member) => member.personId) ?? [];
+  const names = ids.length
+    ? await tx.select({ id: person.id, name: person.name }).from(person).where(and(eq(person.clubId, clubId), inArray(person.id, ids))).orderBy(asc(person.name))
+    : [];
+  const rules = household ? await tx.select({ id: householdRule.id, name: householdRule.name }).from(householdRule).where(eq(householdRule.clubId, clubId)) : [];
+  const typeName = (id: string) => types.find((type) => type.id === id)?.name ?? "";
+  const members = names.map(({ id, name }) => {
+    const member = household!.members.find((row) => row.personId === id)!;
+    return { id, name, primary: member.primary, rule: rules.find((rule) => rule.id === member.householdRuleId)?.name ?? "" };
+  });
+  return {
+    name: found!.name,
+    record,
+    terms: terms.map((term) => ({ ...term, typeName: typeName(term.membershipTypeId) })),
+    household: household && { typeName: typeName(household.membershipTypeId), members },
+  };
+}
