@@ -16,6 +16,10 @@ The code, database and interface all use these terms and nothing else. Claude Co
 | Membership type | A kind of membership the club defines, such as individual, household, student, life or honorary, with its price, length, voting rights and eligibility. |
 | Term | The period a membership covers, from start date to expiry date. |
 | Good standing | A member whose term is current and who meets any other condition the club’s bylaws set. Only members in good standing count toward quorum and may vote. |
+| Member record | A person’s call sign, license class and expiry, ARRL membership and when FCC data was last checked for them. |
+| Call sign | The identifier the FCC issues with an amateur license, such as N0CALL. |
+| License class | The FCC operator class of an amateur license: Technician, General, Amateur Extra, or the older Advanced, Novice and Technician Plus. |
+| ARRL member | A person who belongs to the ARRL, the national association for amateur radio. |
 | Grace period | Days after expiry during which a member keeps good standing. |
 | Application | A request to join, holding the form answers, payment status and approval status. |
 | Application field | An extra question a club asks on applications for one membership type: text, choice, yes/no or date. |

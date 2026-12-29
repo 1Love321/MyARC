@@ -159,3 +159,38 @@ export const membershipTerm = pgTable(
     clubPolicy(),
   ],
 );
+
+/** FCC operator class codes, as in fcc_license: Technician, General, Amateur Extra, Advanced, Novice, Technician Plus. */
+export const LICENSE_CLASSES = ["T", "G", "E", "A", "N", "P"] as const;
+
+/**
+ * A person's license details and ARRL membership (P1-14, docs/specs/member-record.md); at most
+ * one row per person, and no row means an empty record. Change it through src/lib/membership.
+ */
+export const memberRecord = pgTable(
+  "member_record",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clubId: clubIdColumn().default(sql.raw(CURRENT_CLUB_ID)),
+    personId: uuid("person_id").notNull(),
+    callSign: text("call_sign"),
+    licenseClass: text("license_class", { enum: LICENSE_CLASSES }),
+    licenseExpiresOn: date("license_expires_on"),
+    arrlMember: boolean("arrl_member").notNull().default(false),
+    // Null with arrl_member: a life membership, or one whose expiry isn't known.
+    arrlExpiresOn: date("arrl_expires_on"),
+    // Set by the FCC license check (rest of P1-15); null until it first runs for this person.
+    fccRefreshedAt: timestamp("fcc_refreshed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("member_record_club_person_unique").on(t.clubId, t.personId),
+    unique("member_record_club_call_sign_unique").on(t.clubId, t.callSign),
+    check("member_record_call_sign", sql`${t.callSign} ~ '^[A-Z0-9/]{3,12}$'`),
+    check("member_record_license_class", sql`${t.licenseClass} in ('T', 'G', 'E', 'A', 'N', 'P')`),
+    check("member_record_arrl_expiry", sql`${t.arrlMember} or ${t.arrlExpiresOn} is null`),
+    foreignKey({ name: "member_record_person_fk", columns: [t.clubId, t.personId], foreignColumns: [person.clubId, person.id] }),
+    clubPolicy(),
+  ],
+);
