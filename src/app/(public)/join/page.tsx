@@ -7,6 +7,7 @@ import { isModuleOn } from "@/lib/modules";
 import { Alert } from "@/ui";
 import { clubBranding, PublicPage } from "../../PublicPage";
 import { JoinForm, type JoinType } from "./JoinForm";
+import styles from "./join.module.css";
 
 // Reads the club's types and questions on each request.
 export const dynamic = "force-dynamic";
@@ -52,10 +53,10 @@ export default async function JoinPage() {
       {offered.length ? (
         <JoinForm types={offered} token={joinFormToken()} clubName={branding?.name ?? ""} />
       ) : (
-        <>
+        <div className={styles.form}>
           <h1 className="ma-title-1">{t("title")}</h1>
           <Alert tone="info" title={t("closed")} />
-        </>
+        </div>
       )}
     </PublicPage>
   );

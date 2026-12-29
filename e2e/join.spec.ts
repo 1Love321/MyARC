@@ -277,6 +277,9 @@ test.describe("join page failures", () => {
     await retireType(clubId, typeId);
     await page.getByRole("button", { name: j.send }).click();
     await expect(page.getByRole("alert").getByText(j.failed.retired)).toBeVisible();
+    // Sending again can't help: the summary offers to load the page again instead.
+    await expect(page.getByRole("button", { name: j.send })).toHaveCount(0);
+    await expect(page.getByRole("alert").getByRole("link", { name: j.reload })).toHaveAttribute("href", "/join");
     await expect(page.getByRole("heading", { level: 1, name: j.steps.check })).toBeVisible();
     expect(await applicationsFrom(clubId, email)).toEqual([]);
   });
