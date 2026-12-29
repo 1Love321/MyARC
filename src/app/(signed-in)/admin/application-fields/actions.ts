@@ -25,6 +25,12 @@ const text = (form: FormData, name: string) => {
 
 class Forbidden extends Error {}
 
+const FORM_ERRORS: Record<string, string[]> = {
+  label: ["required", "tooLong"],
+  helpText: ["tooLong"],
+  choices: ["tooFew", "tooMany", "length", "duplicate", "removed"],
+};
+
 /** Runs a change as the signed-in person, only with membership.manage. */
 async function asManager<T>(change: (tx: ClubTransaction, personId: string) => Promise<T>): Promise<T> {
   const { clubId, person } = await viewer();
@@ -54,7 +60,8 @@ export async function saveField(_previous: FieldFormState, form: FormData): Prom
   } catch (error) {
     if (error instanceof Forbidden) return { failed: "forbidden" };
     // A type or field that went away (notFound, retired) can't be fixed in the form.
-    if (error instanceof ApplicationFieldError && !["id", "membershipTypeId"].includes(error.field)) return { field: error.field, code: error.code };
+    // Only refusals the form can explain next to a field; anything else says nothing was changed.
+    if (error instanceof ApplicationFieldError && FORM_ERRORS[error.field]?.includes(error.code)) return { field: error.field, code: error.code };
     return { failed: "error" };
   }
   // The list's address can repeat (?saved=added twice), so drop the cached page first.

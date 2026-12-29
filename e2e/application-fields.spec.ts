@@ -107,3 +107,43 @@ test("someone without membership.manage gets not found", async ({ page }) => {
   const response = await page.goto("/admin/application-fields");
   expect(response?.status()).toBe(404);
 });
+
+test("works by keyboard alone", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "One project is enough for the keyboard path.");
+  const typeName = `Keyboard ${run}`;
+  await addMembershipType(clubId, typeName);
+  await signIn(page, await addMember(clubId, "membershipManager"));
+  await openType(page, typeName);
+
+  // The kind of answer, by keyboard: open the list, pick Yes or no.
+  await page.getByRole("button", { name: new RegExp(f.kind) }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: f.kinds.text })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: new RegExp(f.kind) })).toContainText(f.kinds.yes_no);
+  await page.getByRole("textbox", { name: f.label, exact: true }).focus();
+  await page.keyboard.type("Are you an ARRL member?");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(f.added)).toBeVisible();
+  await expect(page.getByText(`${f.kinds.yes_no} · ${f.optional}`)).toBeVisible();
+
+  // Edit moves to the form; retire asks, Escape keeps the question, Enter on the confirm button retires it.
+  await page.getByRole("link", { name: fill(f.editLabel, { label: "Are you an ARRL member?" }) }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 2, name: fill(f.editTitle, { label: "Are you an ARRL member?" }) })).toBeVisible();
+  await page.getByRole("button", { name: fill(f.retireLabel, { label: "Are you an ARRL member?" }) }).focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByRole("button", { name: f.cancel })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: fill(f.retireLabel, { label: "Are you an ARRL member?" }) })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: f.retireConfirm })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(f.retired)).toBeVisible();
+  await expect(page.getByText(f.empty)).toBeVisible();
+});

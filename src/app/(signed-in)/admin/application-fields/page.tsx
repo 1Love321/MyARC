@@ -60,7 +60,7 @@ export default async function ApplicationFieldsPage({ searchParams }: { searchPa
         )}
         {error && (
           <SaveResult keep={KEEP}>
-            <Alert tone="danger" title={t("failed")}>
+            <Alert tone="danger" title={t("failedChange")}>
               {error === "forbidden" ? t("forbidden") : t("failedFix")}
             </Alert>
           </SaveResult>
@@ -70,13 +70,13 @@ export default async function ApplicationFieldsPage({ searchParams }: { searchPa
         ) : (
           <>
             <nav aria-labelledby="types-label">
-              <h2 id="types-label" className="ma-label">
+              <h2 id="types-label" className="ma-title-2">
                 {t("chooseType")}
               </h2>
               <ul className={styles.types}>
                 {types.map((type) => (
                   <li key={type.id}>
-                    <a href={href({ type: type.id })} aria-current={type.id === chosen.id ? "page" : undefined} className={styles.typeLink}>
+                    <a href={href({ type: type.id })} aria-current={type.id === chosen.id ? "page" : undefined} className={`ma-link ${styles.typeLink}`}>
                       {type.name}
                     </a>
                   </li>
@@ -102,7 +102,7 @@ export default async function ApplicationFieldsPage({ searchParams }: { searchPa
                         {field.helpText && <span className="ma-help">{field.helpText}</span>}
                       </div>
                       <div className={styles.fieldActions}>
-                        <a href={href({ type: chosen.id, edit: field.id })} className={styles.actionLink} aria-label={t("editLabel", { label: field.label })}>
+                        <a href={`${href({ type: chosen.id, edit: field.id })}#form-title`} className={`ma-link ${styles.actionLink}`} aria-label={t("editLabel", { label: field.label })}>
                           {t("edit")}
                         </a>
                         {index > 0 && (
@@ -133,7 +133,7 @@ export default async function ApplicationFieldsPage({ searchParams }: { searchPa
               )}
             </section>
             <section className={styles.section} aria-labelledby="form-title">
-              <h2 id="form-title" className="ma-title-2">
+              <h2 id="form-title" className={`ma-title-2 ${styles.target}`} tabIndex={-1}>
                 {editing ? t("editTitle", { label: editing.label }) : t("addTitle")}
               </h2>
               <FieldForm

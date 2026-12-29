@@ -46,6 +46,17 @@ export function FieldForm({ typeId, values, cancelHref }: { typeId: string; valu
     return message ? { isInvalid: true, errorMessage: message } : { isInvalid: false };
   };
   const choicesError = errorOf(CHOICES);
+  // The choices the last refusal points at, so each gets its own edge and message.
+  const wrongChoices = new Set(
+    choicesError
+      ? choices.flatMap((choice, index) => {
+          const value = choice.trim();
+          if (state?.code === "length") return !value || value.length > 200 ? [index] : [];
+          if (state?.code === "duplicate") return choices.slice(0, index).some((c) => c.trim() === value) ? [index] : [];
+          return [];
+        })
+      : [],
+  );
   useEffect(() => {
     if (state) summary.current?.focus();
   }, [state]);
@@ -67,7 +78,7 @@ export function FieldForm({ typeId, values, cancelHref }: { typeId: string; valu
             </Alert>
           ) : (
             <Alert tone="danger" title={t("fixFields")}>
-              <a className={styles.errorLink} href={`#${prefix}-${state.field === "choices" ? "choice-0" : state.field}`}>
+              <a className={`ma-link ${styles.errorLink}`} href={`#${prefix}-${state.field === "choices" ? "choice-0" : state.field}`}>
                 {errorOf(state.field!)}
               </a>
             </Alert>
@@ -106,7 +117,7 @@ export function FieldForm({ typeId, values, cancelHref }: { typeId: string; valu
         <fieldset className={styles.choices}>
           <legend className="ma-label">{t("choices")}</legend>
           <p className="ma-help">{t("choicesHelp")}</p>
-          {choicesError && (
+          {choicesError && wrongChoices.size === 0 && (
             <p className="ma-error" id={`${prefix}-choices-error`}>
               <CircleAlert className="ma-icon" aria-hidden />
               <span>{choicesError}</span>
@@ -121,7 +132,8 @@ export function FieldForm({ typeId, values, cancelHref }: { typeId: string; valu
                 value={choice}
                 onChange={(value) => setChoices((list) => list.map((c, i) => (i === index ? value : c)))}
                 isReadOnly={editing && index < saved}
-                {...(choicesError && { "aria-describedby": `${prefix}-choices-error` })}
+                {...(choicesError && wrongChoices.size === 0 && { "aria-describedby": `${prefix}-choices-error` })}
+                {...(wrongChoices.has(index) && choicesError && { isInvalid: true, errorMessage: choicesError })}
               />
               {!(editing && index < saved) && choices.length > 2 && (
                 <Button
@@ -132,6 +144,7 @@ export function FieldForm({ typeId, values, cancelHref }: { typeId: string; valu
                   }}
                 >
                   <X className="ma-icon" aria-hidden />
+                  {t("remove")}
                 </Button>
               )}
             </div>

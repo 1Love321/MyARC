@@ -26,23 +26,38 @@
   list-style: none;
 }
 
-/* The chosen type is marked with aria-current and weight and underline, not color alone. */
-/* Links in the club's brand color, in both themes. */
+/* The chosen type is marked with aria-current, a brand-soft background and weight, like the selected nav item. */
+/* Links in the club's brand color on surfaces; the error summary's link is ink on danger-soft. */
 .typeLink,
-.actionLink,
-.errorLink {
+.actionLink {
   color: var(--brand);
+}
+
+.errorLink {
+  color: var(--ink);
+}
+
+.typeLink:focus-visible,
+.actionLink:focus-visible,
+.errorLink:focus-visible,
+.target:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .typeLink {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
 }
 
 .typeLink[aria-current="page"] {
-  color: var(--ink);
+  background: var(--brand-soft);
+  color: var(--brand);
   font-weight: 600;
+  text-decoration: none;
 }
 
 .fields {

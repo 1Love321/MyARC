@@ -871,7 +871,7 @@
     "fixFields": "Fix these to save the question",
     "failed": "The question couldn't be saved.",
     "failedFix": "Nothing was changed. Reload the page and try again.",
-    "forbidden": "You no longer have permission to change application questions.",
+    "forbidden": "Nothing was changed: you no longer have permission to change application questions.",
     "errors": {
       "labelRequired": "Enter the question.",
       "labelTooLong": "Make the question 200 characters or fewer.",
@@ -881,6 +881,8 @@
       "choicesLength": "Fill in every choice, each 200 characters or fewer.",
       "choicesDuplicate": "Make each choice different.",
       "choicesRemoved": "Keep the choices already saved. Retire the question to change them."
-    }
+    },
+    "failedChange": "The question couldn't be changed.",
+    "remove": "Remove"
   }
 }

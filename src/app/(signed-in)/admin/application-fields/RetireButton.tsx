@@ -14,7 +14,7 @@ export function RetireButton({ typeId, fieldId, label }: { typeId: string; field
     <form ref={form} action={retireField}>
       <input type="hidden" name="type" value={typeId} />
       <input type="hidden" name="fieldId" value={fieldId} />
-      <Button variant="danger" onPress={() => setOpen(true)} aria-label={t("retireLabel", { label })}>
+      <Button variant="quiet" onPress={() => setOpen(true)} aria-label={t("retireLabel", { label })}>
         {t("retire")}
       </Button>
       <ConfirmDialog
