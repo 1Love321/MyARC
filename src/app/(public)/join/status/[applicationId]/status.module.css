@@ -6,3 +6,4 @@
 .message { display: grid; gap: var(--space-1); padding-left: var(--space-3); border-left: 2px solid var(--line-strong); }
 .text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .form { display: grid; gap: var(--space-4); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }

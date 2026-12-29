@@ -1,6 +1,8 @@
 import { withClub } from "@/db";
 import { applicationHistory, applicationPaidCents, getApplication } from "@/lib/membership";
 import { checkApplicationStatusKey } from "@/lib/membership/notify";
+import { checkoutProviders } from "@/lib/payments";
+import { readSetting } from "@/lib/settings";
 
 /**
  * The application the status link names, with its messages, or null when the key doesn't match,
@@ -17,6 +19,10 @@ export async function loadStatus(clubId: string, id: string, key: unknown) {
       .map((event) => ({ id: event.id, message: event.message, fromApplicant: event.fromApplicant, at: event.createdAt }));
     // What is still owed: the amount due less what has been paid.
     const dueCents = Math.max((found.priceCents ?? 0) - (await applicationPaidCents(tx, id)), 0);
-    return { name: found.name, status: found.status, dueCents, messages };
+    // How the applicant can pay, only while the club waits for it (docs/specs/application-checkout.md).
+    const paying = found.status === "waiting_for_payment" && dueCents > 0;
+    const providers = paying ? await checkoutProviders(tx, clubId) : [];
+    const manualInstructions = paying ? (await readSetting(tx, clubId, "payments.manualInstructions")).trim() : "";
+    return { name: found.name, status: found.status, dueCents, messages, paying, providers, manualInstructions };
   });
 }
