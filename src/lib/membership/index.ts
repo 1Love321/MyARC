@@ -130,3 +130,16 @@ export {
   type MemberImport,
   type SavedImportMapping,
 } from "./import.ts";
+// The roster and who sees which of its fields (P1-17, P1-18, docs/specs/roster.md).
+export {
+  getRosterPreference,
+  getRosterVisibility,
+  rosterFor,
+  rosterViewerLevel,
+  setRosterPreference,
+  setRosterVisibility,
+  type Roster,
+  type RosterPreference,
+  type RosterRow,
+  type RosterVisibility,
+} from "./roster.ts";
