@@ -7,7 +7,7 @@ import { withClub, type ClubTransaction } from "../../db/index.ts";
 import { can } from "../permissions/index.ts";
 import { readSetting, writeSetting } from "../settings/index.ts";
 import feeGuidanceData from "./fee-guidance.json" with { type: "json" };
-import type { ConnectionTest, PaymentProvider } from "./provider.ts";
+import { webhookUrlFor, type ConnectionTest, type PaymentProvider } from "./provider.ts";
 import { providers as registered } from "./providers.ts";
 
 /** Where to read a processor's current fees, and the date the entry was written. Never a figure. */
@@ -59,7 +59,7 @@ export async function readPaymentSettings(tx: ClubTransaction, clubId: string, {
         name: provider.name,
         fields,
         connected: fields.every((field) => field.saved),
-        webhookUrl: new URL(`/api/payments/${provider.name}/webhook`, address).href,
+        webhookUrl: webhookUrlFor(address, provider.name),
       };
     }),
   };
