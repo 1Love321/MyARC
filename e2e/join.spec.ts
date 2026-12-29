@@ -40,6 +40,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       const typeName = `Join ${run} ${info.project.name} ${colorScheme}`;
       await addMembershipType(clubId, { name: typeName, priceCents: 2500, eligibilityNotes: "Anyone interested in radio." });
       await addMembershipType(clubId, { name: `${typeName} retired`, retired: true });
+      // A second type on offer, so none is chosen for the applicant (a lone type is).
+      await addMembershipType(clubId, { name: `${typeName} other` });
       const email = `join-${run}-${info.project.name}-${colorScheme}@example.org`.toLowerCase();
       // Each test has its own address, so the per-address limit never counts another test's applications.
       await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${(colorScheme === "light" ? 10 : 20) + (info.project.name === "phone" ? 1 : 0)}` });
@@ -64,7 +66,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
 
       // Each offered type shows its price, term and who can apply; a retired one isn't listed.
-      const option = page.getByRole("radio", { name: escaped(typeName) });
+      const option = page.getByRole("radio", { name: new RegExp(`^${escaped(typeName).source} \\$25`) });
       await expect(option).toHaveAccessibleName(`${typeName} $25.00. Calendar year. Who can apply: Anyone interested in radio.`);
       await expect(page.getByRole("radio", { name: escaped(`${typeName} retired`) })).toHaveCount(0);
       // By keyboard alone: Tab into the group, arrow to the type.
@@ -136,6 +138,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       const typeName = `Ask ${run} ${info.project.name} ${colorScheme}`;
       const typeId = await addMembershipType(clubId, { name: typeName });
       await addApplicationQuestion(clubId, typeId, question);
+      await addApplicationQuestion(clubId, typeId, "Do you have a radio?", { kind: "yes_no", required: false });
+      await addApplicationQuestion(clubId, typeId, "When were you first licensed?", { kind: "date" });
       const email = `ask-${run}-${info.project.name}-${colorScheme}@example.org`.toLowerCase();
       await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${(colorScheme === "light" ? 40 : 50) + (info.project.name === "phone" ? 1 : 0)}` });
       await page.goto("/join");
@@ -160,20 +164,32 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByRole("heading", { level: 1, name: j.steps.questions })).toBeFocused();
       await continueButton(page).press("Enter");
       await expect(page.getByRole("textbox", { name: question })).toHaveAttribute("aria-invalid", "true");
-      await expect(page.getByRole("alert").getByText(j.errors.answerRequired)).toBeVisible();
+      await expect(page.getByRole("alert").getByText(j.errors.answerRequired).first()).toBeVisible();
       await expectAccessible(page);
       await shot(page, "join-questions", info.project.name, colorScheme);
       await page.getByRole("textbox", { name: question }).fill("A friend at a hamfest");
+      // An optional question says so; a date the browser can't refuse goes to the server.
+      await expect(page.getByRole("button", { name: /Do you have a radio\?/ })).toHaveAccessibleDescription(j.optionalHelp);
+      await page.getByRole("textbox", { name: "When were you first licensed?" }).fill("2030-02-31");
       await continueButton(page).press("Enter");
 
       await expect(page.getByRole("heading", { level: 1, name: j.steps.check })).toBeFocused();
       await expect(page.getByText("A friend at a hamfest")).toBeVisible();
+      await expect(page.getByText(j.notGiven).last()).toBeVisible();
       await page.waitForTimeout(3000);
+      await page.getByRole("button", { name: j.send }).press("Enter");
+      // The server refuses the date; the form goes back to the question with the message next to it.
+      await expect(page.getByRole("heading", { level: 1, name: j.steps.questions })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "When were you first licensed?" })).toHaveAttribute("aria-invalid", "true");
+      await expect(page.getByRole("alert").getByText(j.errors.answerDate)).toBeVisible();
+      await page.getByRole("textbox", { name: "When were you first licensed?" }).fill("2015-06-01");
+      await continueButton(page).press("Enter");
+      await expect(page.getByText("Jun 1, 2015")).toBeVisible();
       await page.getByRole("button", { name: j.send }).press("Enter");
       await expect(page.getByRole("heading", { level: 1, name: j.sentTitle })).toBeFocused();
       const [stored] = await applicationsFrom(clubId, email);
       expect(stored).toMatchObject({ name: "Pat Q Sample", licenseClass: "General", licenseExpiresOn: "2034-05-01", licenseLookup: "found" });
-      expect(Object.values(stored!.answers)).toEqual(["A friend at a hamfest"]);
+      expect(Object.values(stored!.answers).sort()).toEqual(["2015-06-01", "A friend at a hamfest"]);
     });
   });
 }

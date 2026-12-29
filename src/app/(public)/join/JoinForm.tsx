@@ -18,13 +18,14 @@ type Detail = "callSign" | "name" | "email" | "licenseClass" | "licenseExpiresOn
 type Problem = { field: string; code: string; fixed?: boolean };
 type StepKey = "type" | "details" | "questions" | "check";
 type Notice = "found" | "foundKept" | "notFound" | "lookupFailed" | "";
-type Failure = "expired" | "tooFast" | "rateLimited" | "closed" | "network" | "retired";
+type Failure = "expired" | "tooFast" | "rateLimited" | "closed" | "network" | "retired" | "changed";
 
 const DETAILS: Detail[] = ["callSign", "name", "email", "licenseClass", "licenseExpiresOn"];
 const CLASSES = ["Technician", "General", "Amateur Extra", "Advanced", "Novice", "Technician Plus"];
 const NO_CLASS = "none";
 const YES = "yes";
 const NO = "no";
+const UNANSWERED = "unanswered";
 const TYPE_FIELD = "membershipTypeId";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -59,6 +60,8 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
   const heading = useRef<HTMLHeadingElement>(null);
   const summary = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
+  // The call sign as typed now, so a lookup reply for an older one is dropped.
+  const typedCallSign = useRef("");
   // Counts moves, so the same failure twice still moves focus back to the summary.
   const [moves, setMoves] = useState(0);
 
@@ -127,16 +130,19 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
   async function fillFromLicense() {
     const callSign = details.callSign.trim();
     if (!CALL_SIGN.test(callSign)) return setNotice("");
+    const stale = () => typedCallSign.current.trim() !== callSign;
     try {
       const found = await lookUp(callSign);
+      if (stale()) return;
       if (!found.found) return setNotice("notFound");
-      // Only empty fields are filled, so nothing the applicant typed is overwritten.
+      // Only fields still empty when the reply arrives are filled, so nothing typed meanwhile is overwritten.
       const filled = { name: found.name, licenseClass: found.licenseClass ?? "", licenseExpiresOn: found.expiresOn ?? "" };
-      const fills = (Object.keys(filled) as (keyof typeof filled)[]).filter((field) => !details[field] && filled[field]);
-      setDetails((d) => ({ ...d, ...Object.fromEntries(fills.map((field) => [field, filled[field]])) }));
-      setNotice(fills.length ? "found" : "foundKept");
+      const keys = Object.keys(filled) as (keyof typeof filled)[];
+      const empty = (d: Record<Detail, string>) => keys.filter((field) => !d[field] && filled[field]);
+      setNotice(empty(details).length ? "found" : "foundKept");
+      setDetails((d) => ({ ...d, ...Object.fromEntries(empty(d).map((field) => [field, filled[field]])) }));
     } catch {
-      setNotice("lookupFailed");
+      if (!stale()) setNotice("lookupFailed");
     }
   }
 
@@ -166,7 +172,10 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
       if (result.field === TYPE_FIELD && result.code === "retired") return fail("retired");
       const problems = result.field === "answers" ? (result.problems ?? []).map((p) => ({ field: p.fieldId, code: p.code })) : [{ field: result.field, code: result.code }];
       const first = problems.map((p) => stepOf(p.field)).find((index) => index >= 0);
-      if (first === undefined) return fail(result.field === "form" ? (result.code as Failure) : "closed");
+      // A question this page doesn't show, or a refusal of the whole form.
+      if (first === undefined || problems.some((p) => stepOf(p.field) < 0)) {
+        return fail(result.field === "form" ? (result.code as Failure) : result.field === "club" ? "closed" : "changed");
+      }
       go(first, problems);
     } catch {
       fail("network");
@@ -281,6 +290,7 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
               callsign
               {...props.callSign}
               onChange={(value) => {
+                typedCallSign.current = value;
                 props.callSign.onChange(value);
                 setNotice("");
               }}
@@ -329,9 +339,13 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
               {field.kind === "choice" || field.kind === "yes_no" ? (
                 <Select
                   {...common}
-                  options={field.kind === "choice" ? field.choices.map((choice) => ({ id: choice, label: choice })) : yesNo}
+                  options={[
+                    // An optional question can be put back to unanswered.
+                    ...(field.required ? [] : [{ id: UNANSWERED, label: t("notAnswered") }]),
+                    ...(field.kind === "choice" ? field.choices.map((choice) => ({ id: choice, label: choice })) : yesNo),
+                  ]}
                   value={field.kind === "yes_no" ? (value === true ? YES : value === false ? NO : null) : typeof value === "string" && value ? value : null}
-                  onChange={(next) => answer(field.kind === "yes_no" ? (next === null ? null : next === YES) : next)}
+                  onChange={(next) => answer(next === null || next === UNANSWERED ? null : field.kind === "yes_no" ? next === YES : next)}
                 />
               ) : (
                 <TextField {...common} value={typeof value === "string" ? value : ""} onChange={answer} />

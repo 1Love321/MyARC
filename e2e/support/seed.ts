@@ -204,8 +204,14 @@ export async function revokeMemberRole(clubId: string, email: string, roleKey: s
 }
 
 /** Adds a question to a membership type's application form. */
-export async function addApplicationQuestion(clubId: string, typeId: string, label: string, required = true): Promise<string> {
-  return withClub(clubId, (tx) => createApplicationField(tx, "system", typeId, { label, helpText: "", kind: "text", choices: [], required }));
+export async function addApplicationQuestion(
+  clubId: string,
+  typeId: string,
+  label: string,
+  options: { required?: boolean; kind?: "text" | "choice" | "yes_no" | "date"; choices?: string[] } = {},
+): Promise<string> {
+  const { required = true, kind = "text", choices = [] } = options;
+  return withClub(clubId, (tx) => createApplicationField(tx, "system", typeId, { label, helpText: "", kind, choices, required }));
 }
 
 /** Puts a made-up license in the FCC table, as the weekly import would. */

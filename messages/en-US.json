@@ -163,7 +163,8 @@
       "rateLimited": "Too many applications have come from your connection in the last hour. Try again later.",
       "closed": "The club isn't taking applications online right now. Nothing was sent.",
       "network": "Your application couldn't be sent. Check your connection and send it again: your answers are still here.",
-      "retired": "That membership type is no longer offered. Load this page again to see the types on offer: nothing was sent."
+      "retired": "That membership type is no longer offered. Load this page again to see the types on offer: nothing was sent.",
+      "changed": "The club changed this form since you opened it. Load this page again to see it as it is now: nothing was sent."
     },
     "type": "Membership type",
     "typeDetails": "{price}. {term}.",
@@ -184,6 +185,7 @@
     "dateHelp": "Year, month and day, such as 2030-06-30.",
     "optionalHelp": "Optional.",
     "notGiven": "Not given",
+    "notAnswered": "Not answered",
     "yes": "Yes",
     "no": "No",
     "change": "Change",
