@@ -612,7 +612,15 @@
       "provider_event_id": "Processor event ID",
       "event_type": "Event type",
       "outcome": "Outcome",
-      "received_at": "Received at"
+      "received_at": "Received at",
+      "price_cents": "Price (cents)",
+      "term_months": "Term in months",
+      "renewal_model": "Renewal model",
+      "proration": "Proration",
+      "votes": "Votes",
+      "eligibility_notes": "Eligibility notes",
+      "household_allowed": "Household members allowed",
+      "retired_at": "Retired at"
     },
     "startAgain": "Start a new export",
     "busy": "An export is already being made. You can start another when it finishes.",
