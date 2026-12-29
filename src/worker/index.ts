@@ -5,6 +5,8 @@ import { handlers } from "./handlers.ts";
 import { scheduleBackups } from "./jobs/backup.ts";
 import { scheduleFccImport } from "./jobs/fcc-import.ts";
 import { schedulePayPalPayouts } from "./jobs/paypal-payouts.ts";
+import { listClubIds } from "../db/operator.ts";
+import { scheduleApproverEmails } from "../lib/membership/notify.ts";
 
 // Signal handlers come first, so a stop request during start-up still stops gracefully.
 let stopping = false;
@@ -44,4 +46,23 @@ await schedulePayPalPayouts().then(
   (scheduled) => console.log(scheduled ? "PayPal payouts scheduled." : "PayPal payouts are scheduled once the install has a club."),
   (error: unknown) => console.error("PayPal payouts are not scheduled:", error instanceof Error ? error.message : error),
 );
+// Approvers hear about waiting applications within a couple of minutes (docs/specs/approvals.md).
+// Every club is scheduled at start; a worker started before the install looks for the club each minute.
+async function scheduleApprovers(): Promise<boolean> {
+  const clubIds = await listClubIds();
+  for (const clubId of clubIds) await scheduleApproverEmails(clubId);
+  return clubIds.length > 0;
+}
+const reportScheduleError = (error: unknown) => console.error("Approver emails are not scheduled:", error instanceof Error ? error.message : error);
+if (await scheduleApprovers().catch((error: unknown) => (reportScheduleError(error), true))) console.log("Approver emails scheduled.");
+else {
+  console.log("Approver emails are scheduled once the install has a club.");
+  const waitForClub = setInterval(() => {
+    scheduleApprovers().then((scheduled) => {
+      if (!scheduled) return;
+      clearInterval(waitForClub);
+      console.log("Approver emails scheduled.");
+    }, reportScheduleError);
+  }, 60_000);
+}
 console.log(`Worker started with ${handlers.length} job handler(s).`);
