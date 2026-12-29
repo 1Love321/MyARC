@@ -4,6 +4,7 @@
 // nothing here logs a body, a token or a key.
 import { createHash } from "node:crypto";
 import type { CredentialField, PaymentProvider, ProviderCredentials } from "./provider.ts";
+import type { ProviderEvent } from "./record.ts";
 
 /** The transmission headers PayPal signs a webhook with, as the verification call names them. */
 const TRANSMISSION = {
@@ -118,6 +119,108 @@ export function toPayPalAmount(cents: number, currency: string): { currency_code
   return { currency_code: code, value: `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}` };
 }
 
+type Money = { currency_code?: unknown; value?: unknown };
+type Link = { rel?: unknown; href?: unknown };
+type Capture = {
+  id?: unknown;
+  status?: unknown;
+  custom_id?: unknown;
+  create_time?: unknown;
+  amount?: Money;
+  seller_receivable_breakdown?: { gross_amount?: Money; paypal_fee?: Money };
+};
+type Refund = { id?: unknown; status?: unknown; create_time?: unknown; amount?: Money; links?: Link[]; seller_payable_breakdown?: { gross_amount?: Money; paypal_fee?: Money } };
+type Event = { id?: unknown; event_type?: unknown; resource?: Record<string, unknown> };
+
+const text = (value: unknown, what: string): string => {
+  if (typeof value !== "string" || value === "") throw new Error(`PayPal sent no ${what}.`);
+  return value;
+};
+const time = (value: unknown): Date => {
+  const at = new Date(text(value, "time"));
+  if (Number.isNaN(at.getTime())) throw new Error("PayPal sent a time that isn't one.");
+  return at;
+};
+
+/** PayPal's decimal string as cents, in a currency with two decimal places. */
+export function fromPayPalAmount(money: Money | undefined): { cents: number; currency: string } {
+  const currency = text(money?.currency_code, "currency");
+  const match = typeof money?.value === "string" ? /^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(money.value) : null;
+  if (!match || !/^[A-Z]{3}$/.test(currency) || NO_CENTS.has(currency) || !hasCents(currency)) throw new Error("PayPal sent an amount that isn't in cents.");
+  return { cents: Number(match[1]) * 100 + Number((match[2] ?? "0").padEnd(2, "0")), currency };
+}
+
+// custom_id is "payer|purposeType|purposeId"; a capture without it (such as one from a button the
+// club built itself) is recorded with purpose type "other".
+function purposeOf(customId: unknown): { payerPersonId: string | null; purposeType: string; purposeId: string | null } {
+  const parts = typeof customId === "string" ? customId.split("|") : [];
+  if (parts.length < 3 || !parts[1]) return { payerPersonId: null, purposeType: "other", purposeId: null };
+  const [payer, purposeType, ...rest] = parts;
+  const purposeId = rest.join("|");
+  return { payerPersonId: payer || null, purposeType: purposeType!, purposeId: purposeId || null };
+}
+
+async function paymentFrom(keys: Keys, event: Event, eventId: string, type: string, sent: Capture): Promise<ProviderEvent> {
+  if (sent.status !== "COMPLETED") return { kind: "ignored", eventId, type };
+  const captureId = text(sent.id, "capture ID");
+  // The webhook should carry the fee; if it doesn't, PayPal's own copy of the capture is asked.
+  const capture = sent.seller_receivable_breakdown
+    ? sent
+    : ((await api(keys, "GET", `/v2/payments/captures/${encodeURIComponent(captureId)}`)) as Capture);
+  const breakdown = capture.seller_receivable_breakdown;
+  // Not known yet: fail, so PayPal sends the webhook again later.
+  if (!breakdown) throw new Error("The capture has no fee yet.");
+  const gross = fromPayPalAmount(breakdown.gross_amount);
+  // A breakdown without a fee is a capture PayPal took no fee on.
+  const fee = breakdown.paypal_fee ? fromPayPalAmount(breakdown.paypal_fee) : { cents: 0, currency: gross.currency };
+  if (fee.currency !== gross.currency) throw new Error("PayPal's fee is in another currency than the payment.");
+  return {
+    kind: "payment",
+    eventId,
+    type,
+    providerPaymentId: captureId,
+    grossCents: gross.cents,
+    feeCents: fee.cents,
+    currency: gross.currency,
+    paidAt: time(capture.create_time ?? sent.create_time),
+    ...purposeOf(capture.custom_id ?? sent.custom_id),
+  };
+}
+
+function refundFrom(eventId: string, type: string, sent: Refund): ProviderEvent {
+  if (sent.status !== "COMPLETED") return { kind: "ignored", eventId, type };
+  // The refund's "up" link is the capture it belongs to.
+  const up = sent.links?.find((link) => link.rel === "up")?.href;
+  const captureId = typeof up === "string" ? /\/v2\/payments\/captures\/([^/?#]+)$/.exec(up)?.[1] : undefined;
+  if (!captureId) throw new Error("PayPal sent a refund without its capture.");
+  const breakdown = sent.seller_payable_breakdown;
+  const amount = fromPayPalAmount(breakdown?.gross_amount ?? sent.amount);
+  const feeReturned = breakdown?.paypal_fee ? fromPayPalAmount(breakdown.paypal_fee) : { cents: 0, currency: amount.currency };
+  if (feeReturned.currency !== amount.currency) throw new Error("PayPal's returned fee is in another currency than the refund.");
+  return {
+    kind: "refund",
+    eventId,
+    type,
+    providerPaymentId: decodeURIComponent(captureId),
+    providerRefundId: text(sent.id, "refund ID"),
+    amountCents: amount.cents,
+    feeReturnedCents: feeReturned.cents,
+    refundedAt: time(sent.create_time),
+  };
+}
+
+// Captures an approved order. The request ID comes from the order, so a repeated webhook captures once.
+async function capture(keys: Keys, order: Record<string, unknown>): Promise<void> {
+  const orderId = text(order.id, "order ID");
+  try {
+    await api(keys, "POST", `/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, "{}", { "paypal-request-id": `capture-${orderId}` });
+  } catch (error) {
+    // 422 is PayPal declining the capture, including an order it already captured: nothing to retry.
+    if (error instanceof PayPalError && !(error instanceof PayPalTokenError) && error.status === 422) return;
+    throw error;
+  }
+}
+
 const credentialFields: readonly CredentialField[] = [
   { key: "clientId", pattern: /^[A-Za-z0-9_-]{16,128}$/ },
   { key: "clientSecret", pattern: /^[A-Za-z0-9_-]{16,128}$/ },
@@ -205,13 +308,32 @@ export const paypalProvider: PaymentProvider = {
     }
   },
 
-  async parseWebhook() {
-    // Part 2 of #134; the adapter is not registered until then.
-    throw new Error("PayPal webhooks are not read yet.");
+  async parseWebhook(credentials, rawBody) {
+    const event = JSON.parse(Buffer.from(rawBody).toString("utf8")) as Event;
+    const eventId = text(event.id, "event ID");
+    const type = text(event.event_type, "event type");
+    const resource = event.resource ?? {};
+    switch (type) {
+      case "CHECKOUT.ORDER.APPROVED":
+        if (resource.intent === "CAPTURE") await capture(keysOf(credentials), resource);
+        return { kind: "ignored", eventId, type };
+      case "PAYMENT.CAPTURE.COMPLETED":
+        return paymentFrom(keysOf(credentials), event, eventId, type, resource as Capture);
+      case "PAYMENT.CAPTURE.REFUNDED":
+        return refundFrom(eventId, type, resource as Refund);
+      default:
+        return { kind: "ignored", eventId, type };
+    }
   },
 
-  async refund() {
-    // Part 2 of #134.
-    throw new Error("PayPal refunds are not available yet.");
+  async refund(credentials, request) {
+    const keys = keysOf(credentials);
+    const path = `/v2/payments/captures/${encodeURIComponent(request.providerPaymentId)}`;
+    // PayPal needs the currency with the amount; the capture has it.
+    const { currency } = fromPayPalAmount(((await api(keys, "GET", path)) as Capture).amount);
+    const refund = (await api(keys, "POST", `${path}/refund`, JSON.stringify({ amount: toPayPalAmount(request.amountCents, currency) }), {
+      "paypal-request-id": request.idempotencyKey,
+    })) as Refund;
+    return { providerRefundId: text(refund.id, "refund ID") };
   },
 };
