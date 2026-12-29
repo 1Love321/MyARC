@@ -31,10 +31,10 @@ Applicants (the public, through the status link from #128); the treasurer, who w
 
 ### Status page (part 2)
 
-6. While the application waits for payment, the status page shows the amount due and, for each connected processor, a "Pay with <processor>" button that sends the applicant to that processor's hosted checkout. A processor that fails says the payment couldn't be started and to try again or pay another way.
+6. While the application waits for payment, the status page shows the amount due and, for each connected processor, a "Pay with <processor>" button that sends the applicant to that processor's hosted checkout (the primary action when there is one processor). A processor that fails says the payment couldn't be started and to try again or pay another way.
 7. The page shows the club's instructions for paying by hand when there are any (under "Other ways to pay" beside processor buttons, straight under the heading without them); with no processor connected and no instructions, it says to contact the club.
-8. Back from checkout (`checkout=done`) the page says the payment was received when the application is no longer waiting for payment (and that the membership has started when the payment approved it). Otherwise it says the club is waiting for the payment processor to confirm it, offers no way to pay meanwhile, keeps `checkout=done` in the address and reads itself again every 5 seconds for 3 minutes, so the confirmation shows without a reload. `checkout=cancelled` says nothing was charged. A pay button left busy by the browser's Back button is ready again.
-9. After the join form sends an application that waits for payment, the confirmation says what it costs and has "Pay <amount>" as its primary action, a link to the status page.
+8. Back from checkout (`checkout=done`) the page says the payment was received when the application is no longer waiting for payment (and that the membership has started when the payment approved it). Otherwise it says the club is waiting for the payment processor to confirm it, offers no processor meanwhile (the club's other ways to pay stay), keeps `checkout=done` in the address and reads itself again every 5 seconds for 3 minutes, so the confirmation shows without a reload; after that it says confirmation is taking longer, not to pay again, and to contact the club if it still waits the next day. `checkout=cancelled` says nothing was charged. A pay button left busy by the browser's Back button is ready again.
+9. After the join form sends an application that waits for payment, the confirmation says what it costs and has "Pay <amount>" as its primary action, a link to the status page; with no email sent, it says to bookmark that page.
 
 ### Instructions screen (part 3)
 
@@ -43,7 +43,7 @@ Applicants (the public, through the status link from #128); the treasurer, who w
 
 ## Screens and states
 
-- **Status page, waiting for payment:** amount due, one secondary button per connected processor (the page has no primary action besides), "Other ways to pay" with the club's text. Loading: the pressed button shows it is busy. Error: an alert after a failed start. Success: the result alerts after returning.
+- **Status page, waiting for payment:** amount due, one button per connected processor (primary when there is one), "Other ways to pay" with the club's text. Loading: the pressed button shows it is busy. Error: an alert after a failed start. Success: the result alerts after returning.
 - **Payment settings:** a text area and a Save button under the processors; the saved result as on other settings screens.
 
 ## Settings
