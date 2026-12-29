@@ -5,6 +5,12 @@ import type { ProviderEvent } from "./record.ts";
 /** The keys a club saved for one processor in the payments.credentials secret setting. */
 export type ProviderCredentials = Readonly<Record<string, string>>;
 
+/** One key an adapter needs, and the format a value must have. */
+export type CredentialField = { key: string; pattern: RegExp };
+
+/** The processor accepted the keys, refused them, couldn't be reached (or had a fault), or answered with another error. */
+export type ConnectionTest = { ok: true } | { ok: false; reason: "rejected" | "unreachable" | "failed" };
+
 export type CheckoutRequest = {
   amountCents: number;
   currency: string;
@@ -28,6 +34,10 @@ export type RefundRequest = {
 export interface PaymentProvider {
   /** The name in the webhook path and the provider column, such as stripe. */
   readonly name: string;
+  /** The keys the payment settings screen asks for (docs/specs/payment-settings.md). */
+  readonly credentialFields: readonly CredentialField[];
+  /** Checks the saved keys with the processor; called only when every key is saved. Moves no money. */
+  testConnection(credentials: ProviderCredentials): Promise<ConnectionTest>;
   /** Starts a hosted checkout and returns the address to send the payer to. */
   createCheckout(credentials: ProviderCredentials, request: CheckoutRequest): Promise<{ url: string; providerCheckoutId: string }>;
   /** True only when the signature over the raw body checks out. Must not parse the body. */

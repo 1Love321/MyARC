@@ -14,6 +14,10 @@ const DATES = ["paidAt", "refundedAt", "arrivedAt"] as const;
 
 export const testProvider: PaymentProvider = {
   name: "test",
+  credentialFields: [{ key: "webhookSecret", pattern: /^\S{8,}$/ }],
+  async testConnection(credentials) {
+    return credentials.webhookSecret === "refused-sample" ? { ok: false, reason: "rejected" } : { ok: true };
+  },
   async createCheckout(_credentials, request) {
     const id = `cs_${randomUUID()}`;
     return { url: `https://checkout.example.org/${id}?amount=${request.amountCents}`, providerCheckoutId: id };
