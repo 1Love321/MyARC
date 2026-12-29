@@ -269,7 +269,7 @@ describe("approveApplication", () => {
     const personId = await inA((tx) => approveApplication(tx, approver, id));
     expect(await inA((tx) => tx.select().from(householdMember).where(eq(householdMember.personId, personId)))).toEqual([]);
     expect(await inA((tx) => getMemberRecord(tx, personId))).toMatchObject({ callSign: null, licenseClass: null, licenseExpiresOn: "2035-06-30" });
-    const audited = await inA((tx) => tx.select().from(auditEntry).where(and(eq(auditEntry.targetId, id), eq(auditEntry.action, "application.update"))));
+    const audited = await inA((tx) => tx.select().from(auditEntry).where(and(eq(auditEntry.targetId, id), eq(auditEntry.action, "application.update"))).orderBy(auditEntry.seq));
     expect(audited.at(-1)!.after).toEqual({ changed: ["personId"], personId });
   });
 
