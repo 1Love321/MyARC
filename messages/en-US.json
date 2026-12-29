@@ -203,7 +203,73 @@
     "termCalendar": "{years, plural, one {Calendar year} other {# calendar years}}",
     "termFiscal": "{years, plural, one {Fiscal year} other {# fiscal years}}",
     "termAnniversary": "{months, plural, one {# month} other {# months}} from joining",
-    "empty": "No membership types yet. Add your club’s first membership type so people can apply to join."
+    "empty": "No membership types yet. Add your club’s first membership type so people can apply to join.",
+    "addTitle": "Add membership type",
+    "editTitle": "Edit {name}",
+    "formIntro": "Changes apply to new terms only; existing terms keep what they were charged.",
+    "fields": {
+      "name": "Name",
+      "nameHelp": "As members see it, such as Full, Family or Life.",
+      "price": "Price",
+      "priceHelp": "In dollars for a full term, such as 25 or 25.00. Enter 0 for a free membership.",
+      "renewalModel": "Renewal model",
+      "renewalModelHelp": "When terms start and end.",
+      "termMonths": "Term length in months",
+      "termMonthsHelp": "1 to 120. Calendar and fiscal year terms are whole years: 12, 24 and so on.",
+      "neverExpires": "Never expires, such as a life or honorary membership",
+      "proration": "Proration",
+      "prorationHelp": "Whether someone joining part-way through a calendar or fiscal year pays less.",
+      "votes": "Members of this type can vote",
+      "householdAllowed": "Household members can be added",
+      "eligibilityNotes": "Eligibility notes",
+      "eligibilityNotesHelp": "Who can choose this type, such as “Full-time students under 25”. Optional."
+    },
+    "renewalModels": {
+      "calendar_year": "Calendar year: from January 1",
+      "fiscal_year": "Fiscal year: from the club’s fiscal year start",
+      "anniversary": "Anniversary: from the day they join"
+    },
+    "proration": {
+      "none": "None: always the full price",
+      "monthly": "Monthly: pay for the months left in the year"
+    },
+    "previewTitle": "Someone joining today",
+    "preview": "{start} to {end}, {price}.",
+    "previewForever": "From {start}, never expires, {price}.",
+    "previewFix": "Fix the fields above to see the term and price.",
+    "save": "Save membership type",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "invalid": "The membership type wasn’t saved",
+    "invalidFix": "Fix these and save again:",
+    "forbidden": "You no longer have permission to change membership types. Nothing was saved.",
+    "failed": "The membership type couldn’t be saved, and nothing changed. Try again.",
+    "added": "{name} added.",
+    "updated": "{name} saved.",
+    "errors": {
+      "fallback": "This value isn’t allowed. Change it and save again.",
+      "name": {
+        "required": "Enter a name.",
+        "tooLong": "Use 100 characters or fewer.",
+        "taken": "Another membership type has this name. Choose a different one."
+      },
+      "priceCents": {
+        "notMoney": "Enter the price in dollars, such as 25 or 25.00.",
+        "tooLarge": "Enter a price of $100,000.00 or less.",
+        "negative": "Enter a price of 0 or more."
+      },
+      "termMonths": {
+        "notWhole": "Enter the term as a whole number of months, such as 12.",
+        "outOfRange": "Enter a term from 1 to 120 months.",
+        "wholeYears": "A calendar or fiscal year term must be whole years: 12, 24, 36 and so on."
+      },
+      "proration": {
+        "anniversary": "Anniversary terms always cost the full price. Choose None."
+      },
+      "eligibilityNotes": {
+        "tooLong": "Use 2,000 characters or fewer."
+      }
+    }
   },
   "officerHistory": {
     "title": "Officer history",

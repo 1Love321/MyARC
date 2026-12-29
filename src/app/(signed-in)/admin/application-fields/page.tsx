@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { withClub } from "@/db";
@@ -69,9 +70,9 @@ export default async function ApplicationFieldsPage({ searchParams }: { searchPa
         {!chosen ? (
           <p>
             {t("noTypes")}{" "}
-            <a href={TYPES_PATH} className={`ma-link ${styles.typeLink}`}>
+            <Link href={TYPES_PATH} className={`ma-link ${styles.typeLink}`}>
               {t("noTypesLink")}
-            </a>
+            </Link>
           </p>
         ) : (
           <>

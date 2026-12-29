@@ -2,7 +2,10 @@ import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
-import { addMember, addMembershipType, seedClub } from "./support/seed.ts";
+import { formatCalendarDate, formatMoney } from "../src/lib/format.ts";
+import { clubDate, termFor, type TermRules } from "../src/lib/membership/rules.ts";
+import { getSetting } from "../src/lib/settings/index.ts";
+import { addMember, addMembershipType, membershipTypeNamed, revokeMemberRole, seedClub } from "./support/seed.ts";
 import { signIn } from "./support/sign-in.ts";
 
 // WCAG 2.2 AA is the floor (ADR 0013).
@@ -79,4 +82,131 @@ test("someone without membership.manage gets no menu item and no page", async ({
   await expect(page.getByRole("link", { name: messages.nav.dashboard, includeHidden: true }).first()).toBeAttached();
   await expect(page.getByRole("link", { name: messages.nav.membershipTypes, includeHidden: true })).toHaveCount(0);
   expect((await page.goto("/admin/membership/types"))?.status()).toBe(404);
+});
+
+// The preview as the form should show it today, worked out with the same rules on the club's date.
+async function expectedPreview(rules: TermRules): Promise<string> {
+  const today = clubDate(new Date(), await getSetting(clubId, "club.timeZone"));
+  const term = termFor(rules, today, await getSetting(clubId, "club.fiscalYearStart"));
+  const price = formatMoney(term.priceCents);
+  return term.end === null
+    ? fill(m.previewForever, { start: formatCalendarDate(term.start), price })
+    : fill(m.preview, { start: formatCalendarDate(term.start), end: formatCalendarDate(term.end), price });
+}
+
+const status = (page: Page, text: string) => page.getByRole("status").filter({ hasText: text });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`membership type form, ${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("the manager adds and edits a type, with a preview and field errors", async ({ page }, info) => {
+      const name = `Form N0CALL ${run} ${info.project.name} ${colorScheme}`;
+      await signIn(page, await addMember(clubId, "membershipManager"));
+      await page.goto("/admin/membership/types");
+      await page.getByRole("link", { name: m.add }).click();
+      await expect(page.getByRole("heading", { level: 1, name: m.addTitle })).toBeVisible();
+      const nameField = page.getByRole("textbox", { name: m.fields.name, exact: true });
+      const price = page.getByRole("textbox", { name: m.fields.price, exact: true });
+      const months = page.getByRole("textbox", { name: m.fields.termMonths, exact: true });
+
+      // The preview follows the fields: monthly proration, never expires, and a term the rules refuse.
+      await nameField.fill(name);
+      await price.fill("24");
+      await page.getByRole("button", { name: new RegExp(m.fields.proration) }).click();
+      await page.getByRole("option", { name: m.proration.monthly }).click();
+      await expect(page.getByText(await expectedPreview({ priceCents: 2400, termMonths: 12, renewalModel: "calendar_year", proration: "monthly" }))).toBeVisible();
+      await page.getByText(m.fields.neverExpires).click();
+      await expect(page.getByRole("checkbox", { name: m.fields.neverExpires })).toBeChecked();
+      await expect(months).toHaveCount(0);
+      await expect(page.getByText(await expectedPreview({ priceCents: 2400, termMonths: null, renewalModel: "calendar_year", proration: "monthly" }))).toBeVisible();
+      await page.getByText(m.fields.neverExpires).click();
+      await months.fill("18");
+      await expect(page.getByText(m.errors.termMonths.wholeYears)).toBeVisible();
+      await months.fill("12");
+      await expectAccessible(page);
+      await shot(page, "membership-type-form", info.project.name, colorScheme);
+
+      // A price that isn't money: the summary is focused and links to the field, which says how to fix it. Nothing is saved.
+      await price.fill("twenty");
+      await page.getByRole("button", { name: m.save }).click();
+      const summary = page.getByRole("alert").filter({ hasText: m.invalid });
+      await expect(summary).toBeVisible();
+      await expect(summary.locator("..")).toBeFocused();
+      await expect(summary.getByRole("link", { name: m.errors.priceCents.notMoney })).toHaveAttribute("href", "#type-price");
+      await expect(price).toHaveAttribute("aria-invalid", "true");
+      await expect(price).toHaveAccessibleDescription(new RegExp(m.errors.priceCents.notMoney));
+      await expect(nameField).toHaveValue(name);
+      expect(await membershipTypeNamed(clubId, name)).toBeUndefined();
+      await expectAccessible(page);
+      await shot(page, "membership-type-form-error", info.project.name, colorScheme);
+      await price.fill("24");
+      await expect(price).not.toHaveAttribute("aria-invalid", "true");
+      await page.getByRole("button", { name: m.save }).click();
+
+      // Back on the list: a focused message, dropped from the address so a reload doesn't repeat it.
+      const added = status(page, fill(m.added, { name }));
+      await expect(added).toBeVisible();
+      await expect(added.locator("..")).toBeFocused();
+      await expect(page).toHaveURL(/\/admin\/membership\/types$/);
+      expect(await membershipTypeNamed(clubId, name)).toMatchObject({ priceCents: 2400, proration: "monthly", termMonths: 12, votes: true, householdAllowed: false });
+
+      // Edit: the form is filled with the type's values.
+      await page.getByRole("link", { name: fill(m.editLabel, { name }) }).click();
+      await expect(page.getByRole("heading", { level: 1, name: fill(m.editTitle, { name }) })).toBeVisible();
+      await expect(page).toHaveTitle(new RegExp(fill(m.editTitle, { name })));
+      await expect(nameField).toHaveValue(name);
+      await expect(price).toHaveValue("24.00");
+      await expect(months).toHaveValue("12");
+      await expect(page.getByRole("button", { name: new RegExp(m.fields.proration) })).toContainText(m.proration.monthly);
+      await expect(page.getByRole("checkbox", { name: m.fields.votes })).toBeChecked();
+      await expect(page.getByRole("checkbox", { name: m.fields.householdAllowed })).not.toBeChecked();
+      await price.fill("$30");
+      await page.getByText(m.fields.householdAllowed).click();
+      await page.getByRole("textbox", { name: m.fields.eligibilityNotes }).fill("Licensed amateurs");
+      await page.getByRole("button", { name: m.save }).click();
+      await expect(status(page, fill(m.updated, { name }))).toBeVisible();
+      expect(await membershipTypeNamed(clubId, name)).toMatchObject({ priceCents: 3000, householdAllowed: true, eligibilityNotes: "Licensed amateurs" });
+
+      await expectAccessible(page);
+      await shot(page, "membership-types-saved", info.project.name, colorScheme);
+    });
+  });
+}
+
+test("a name another type has is refused by the server, tied to the field, and nothing is saved", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Changes club data; one project is enough.");
+  const taken = `Taken N0CALL ${run}`;
+  await addMembershipType(clubId, { name: taken });
+  await signIn(page, await addMember(clubId, "membershipManager"));
+  await page.goto("/admin/membership/types/new");
+  const nameField = page.getByRole("textbox", { name: m.fields.name, exact: true });
+  await nameField.fill(taken);
+  await page.getByRole("textbox", { name: m.fields.price, exact: true }).fill("5");
+  await page.getByRole("button", { name: m.save }).click();
+  await expect(page.getByRole("alert").filter({ hasText: m.invalid }).getByRole("link", { name: m.errors.name.taken })).toHaveAttribute("href", "#type-name");
+  await expect(nameField).toHaveAttribute("aria-invalid", "true");
+  await expect(nameField).toHaveAccessibleDescription(new RegExp(m.errors.name.taken));
+  // The existing type is untouched: still free, not the $5.00 typed here.
+  expect((await membershipTypeNamed(clubId, taken))?.priceCents).toBe(0);
+});
+
+test("a retired type has no edit page", async ({ page }) => {
+  const id = await addMembershipType(clubId, { name: `Gone N0CALL ${run} ${randomBytes(2).toString("hex")}`, retired: true });
+  await signIn(page, await addMember(clubId, "membershipManager"));
+  expect((await page.goto(`/admin/membership/types/${id}`))?.status()).toBe(404);
+});
+
+test("saving after losing membership.manage changes nothing and says so", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Changes club data; one project is enough.");
+  const name = `Lost N0CALL ${run}`;
+  const email = await addMember(clubId, "membershipManager");
+  await signIn(page, email);
+  await page.goto("/admin/membership/types/new");
+  await page.getByRole("textbox", { name: m.fields.name, exact: true }).fill(name);
+  await page.getByRole("textbox", { name: m.fields.price, exact: true }).fill("10");
+  await revokeMemberRole(clubId, email, "membershipManager");
+  await page.getByRole("button", { name: m.save }).click();
+  await expect(page.getByRole("alert").filter({ hasText: m.forbidden })).toBeVisible();
+  expect(await membershipTypeNamed(clubId, name)).toBeUndefined();
 });
