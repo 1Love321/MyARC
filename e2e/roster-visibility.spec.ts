@@ -1,8 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
-import { setSetting } from "../src/lib/settings/index.ts";
-import { addMember, seedClub } from "./support/seed.ts";
+import { getSetting, setSetting } from "../src/lib/settings/index.ts";
+import { addMember, revokeMemberRole, seedClub } from "./support/seed.ts";
 import { signIn } from "./support/sign-in.ts";
 
 // These change club-wide roster visibility, so they run with the branding tests, one project at a time, in order.
@@ -14,7 +14,7 @@ const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 let clubId: string;
 
 async function expectAccessible(page: Page) {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))));
   expect((await new AxeBuilder({ page }).withTags(wcagTags).analyze()).violations).toEqual([]);
 }
 
@@ -41,6 +41,17 @@ test("someone without membership.manage gets not found on the visibility screen"
   await signIn(page, await addMember(clubId, "member", "Roster Visibility Member"));
   const response = await page.goto("/admin/roster");
   expect(response?.status()).toBe(404);
+});
+
+test("a save after membership.manage is taken away changes nothing and says so", async ({ page }) => {
+  const email = await addMember(clubId, "membershipManager", "Roster Visibility Revoked");
+  await signIn(page, email);
+  await page.goto("/admin/roster");
+  await page.getByRole("radiogroup", { name: r.fields.name }).getByText(v.levels.public, { exact: true }).click();
+  await revokeMemberRole(clubId, email, "membershipManager");
+  await page.getByRole("button", { name: v.save }).click();
+  await expect(page.getByText(v.forbidden)).toBeVisible();
+  expect((await getSetting(clubId, "roster.visibility")).name).toBe("board");
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

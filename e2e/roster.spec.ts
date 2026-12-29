@@ -161,32 +161,38 @@ test("the board sees every field, including what members hide, with links to mem
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(sky.name) })).toBeVisible();
 });
 
-test("a member hides their email on the privacy page, and another member no longer sees it", async ({ page, browser }, info) => {
-  const p = messages.rosterPrivacy;
-  // A member with a current term, signing in.
-  const email = await addMember(clubId, "member", `Private Roster ${run}${info.project.name}`);
-  await withClub(clubId, async (tx) => {
-    const [found] = await tx.select({ id: person.id }).from(person).where(eq(person.email, email));
-    const [type] = await tx.select({ id: membershipType.id }).from(membershipType).where(eq(membershipType.name, typeName));
-    await createMembershipTerm(tx, "system", { personId: found!.id, membershipTypeId: type!.id, joinDate: "2026-03-01", status: "active" });
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`roster privacy, ${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("a member hides their email on the privacy page, and another member no longer sees it", async ({ page, browser }, info) => {
+      const p = messages.rosterPrivacy;
+      // A member with a current term, signing in.
+      const email = await addMember(clubId, "member", `Private Roster ${run}${info.project.name}${colorScheme}`);
+      await withClub(clubId, async (tx) => {
+        const [found] = await tx.select({ id: person.id }).from(person).where(eq(person.email, email));
+        const [type] = await tx.select({ id: membershipType.id }).from(membershipType).where(eq(membershipType.name, typeName));
+        await createMembershipTerm(tx, "system", { personId: found!.id, membershipTypeId: type!.id, joinDate: "2026-03-01", status: "active" });
+      });
+      const other = await browser.newPage();
+      await signIn(other, await addMember(clubId, "member", `Reader Roster ${run}`));
+      expect(await rosterHtml(other)).toContain(email);
+
+      await signIn(page, email);
+      await page.goto("/account/roster");
+      await expect(page.getByRole("heading", { level: 1, name: p.title })).toBeVisible();
+      await page.getByText(p.hideEmail).click();
+      await page.getByRole("button", { name: p.save }).click();
+      await expect(page.getByRole("alert").or(page.getByRole("status")).filter({ hasText: p.saved })).toBeVisible();
+      await expect(page.getByRole("checkbox", { name: p.hideEmail })).toBeChecked();
+      await expectAccessible(page);
+      await page.screenshot({ path: `screenshots/roster-privacy-${info.project.name}-${colorScheme}.png`, fullPage: true });
+
+      expect(await rosterHtml(other)).not.toContain(email);
+      await other.close();
+    });
   });
-  const other = await browser.newPage();
-  await signIn(other, await addMember(clubId, "member", `Reader Roster ${run}`));
-  expect(await rosterHtml(other)).toContain(email);
-
-  await signIn(page, email);
-  await page.goto("/account/roster");
-  await expect(page.getByRole("heading", { level: 1, name: p.title })).toBeVisible();
-  await page.getByText(p.hideEmail).click();
-  await page.getByRole("button", { name: p.save }).click();
-  await expect(page.getByRole("alert").or(page.getByRole("status")).filter({ hasText: p.saved })).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: p.hideEmail })).toBeChecked();
-  await expectAccessible(page);
-  await page.screenshot({ path: `screenshots/roster-privacy-${info.project.name}-light.png`, fullPage: true });
-
-  expect(await rosterHtml(other)).not.toContain(email);
-  await other.close();
-});
+}
 
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`roster, ${colorScheme} theme`, () => {
