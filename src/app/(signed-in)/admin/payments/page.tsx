@@ -11,6 +11,7 @@ import { SignedInShell } from "../../SignedInShell";
 import { viewer } from "../../viewer";
 import styles from "../admin.module.css";
 import own from "./payments.module.css";
+import { InstructionsForm } from "./InstructionsForm";
 import { providerWords } from "./text";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +53,13 @@ export default async function PaymentSettingsPage() {
               </li>
             ))}
           </ul>
+        </section>
+        <section className={styles.section} aria-labelledby="manual-title">
+          <h2 id="manual-title" className="ma-title-2">
+            {t("manualTitle")}
+          </h2>
+          <p className={`ma-muted ${own.intro}`}>{t("manualIntro")}</p>
+          <InstructionsForm saved={settings.manualInstructions} />
         </section>
         <section className={styles.section} aria-labelledby="fees-title">
           <h2 id="fees-title" className="ma-title-2">
