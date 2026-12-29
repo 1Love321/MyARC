@@ -84,8 +84,8 @@ describe("reading payment settings", () => {
     expect(await read()).toEqual({
       addressIsLocal: false,
       providers: [
-        { name: "stripe", fields: [{ key: "secretKey", saved: false }, { key: "webhookSecret", saved: false }], connected: false, webhookUrl: "https://members.example.org/api/payments/stripe/webhook" },
-        { name: "test", fields: [{ key: "webhookSecret", saved: false }], connected: false, webhookUrl: "https://members.example.org/api/payments/test/webhook" },
+        { name: "stripe", fields: [{ key: "secretKey", saved: false, secret: true }, { key: "webhookSecret", saved: false, secret: true }], connected: false, webhookUrl: "https://members.example.org/api/payments/stripe/webhook" },
+        { name: "test", fields: [{ key: "webhookSecret", saved: false, secret: true }], connected: false, webhookUrl: "https://members.example.org/api/payments/test/webhook" },
       ],
     });
   });

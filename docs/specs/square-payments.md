@@ -72,7 +72,8 @@ None blocking. Square's documentation (developer.squareup.com) and API were not 
 - A refund's amount is taken in its own currency without comparing it with the payment's, because Square refunds a payment only in the payment's currency (unverified) and `ProviderEvent` carries no refund currency. A payment, refund or payout in a currency without cents (such as JPY) is refused (the route answers 400).
 - An event whose payment or refund isn't `COMPLETED` is ignored before anything else in it is read, so a failed payment missing its amounts is still answered 200.
 - The payer and purpose travel as order metadata, read with one extra call per completed payment, because a payment carries its order's ID but not its metadata.
-- `environment` is a key on the settings screen like the others, typed as `sandbox` or `production`, because `credentialFields` describes only text keys.
+- `environment` is a key on the settings screen like the others, typed as `sandbox` or `production`, because `credentialFields` describes only text keys. The location ID and environment aren't secret, so they are marked `secret: false` and show as they are typed (never once saved); a choice of two buttons for the environment would need a field kind the interface doesn't have, and is left for a later issue (PayPal's environment key is the same).
+- On the list page a connected processor's link reads "Change <processor> settings", an unconnected one's "Set up <processor>". A processor page's title is "<processor> – Payments".
 - Calls time out after 20 seconds and are not retried by the app; Square retries webhooks that fail.
 - "Checkout" in the glossary means lending an item; here it is only the interface's `createCheckout`. No interface text uses the word.
 - No new table, so nothing new for the full data export; payments, refunds and payouts are already in it (#130).

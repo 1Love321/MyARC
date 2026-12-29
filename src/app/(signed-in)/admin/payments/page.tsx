@@ -42,11 +42,11 @@ export default async function PaymentSettingsPage() {
           <h2 id="processors-title" className="ma-title-2">
             {t("processorsTitle")}
           </h2>
-          <ul className={styles.list}>
+          <ul className={`${styles.list} ${own.wrap}`}>
             {settings.providers.map((provider) => (
               <li key={provider.name}>
                 <Link className={`ma-link ${own.target}`} href={`${path}/${provider.name}`}>
-                  {t("setUp", { provider: textOf(provider.name).name })}
+                  {t(provider.connected ? "change" : "setUp", { provider: textOf(provider.name).name })}
                 </Link>
                 <StatusBadge tone={provider.connected ? "success" : "warning"}>{provider.connected ? t("connected") : t("notConnected")}</StatusBadge>
               </li>

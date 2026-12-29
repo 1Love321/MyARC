@@ -44,3 +44,8 @@
   align-items: center;
   min-height: var(--control-height);
 }
+
+/* The processor list's rows wrap when the text is enlarged. */
+.wrap li {
+  flex-wrap: wrap;
+}

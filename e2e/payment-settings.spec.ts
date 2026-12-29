@@ -14,6 +14,8 @@ const square = p.providers.square;
 const SECRET_KEY = "sk_test_SAMPLEonlyN0CALL";
 const WEBHOOK_SECRET = "whsec_SAMPLEonlyN0CALL";
 const withName = (text: string) => text.replaceAll("{provider}", stripe.name);
+// "Set up Stripe", or "Change Stripe settings" once the saving test has connected it.
+const linkTo = (name: string) => new RegExp(`^(${p.setUp.replace("{provider}", name)}|${p.change.replace("{provider}", name)})$`);
 
 let clubId: string;
 let origin: string;
@@ -60,11 +62,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByText(p.providers.paypal.fee)).toContainText("501(c)(3)");
       // Each registered processor links to its own page and says whether it is connected.
       const processors = page.getByRole("region", { name: p.processorsTitle });
-      for (const name of [stripe.name, square.name]) {
-        const link = processors.getByRole("link", { name: p.setUp.replace("{provider}", name) });
-        await expect(link).toBeVisible();
-        await expect(processors.getByRole("listitem").filter({ hasText: p.setUp.replace("{provider}", name) })).toContainText(p.notConnected);
-      }
+      // The saving test below may connect Stripe meanwhile, so only Square's status is fixed here.
+      await expect(processors.getByRole("link", { name: linkTo(stripe.name) })).toBeVisible();
+      await expect(processors.getByRole("listitem").filter({ hasText: p.setUp.replace("{provider}", square.name) })).toContainText(p.notConnected);
       await expect(page.getByRole("button", { name: withName(p.save) })).toHaveCount(0);
       await expectAccessible(page);
       await shot(page, "payment-settings", info.project.name, colorScheme);
@@ -74,7 +74,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("the treasurer sees Stripe's keys and webhook address, and the key errors", async ({ page }, info) => {
       await signIn(page, await addMember(clubId, "treasurer"));
       await page.goto("/admin/payments");
-      await page.getByRole("link", { name: p.setUp.replace("{provider}", stripe.name) }).click();
+      await page.getByRole("link", { name: linkTo(stripe.name) }).click();
       await expect(page).toHaveURL(/\/admin\/payments\/stripe$/);
       await expect(page.getByRole("heading", { level: 1, name: stripe.name })).toBeVisible();
       await expect(page.getByText(`${origin}/api/payments/stripe/webhook`, { exact: true })).toBeVisible();
@@ -106,6 +106,11 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByText(`${origin}/api/payments/square/webhook`, { exact: true })).toBeVisible();
       for (const field of Object.values(square.fields)) await expect(page.getByLabel(field.label, { exact: true })).toHaveValue("");
       await expect(page.getByText(square.testIntro)).toBeVisible();
+      await expect(page).toHaveTitle(new RegExp(`^${p.providerTitle.replace("{provider}", square.name)}`));
+      // The location ID and environment aren't secret, so they show as they are typed; the token and signature key don't.
+      await expect(page.getByLabel(square.fields.environment.label, { exact: true })).toHaveAttribute("type", "text");
+      await expect(page.getByLabel(square.fields.locationId.label, { exact: true })).toHaveAttribute("type", "text");
+      await expect(page.getByLabel(square.fields.accessToken.label, { exact: true })).toHaveAttribute("type", "password");
       await expect(page.getByRole("button", { name: p.save.replace("{provider}", square.name) })).toBeVisible();
       await expect(page.getByRole("link", { name: p.backToList })).toHaveAttribute("href", "/admin/payments");
       await expectAccessible(page);
@@ -168,8 +173,9 @@ test("the treasurer saves Stripe's keys once and never sees them again", async (
 
   // The list says Stripe is connected and Square isn't.
   await page.getByRole("link", { name: p.backToList }).click();
-  const item = (name: string) => page.getByRole("listitem").filter({ hasText: p.setUp.replace("{provider}", name) });
-  await expect(item(stripe.name)).toContainText(p.connected);
-  await expect(item(square.name)).toContainText(p.notConnected);
+  // A connected processor's link says its settings can be changed.
+  await expect(page.getByRole("listitem").filter({ hasText: p.change.replace("{provider}", stripe.name) })).toContainText(p.connected);
+  await expect(page.getByRole("listitem").filter({ hasText: p.setUp.replace("{provider}", square.name) })).toContainText(p.notConnected);
+  await expect(page).toHaveTitle(new RegExp(`^${p.title}`));
   await setSetting(clubId, "payments.credentials", {});
 });

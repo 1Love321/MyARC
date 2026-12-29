@@ -19,7 +19,7 @@ type Params = { provider: string };
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const t = await getTranslations("paymentSettings");
-  return { title: providerWords(t)((await params).provider).name };
+  return { title: t("providerTitle", { provider: providerWords(t)((await params).provider).name }) };
 }
 
 // One processor's webhook address, write-only keys and connection test (P1-06); only for people with finance.post.
@@ -38,9 +38,11 @@ export default async function ProviderSettingsPage({ params }: { params: Promise
           {t("backToList")}
         </Link>
       </p>
-      <div className={`ma-pagehead ${own.head}`}>
-        <h1 className="ma-title-1">{text.name}</h1>
-        <StatusBadge tone={provider.connected ? "success" : "warning"}>{provider.connected ? t("connected") : t("notConnected")}</StatusBadge>
+      <div className="ma-pagehead">
+        <div className={own.head}>
+          <h1 className="ma-title-1">{text.name}</h1>
+          <StatusBadge tone={provider.connected ? "success" : "warning"}>{provider.connected ? t("connected") : t("notConnected")}</StatusBadge>
+        </div>
       </div>
       <ProviderForm provider={provider} text={text} addressIsLocal={settings.addressIsLocal} />
     </SignedInShell>

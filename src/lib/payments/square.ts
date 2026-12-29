@@ -145,9 +145,9 @@ async function paymentFrom(keys: Keys, eventId: string, type: string, sent: z.in
 
 const credentialFields: readonly CredentialField[] = [
   { key: "accessToken", pattern: /^[A-Za-z0-9_-]{32,256}$/ },
-  { key: "locationId", pattern: /^[A-Z0-9]{8,32}$/ },
+  { key: "locationId", pattern: /^[A-Z0-9]{8,32}$/, secret: false },
   { key: "webhookSignatureKey", pattern: /^[A-Za-z0-9_-]{16,128}$/ },
-  { key: "environment", pattern: /^(sandbox|production)$/ },
+  { key: "environment", pattern: /^(sandbox|production)$/, secret: false },
 ];
 
 export const squareProvider: PaymentProvider = {

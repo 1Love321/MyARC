@@ -1,6 +1,11 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { startTransition, useActionState, useState, type FormEvent } from "react";
+import {
+  startTransition,
+  useActionState,
+  useState,
+  type FormEvent,
+} from "react";
 import type { ProviderSettingsView } from "@/lib/payments/settings";
 import { Copy } from "lucide-react";
 import { Alert, Button, TextField } from "@/ui";
@@ -16,19 +21,37 @@ export type ProviderText = {
   name: string;
   testIntro?: string;
   rejected?: string;
-  fields?: Readonly<Record<string, { label: string; help: string; error: string }>>;
+  fields?: Readonly<
+    Record<string, { label: string; help: string; error: string }>
+  >;
 };
 
 /** One processor's webhook address, write-only keys and connection test (P1-06), on its own page. */
-export function ProviderForm({ provider, text, addressIsLocal }: { provider: ProviderSettingsView; text: ProviderText; addressIsLocal: boolean }) {
+export function ProviderForm({
+  provider,
+  text,
+  addressIsLocal,
+}: {
+  provider: ProviderSettingsView;
+  text: ProviderText;
+  addressIsLocal: boolean;
+}) {
   const t = useTranslations("paymentSettings");
-  const [saved, save, saving] = useActionState<SaveState, FormData>(saveKeys, idle);
-  const [tested, test, testing] = useActionState<TestState, FormData>(testKeys, idle);
+  const [saved, save, saving] = useActionState<SaveState, FormData>(
+    saveKeys,
+    idle,
+  );
+  const [tested, test, testing] = useActionState<TestState, FormData>(
+    testKeys,
+    idle,
+  );
   const { name } = provider;
   const label = text.name;
-  const fieldText = (key: string) => text.fields?.[key] ?? { label: key, help: "", error: "" };
+  const fieldText = (key: string) =>
+    text.fields?.[key] ?? { label: key, help: "", error: "" };
   const id = (key: string) => `${name}-${key}`;
-  const invalid = (key: string) => saved.status === "invalid" && saved.fields.includes(key);
+  const invalid = (key: string) =>
+    saved.status === "invalid" && saved.fields.includes(key);
   // Submitting by hand keeps what was typed when the save fails; a successful save remounts the key fields, emptying them.
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -44,110 +67,143 @@ export function ProviderForm({ provider, text, addressIsLocal }: { provider: Pro
     );
 
   return (
-    <div className={styles.section}>
-      <h2 className="ma-title-2">{t("webhookTitle")}</h2>
-      <p>{t("webhookHelp", { provider: label })}</p>
-      <p>
-        <code className={own.code}>{provider.webhookUrl}</code>
-      </p>
-      <div className={own.copy}>
-        <Button icon={Copy} onPress={copy}>
-          {t("copy")}
-        </Button>
-        <p role="status" className="ma-muted">
-          {copied === "copied" ? t("copied") : copied === "failed" ? t("copyFailed") : ""}
+    <div className={styles.sections}>
+      <section className={styles.section} aria-labelledby={`${name}-webhook`}>
+        <h2 id={`${name}-webhook`} className="ma-title-2">
+          {t("webhookTitle")}
+        </h2>
+        <p>{t("webhookHelp", { provider: label })}</p>
+        <p>
+          <code className={own.code}>{provider.webhookUrl}</code>
         </p>
-      </div>
-      {addressIsLocal && (
-        <Alert tone="warning" title={t("webhookLocalTitle")}>
-          {t("webhookLocal", { provider: label })}
-        </Alert>
-      )}
-
-      <h2 className="ma-title-2">{t("keysTitle")}</h2>
-      <p className="ma-muted">{t("keysIntro")}</p>
-      <form onSubmit={submit} className={styles.form} noValidate>
-        <input type="hidden" name="provider" value={name} />
-        {saved.status === "invalid" && (
-          <SaveResult key={saved.at}>
-            <Alert
-              tone="danger"
-              title={t("invalid")}
-              action={
-                <ul className={styles.errorList}>
-                  {saved.fields.map((key) => (
-                    <li key={key}>
-                      <a className="ma-link" href={`#${id(key)}`}>
-                        {fieldText(key).label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              }
-            >
-              {t("invalidFix")}
-            </Alert>
-          </SaveResult>
+        <div className={own.copy}>
+          <Button icon={Copy} onPress={copy}>
+            {t("copy")}
+          </Button>
+          <p role="status" className="ma-muted">
+            {copied === "copied"
+              ? t("copied")
+              : copied === "failed"
+                ? t("copyFailed")
+                : ""}
+          </p>
+        </div>
+        {addressIsLocal && (
+          <Alert tone="warning" title={t("webhookLocalTitle")}>
+            {t("webhookLocal", { provider: label })}
+          </Alert>
         )}
-        {provider.fields.map(({ key, saved: isSaved }) => {
-          const words = fieldText(key);
-          return (
-            <TextField
-              key={`${key}-${remount}`}
-              id={id(key)}
-              name={`key.${key}`}
-              type="password"
-              label={words.label}
-              description={[words.help, isSaved ? t("keySaved") : t("keyNotSaved")].filter(Boolean).join(" ")}
-              autoComplete="off"
-              isRequired={!isSaved}
-              isInvalid={invalid(key)}
-              errorMessage={words.error}
-            />
-          );
-        })}
-        <Button type="submit" variant="primary" isUnavailable={saving}>
-          {saving ? t("saving") : t("save", { provider: label })}
-        </Button>
-        {(saved.status === "saved" || saved.status === "forbidden" || saved.status === "unknown" || saved.status === "error") && (
-          <SaveResult key={saved.at}>
-            {saved.status === "saved" ? (
-              <Alert tone="success" title={t("saved", { provider: label })} />
-            ) : (
-              <Alert tone="danger" title={t("error")}>
-                {saved.status === "forbidden" ? t("forbidden") : saved.status === "unknown" ? t("unknown") : t("errorFix")}
+      </section>
+      <section className={styles.section} aria-labelledby={`${name}-keys`}>
+        <h2 id={`${name}-keys`} className="ma-title-2">
+          {t("keysTitle")}
+        </h2>
+        <p className="ma-muted">{t("keysIntro")}</p>
+        <form onSubmit={submit} className={styles.form} noValidate>
+          <input type="hidden" name="provider" value={name} />
+          {saved.status === "invalid" && (
+            <SaveResult key={saved.at}>
+              <Alert
+                tone="danger"
+                title={t("invalid")}
+                action={
+                  <ul className={styles.errorList}>
+                    {saved.fields.map((key) => (
+                      <li key={key}>
+                        <a className="ma-link" href={`#${id(key)}`}>
+                          {fieldText(key).label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                }
+              >
+                {t("invalidFix")}
               </Alert>
-            )}
-          </SaveResult>
-        )}
-      </form>
-
-      <h2 className="ma-title-2">{t("testTitle")}</h2>
-      {text.testIntro && <p className="ma-muted">{text.testIntro}</p>}
-      <form action={test} className={styles.form}>
-        <input type="hidden" name="provider" value={name} />
-        <Button type="submit" isUnavailable={testing}>
-          {testing ? t("testing") : t("test", { provider: label })}
-        </Button>
-        {tested.status === "done" && (
-          <SaveResult key={tested.at}>
-            {tested.ok ? (
-              <Alert tone="success" title={t("testOk", { provider: label })} />
-            ) : (
-              <Alert tone="danger" title={t("testFailed")}>
-                {testFix(tested.reason)}
-              </Alert>
-            )}
-          </SaveResult>
-        )}
-      </form>
+            </SaveResult>
+          )}
+          {provider.fields.map(({ key, saved: isSaved, secret }) => {
+            const words = fieldText(key);
+            return (
+              <TextField
+                key={`${key}-${remount}`}
+                id={id(key)}
+                name={`key.${key}`}
+                type={secret ? "password" : "text"}
+                label={words.label}
+                description={[
+                  words.help,
+                  isSaved ? t("keySaved") : t("keyNotSaved"),
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                autoComplete="off"
+                isRequired={!isSaved}
+                isInvalid={invalid(key)}
+                errorMessage={words.error}
+              />
+            );
+          })}
+          <Button type="submit" variant="primary" isUnavailable={saving}>
+            {saving ? t("saving") : t("save", { provider: label })}
+          </Button>
+          {(saved.status === "saved" ||
+            saved.status === "forbidden" ||
+            saved.status === "unknown" ||
+            saved.status === "error") && (
+            <SaveResult key={saved.at}>
+              {saved.status === "saved" ? (
+                <Alert tone="success" title={t("saved", { provider: label })} />
+              ) : (
+                <Alert tone="danger" title={t("error")}>
+                  {saved.status === "forbidden"
+                    ? t("forbidden")
+                    : saved.status === "unknown"
+                      ? t("unknown")
+                      : t("errorFix")}
+                </Alert>
+              )}
+            </SaveResult>
+          )}
+        </form>
+      </section>
+      <section className={styles.section} aria-labelledby={`${name}-test`}>
+        <h2 id={`${name}-test`} className="ma-title-2">
+          {t("testTitle")}
+        </h2>
+        {text.testIntro && <p className="ma-muted">{text.testIntro}</p>}
+        <form action={test} className={styles.form}>
+          <input type="hidden" name="provider" value={name} />
+          <Button type="submit" isUnavailable={testing}>
+            {testing ? t("testing") : t("test", { provider: label })}
+          </Button>
+          {tested.status === "done" && (
+            <SaveResult key={tested.at}>
+              {tested.ok ? (
+                <Alert
+                  tone="success"
+                  title={t("testOk", { provider: label })}
+                />
+              ) : (
+                <Alert tone="danger" title={t("testFailed")}>
+                  {testFix(tested.reason)}
+                </Alert>
+              )}
+            </SaveResult>
+          )}
+        </form>
+      </section>
     </div>
   );
 
-  function testFix(reason: Extract<TestState, { ok: false }>["reason"]): string {
-    if (reason === "rejected") return text.rejected ?? t("testRejected", { provider: label });
+  function testFix(
+    reason: Extract<TestState, { ok: false }>["reason"],
+  ): string {
+    if (reason === "rejected")
+      return text.rejected ?? t("testRejected", { provider: label });
     if (reason === "notSaved") return t("testNotSaved");
-    if (reason === "unreachable") return t("testUnreachable", { provider: label });
+    if (reason === "unreachable")
+      return t("testUnreachable", { provider: label });
     if (reason === "failed") return t("testOtherError", { provider: label });
     if (reason === "unknown") return t("unknown");
     return t("forbidden");

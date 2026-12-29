@@ -20,7 +20,7 @@ export const feeGuidance: readonly FeeGuidance[] = Object.entries(
 export type ProviderSettingsView = {
   name: string;
   /** Each key the processor needs and whether one is saved. */
-  fields: { key: string; saved: boolean }[];
+  fields: { key: string; saved: boolean; secret: boolean }[];
   /** Every key is saved. */
   connected: boolean;
   webhookUrl: string;
@@ -54,7 +54,7 @@ export async function readPaymentSettings(tx: ClubTransaction, clubId: string, {
     addressIsLocal: LOCAL_HOSTS.has(address.hostname),
     providers: Object.values(providers).map((provider) => {
       const saved = Object.hasOwn(all, provider.name) ? all[provider.name]! : {};
-      const fields = provider.credentialFields.map(({ key }) => ({ key, saved: Boolean(Object.hasOwn(saved, key) && saved[key]) }));
+      const fields = provider.credentialFields.map(({ key, secret }) => ({ key, saved: Boolean(Object.hasOwn(saved, key) && saved[key]), secret: secret !== false }));
       return {
         name: provider.name,
         fields,
