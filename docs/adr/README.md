@@ -35,3 +35,4 @@ Each decision starts as **Proposed**, copied from the planning documents. When t
 | [0025](0025-stripe-library.md) | Stripe client: stripe | Accepted |
 | [0026](0026-ham-club-online-import.md) | No Ham Club Online import preset | Accepted |
 | [0027](0027-paypal-fee-guidance.md) | No fixed PayPal fee in the app | Accepted |
+| [0028](0028-paypal-client.md) | PayPal client: fetch, no PayPal package | Accepted |
