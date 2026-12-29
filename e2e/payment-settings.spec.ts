@@ -31,6 +31,8 @@ async function expectAccessible(page: Page) {
 const shot = (page: Page, screen: string, project: string, theme: string) =>
   page.screenshot({ path: `screenshots/${screen}-${project}-${theme}.png`, fullPage: true });
 
+// The page has a section per processor; Stripe's is the region named after it.
+const stripeRegion = (page: Page) => page.getByRole("region", { name: stripe.name, exact: true });
 const secretField = (page: Page) => page.getByLabel(stripe.fields.secretKey.label, { exact: true });
 const webhookField = (page: Page) => page.getByLabel(stripe.fields.webhookSecret.label, { exact: true });
 
@@ -67,9 +69,16 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.goto("/admin/payments");
       await expect(page.getByRole("heading", { level: 2, name: stripe.name })).toBeVisible();
       await expect(page.getByText(`${origin}/api/payments/stripe/webhook`, { exact: true })).toBeVisible();
-      await expect(page.getByRole("button", { name: p.copy })).toBeVisible();
+      await expect(stripeRegion(page).getByRole("button", { name: withName(p.copy) })).toBeVisible();
       // The tests' club address is localhost, which Stripe can't reach.
-      await expect(page.getByText(p.webhookLocalTitle)).toBeVisible();
+      await expect(stripeRegion(page).getByText(p.webhookLocalTitle)).toBeVisible();
+      // PayPal has its own section with its four keys and webhook address.
+      const paypal = page.getByRole("region", { name: p.providers.paypal.name, exact: true });
+      const pf = p.providers.paypal.fields;
+      for (const field of [pf.clientId, pf.clientSecret, pf.webhookId]) await expect(paypal.getByLabel(field.label, { exact: true })).toHaveValue("");
+      // Where payments go is a choice, not a typed key.
+      await expect(paypal.getByRole("button", { name: new RegExp(pf.environment.label) })).toBeVisible();
+      await expect(paypal.getByText(`${origin}/api/payments/paypal/webhook`, { exact: true })).toBeVisible();
       await expect(secretField(page)).toHaveValue("");
       await expect(webhookField(page)).toHaveValue("");
 
@@ -102,12 +111,12 @@ test("the treasurer saves Stripe's keys once and never sees them again", async (
   await setSetting(clubId, "payments.credentials", {});
   await signIn(page, await addMember(clubId, "treasurer"));
   await page.goto("/admin/payments");
-  await expect(page.getByText(p.notConnected)).toBeVisible();
+  await expect(stripeRegion(page).getByText(p.notConnected)).toBeVisible();
 
   // The webhook address copies with one press.
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.getByRole("button", { name: p.copy }).click();
-  await expect(page.getByRole("status").filter({ hasText: p.copied })).toBeVisible();
+  await stripeRegion(page).getByRole("button", { name: withName(p.copy) }).click();
+  await expect(stripeRegion(page).getByRole("status").filter({ hasText: p.copied })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/api/payments/stripe/webhook`);
 
   // Without saved keys the test asks for them and calls nothing.
@@ -124,9 +133,9 @@ test("the treasurer saves Stripe's keys once and never sees them again", async (
   await expect(secretField(page)).toHaveValue("");
 
   await page.reload();
-  await expect(page.getByText(p.connected, { exact: true })).toBeVisible();
-  await expect(page.getByText(p.keySaved, { exact: false }).first()).toBeVisible();
-  await expect(page.getByText(p.keyNotSaved, { exact: false })).toHaveCount(0);
+  await expect(stripeRegion(page).getByText(p.connected, { exact: true })).toBeVisible();
+  await expect(stripeRegion(page).getByText(p.keySaved, { exact: false }).first()).toBeVisible();
+  await expect(stripeRegion(page).getByText(p.keyNotSaved, { exact: false })).toHaveCount(0);
   expect(await page.content()).not.toContain("SAMPLEonly");
   await expectAccessible(page);
   await shot(page, "payment-settings-connected", info.project.name, "light");
@@ -135,6 +144,32 @@ test("the treasurer saves Stripe's keys once and never sees them again", async (
   await page.getByRole("button", { name: withName(p.save) }).click();
   await expect(page.getByRole("status").filter({ hasText: withName(p.saved) })).toBeVisible();
   await page.reload();
-  await expect(page.getByText(p.connected, { exact: true })).toBeVisible();
+  await expect(stripeRegion(page).getByText(p.connected, { exact: true })).toBeVisible();
+
+  // PayPal: a key in the wrong format or no choice of account saves nothing and names each field.
+  const paypal = page.getByRole("region", { name: p.providers.paypal.name, exact: true });
+  const pf = p.providers.paypal.fields;
+  const savePayPal = paypal.getByRole("button", { name: p.save.replaceAll("{provider}", p.providers.paypal.name) });
+  await paypal.getByLabel(pf.clientId.label, { exact: true }).fill("short");
+  await savePayPal.click();
+  await expect(paypal.getByRole("alert").filter({ hasText: p.invalid })).toBeVisible();
+  await expect(paypal.getByText(pf.clientId.error)).toBeVisible();
+  await expect(paypal.getByText(pf.environment.error)).toBeVisible();
+  await expectAccessible(page);
+  await shot(page, "payment-settings-paypal-invalid", info.project.name, "light");
+
+  // Valid keys and the sandbox save; the choice of account stays visible, the secrets don't.
+  await paypal.getByLabel(pf.clientId.label, { exact: true }).fill("SAMPLE-client-id-N0CALL");
+  await paypal.getByLabel(pf.clientSecret.label, { exact: true }).fill("SAMPLE-client-secret-N0CALL");
+  await paypal.getByLabel(pf.webhookId.label, { exact: true }).fill("1SAMPLE0WEBHOOK0ID");
+  await paypal.getByRole("button", { name: new RegExp(pf.environment.label) }).click();
+  await page.getByRole("option", { name: pf.environment.choices.sandbox }).click();
+  await savePayPal.click();
+  await expect(paypal.getByRole("status").filter({ hasText: p.saved.replaceAll("{provider}", p.providers.paypal.name) })).toBeVisible();
+  await page.reload();
+  await expect(paypal.getByText(p.connected, { exact: true })).toBeVisible();
+  await expect(paypal.getByRole("button", { name: new RegExp(pf.environment.label) })).toContainText(pf.environment.choices.sandbox);
+  expect(await page.content()).not.toContain("SAMPLE-client-secret");
+  await expectAccessible(page);
   await setSetting(clubId, "payments.credentials", {});
 });
