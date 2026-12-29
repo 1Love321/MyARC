@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
-import { addApplicationQuestion, addFccLicense, addMembershipType, applicationsFrom, clubNameOf, seedClub } from "./support/seed.ts";
+import { addApplicationQuestion, addFccLicense, addMembershipType, applicationsFrom, clubNameOf, retireType, seedClub } from "./support/seed.ts";
 
 // WCAG 2.2 AA is the floor (ADR 0013).
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -232,4 +232,93 @@ test("the lookup leaves typed details alone, and an unknown call sign is accepte
   await expect(page.getByRole("heading", { level: 1, name: j.sentTitle })).toBeVisible();
   const [stored] = await applicationsFrom(clubId, email);
   expect(stored).toMatchObject({ callSign: "N0NONE", licenseLookup: "not_found", status: "waiting_for_approval", name: "Sam Sample" });
+});
+
+test.describe("join page failures", () => {
+  // Walks to Check your answers for a new free type; returns the type's ID and the applicant's email.
+  async function toCheck(page: Page, label: string, ip: string) {
+    const typeName = `Fail ${run} ${label}`;
+    const typeId = await addMembershipType(clubId, { name: typeName });
+    const email = `fail-${run}-${label}@example.org`.toLowerCase().replace(/\s+/g, "-");
+    await page.context().setExtraHTTPHeaders({ "x-forwarded-for": ip });
+    await page.goto("/join");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("radio", { name: new RegExp(`^${escaped(typeName).source} Free`) }).check({ force: true });
+    await continueButton(page).click();
+    // The summary links to each field with a problem.
+    await continueButton(page).click();
+    await page.getByRole("alert").getByRole("link", { name: `${j.name}: ${j.errors.name}` }).click();
+    await expect(page.getByRole("textbox", { name: j.name, exact: true })).toBeFocused();
+    await page.getByRole("textbox", { name: j.name, exact: true }).fill("Sam Sample");
+    await page.getByRole("textbox", { name: j.email }).fill(email);
+    await continueButton(page).click();
+    await expect(page.getByRole("heading", { level: 1, name: j.steps.check })).toBeVisible();
+    await page.waitForTimeout(3000);
+    return { typeId, email };
+  }
+
+  test("a lost connection says so and keeps the answers; sending again works", async ({ page }, info) => {
+    const { email } = await toCheck(page, `network ${info.project.name}`, `198.51.100.${info.project.name === "phone" ? 71 : 70}`);
+    // Server actions post to the page itself.
+    await page.route("**/join", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+    await page.getByRole("button", { name: j.send }).click();
+    await expect(page.getByRole("alert").getByText(j.failed.network)).toBeVisible();
+    await expect(page.getByRole("alert").locator("..")).toBeFocused();
+    await expect(page.getByText(email)).toBeVisible();
+    await expectAccessible(page);
+    await shot(page, "join-failed", info.project.name, "light");
+    await page.unroute("**/join");
+    await page.getByRole("button", { name: j.send }).click();
+    await expect(page.getByRole("heading", { level: 1, name: j.sentTitle })).toBeVisible();
+  });
+
+  test("a type retired after the page loaded says to load the page again, and nothing is stored", async ({ page }, info) => {
+    const { typeId, email } = await toCheck(page, `retired ${info.project.name}`, `198.51.100.${info.project.name === "phone" ? 81 : 80}`);
+    await retireType(clubId, typeId);
+    await page.getByRole("button", { name: j.send }).click();
+    await expect(page.getByRole("alert").getByText(j.failed.retired)).toBeVisible();
+    // Sending again can't help: the summary offers to load the page again instead.
+    await expect(page.getByRole("button", { name: j.send })).toHaveCount(0);
+    await expect(page.getByRole("alert").getByRole("link", { name: j.reload })).toHaveAttribute("href", "/join");
+    await expect(page.getByRole("heading", { level: 1, name: j.steps.check })).toBeVisible();
+    expect(await applicationsFrom(clubId, email)).toEqual([]);
+  });
+
+  test("a failed lookup says so, and the applicant can go on", async ({ page }, info) => {
+    const typeName = `Fail ${run} lookup ${info.project.name}`;
+    await addMembershipType(clubId, { name: typeName });
+    await page.goto("/join");
+    await page.waitForLoadState("networkidle");
+    await page.locator(".ma-radio", { hasText: typeName }).click();
+    await continueButton(page).click();
+    await page.route("**/join", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+    await page.getByRole("textbox", { name: j.callSign }).fill("N0CALL");
+    await page.getByRole("textbox", { name: j.name, exact: true }).focus();
+    await expect(page.getByRole("status").getByText(j.lookupFailed)).toBeVisible();
+    await expect(page.getByRole("textbox", { name: j.name, exact: true })).toHaveValue("");
+    await expectAccessible(page);
+  });
+
+  test("changing to a type with a required question goes to the questions before the check page", async ({ page }, info) => {
+    const label = `change ${info.project.name}`;
+    const asking = await addMembershipType(clubId, { name: `Fail ${run} ${label} asking` });
+    await addApplicationQuestion(clubId, asking, question);
+    await toCheck(page, label, `198.51.100.${info.project.name === "phone" ? 101 : 100}`);
+    await page.getByRole("button", { name: fill(j.changeLabel, { field: j.type }) }).click();
+    await page.locator(".ma-radio", { hasText: `Fail ${run} ${label} asking` }).click();
+    await continueButton(page).click();
+    await expect(page.getByRole("heading", { level: 1, name: j.steps.questions })).toBeVisible();
+    await page.getByRole("textbox", { name: question }).fill("A club newsletter");
+    await continueButton(page).click();
+    await expect(page.getByRole("heading", { level: 1, name: j.steps.check })).toBeVisible();
+    await expect(page.getByText("A club newsletter")).toBeVisible();
+  });
+
+  test("a filled hidden field gets the confirmation, and nothing is stored", async ({ page }, info) => {
+    const { email } = await toCheck(page, `trap ${info.project.name}`, `198.51.100.${info.project.name === "phone" ? 91 : 90}`);
+    await page.locator('input[name="website"]').fill("https://spam.example", { force: true });
+    await page.getByRole("button", { name: j.send }).click();
+    await expect(page.getByRole("heading", { level: 1, name: j.sentTitle })).toBeVisible();
+    expect(await applicationsFrom(clubId, email)).toEqual([]);
+  });
 });
