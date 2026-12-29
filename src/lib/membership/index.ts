@@ -117,3 +117,15 @@ export {
   type ImportProblem,
   type ImportRow,
 } from "./import-file.ts";
+// Member imports and saved column matchings (P1-21).
+export {
+  createMemberImport,
+  getMemberImport,
+  listImportMappings,
+  listMemberImports,
+  MAX_IMPORT_BYTES,
+  saveImportMapping,
+  setImportMapping,
+  type MemberImport,
+  type SavedImportMapping,
+} from "./import.ts";
