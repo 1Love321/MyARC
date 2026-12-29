@@ -140,7 +140,8 @@ const USUAL_NAMES: Record<ImportField, string[]> = {
   householdRule: ["householdrule", "householdrole", "relationship", "role"],
 };
 
-const normal = (name: string) => name.toLowerCase().replace(/[\s_.-]/g, "");
+/** A column name compared without case, spaces, _, - or ".". */
+export const normal = (name: string) => name.toLowerCase().replace(/[\s_.-]/g, "");
 
 /** A first guess at the matching from the file's column names. */
 export function suggestMapping(header: string[]): ImportMapping {
@@ -170,8 +171,8 @@ const STATUS_NAMES = new Map<string, TermStatus>(
 );
 const YES = new Set(["yes", "y", "true", "1", "x"]);
 const NO = new Set(["", "no", "n", "false", "0"]);
-const CALL_SIGN = /^[A-Z0-9/]{3,12}$/;
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+export const CALL_SIGN = /^[A-Z0-9/]{3,12}$/;
+export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /** YYYY-MM-DD or M/D/YYYY as YYYY-MM-DD; null when it isn't a calendar date. */
 export function importDate(text: string): string | null {

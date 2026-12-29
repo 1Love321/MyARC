@@ -49,6 +49,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     "backup.upload": t("names.backupUpload"),
     "export.create": t("names.exportCreate"),
     "fcc.import": t("names.fccImport"),
+    "payments.paypal-payouts": t("names.paypalPayouts"),
   };
   let jobs: JobSummary[] | null = null;
   try {

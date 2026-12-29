@@ -24,13 +24,17 @@ The payer (an applicant or member, on PayPal's page); the treasurer (refunds and
 - **Payments** (Part 2): `PAYMENT.CAPTURE.COMPLETED` with status `COMPLETED` becomes a payment. The provider payment ID is the capture ID, since refunds belong to the capture. Gross, fee and currency are the capture's `seller_receivable_breakdown` `gross_amount` and `paypal_fee` (a fee of zero if the breakdown has none); if the webhook's capture lacks the breakdown, the app fetches the capture (`GET /v2/payments/captures/<id>`), and fails, so PayPal sends the webhook again, if it still lacks it. `paid_at` is the capture's `create_time`.
 - **Refunds** (Part 2): `PAYMENT.CAPTURE.REFUNDED` carries the refund. With status `COMPLETED` it becomes a refund against the capture its `up` link names: the amount is `seller_payable_breakdown.gross_amount` (or the refund's `amount`), the fee given back is `seller_payable_breakdown.paypal_fee` (zero if absent), the date its `create_time`. Other statuses are ignored.
 - **Refund from the app** (Part 2): `refund` reads the capture's currency (`GET /v2/payments/captures/<id>`), then asks for a refund of the amount (`POST /v2/payments/captures/<id>/refund`) with the request's idempotency key as `PayPal-Request-Id`; the refund itself is recorded from its webhook.
-- **Payouts** (Part 3): see Design notes for Part 3 below; PayPal sends no webhook when money moves to the bank.
+- **Payouts** (Part 3): see "Payouts" below; PayPal sends no webhook when money moves to the bank.
 - Every other event type is recorded as ignored.
 - **Money:** amounts are PayPal decimal strings such as `"30.00"`. Only known currency codes with two decimal places (by `Intl`) are taken; HUF, JPY and TWD, which PayPal treats as having none, are refused, as are codes with three decimal places and any amount that isn't a positive whole number of cents.
 
-### Design notes for Part 3 (payouts)
+### Payouts (Part 3)
 
-A transfer from the club's PayPal balance to its bank is not a webhook event, so a daily background job reads PayPal's transaction report (`GET /v1/reporting/transactions`) for the last days and records each transfer to the bank (a withdrawal, in PayPal's report) as a payout through `recordEvent`, with the transaction ID as both the event ID and the payout ID, so a run that sees the same withdrawal again records nothing new. Part 3 settles the job's details in this spec before its code.
+A transfer from the club's PayPal balance to its bank is not a webhook event, so a background job reads PayPal's transaction report instead.
+
+- `listPayPalPayouts(credentials, from, to)` in `paypal.ts` reads `GET /v1/reporting/transactions` with `start_date`, `end_date`, `fields=transaction_info` and 500 a page, every page up to 50. It keeps the transactions with event code `T0400`, `T0401` or `T0403` (withdrawals from the balance) and status `S` (completed), and returns each as a payout event: money leaving the balance (a negative amount in the report) as a positive payout and money coming back as a negative one, the currency, `transaction_initiation_date` as the arrival date, and the transaction ID as the payout ID and, as `transaction:<ID>`, the event ID. A transfer seen again by a later run records nothing new. A transaction that can't be read (no ID or date, or an amount not in cents) is skipped and counted, so it doesn't hold up the others; the job logs how many it skipped, with no transaction details.
+- The job `payments.paypal-payouts` (`src/worker/jobs/paypal-payouts.ts`) runs daily at 05:15 in the club's time zone for the install's first club, as the FCC import does. It does nothing until every PayPal key is saved. Otherwise it reads the last seven days, then records each payout through `recordEvent` in the job's transaction. A failure to read the report fails the job, which is retried three times, 15 minutes apart with backoff and 30 minutes allowed for each try, and records nothing.
+- The job status page names it "Read PayPal payouts".
 
 ## Acceptance criteria
 
@@ -43,7 +47,7 @@ A transfer from the club's PayPal balance to its bank is not a webhook event, so
 7. (Part 2) A completed refund is recorded against its capture with its amount, the fee PayPal gave back and its date; a refund that isn't completed is ignored; a refund for a capture the club hasn't recorded answers 409.
 8. (Part 2) A refund started in the app sends PayPal the amount in the capture's currency with the idempotency key as `PayPal-Request-Id`, and returns PayPal's refund ID.
 9. (Part 2) A capture that isn't completed and any other event type answer 200 and are recorded as ignored.
-10. (Part 3) Each transfer to the bank in PayPal's transaction report is recorded once as a payout with its amount, currency and date.
+10. (Part 3) The `payments.paypal-payouts` job records each completed transfer to the bank in the last seven days of PayPal's transaction report once, as a payout with its amount (negative for money coming back from the bank), currency and date, reading every page up to 50 and skipping a transaction it can't read; it calls nothing until every PayPal key is saved, records nothing when the report can't be read (the job fails and is retried), and is scheduled daily at 05:15 in the club's time zone.
 11. Tests use fixtures in `src/lib/payments/fixtures/paypal/` and a local HTTP server in place of PayPal's API; no test calls PayPal.
 
 ## Screens and states
@@ -85,4 +89,7 @@ None blocking. PayPal's documentation (developer.paypal.com) and API were not re
 - The adapter's webhook tests are in `paypal-webhook.test.ts`, apart from the tests that need no database in `paypal.test.ts`.
 - No new table, so nothing new for the full data export; payments, refunds and payouts are already in it (#130).
 - The tests point the adapter at a local server through `setPayPalBaseUrlForTests`, a module-level override that production code never sets.
+- **Payouts, not verified:** the transaction report's event codes for a transfer to the bank (`T0400`, `T0401`, `T0403`), its status `S`, its `+0000` time format, the minus sign on money leaving the balance, and that the club's REST app may read the report (PayPal may require turning on Transaction Search for the app). A transfer that PayPal reverses later stays recorded; a reversing payout row is for a later issue.
+- The worker runs under plain Node, and `record.ts` now loads the application-routing code (#187) only when a payment for an application is recorded. That code imports through the `@/` alias, which plain Node can't resolve, so loading it at start would stop the worker. Payouts never need it.
+- Seven days back covers missed runs and PayPal's delay before a transaction shows in the report (not verified: up to three hours). Only the install's first club is scheduled, as for the FCC import, since an install serves one club.
 - The work comes in three pull requests to stay near 400 changed lines: Part 1 (this spec, ADR 0028, keys, the connection test, checkout and webhook verification; the adapter is not registered yet), Part 2 (capture, payments, refunds, refunds from the app and registration) and Part 3 (payouts). Only Part 3 closes the issue.

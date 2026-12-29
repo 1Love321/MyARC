@@ -1,22 +1,28 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { householdMember, householdRule, person, type ClubTransaction } from "@/db";
-import { getHousehold, getMemberRecord, listMembershipTerms, listMembershipTypes } from "@/lib/membership";
+import { getHousehold, getMemberRecord, getRosterPreference, listMembershipTerms, listMembershipTypes } from "@/lib/membership";
 import { can } from "@/lib/permissions";
 
 /**
  * What the member page shows: the person, their record, terms and current household, or null when
- * the viewer lacks membership.view or the person isn't in the club.
+ * the viewer lacks membership.view or the person isn't in the club. Contact details only for viewers with directory.viewAll.
  */
 export async function loadMember(tx: ClubTransaction, clubId: string, viewerId: string, personId: string) {
   if (!(await can(tx, viewerId, "membership.view"))) return null;
   const record = await getMemberRecord(tx, personId);
   if (!record) return null;
-  const [found] = await tx.select({ name: person.name }).from(person).where(and(eq(person.clubId, clubId), eq(person.id, personId)));
-  const [terms, types, canManage] = await Promise.all([
+  const [found] = await tx
+    .select({ name: person.name, email: person.email, phone: person.phone, address: person.address })
+    .from(person)
+    .where(and(eq(person.clubId, clubId), eq(person.id, personId)));
+  const [terms, types, canManage, seesContact] = await Promise.all([
     listMembershipTerms(tx, personId),
     listMembershipTypes(tx, { includeRetired: true }),
     can(tx, viewerId, "membership.manage"),
+    // Contact details follow the roster's rule: only viewers who see every roster field see them here.
+    can(tx, viewerId, "directory.viewAll"),
   ]);
+  const contact = seesContact ? { email: found!.email, phone: found!.phone, address: found!.address, hidden: (await getRosterPreference(tx, personId))! } : null;
   const [membership] = await tx
     .select({ householdId: householdMember.householdId })
     .from(householdMember)
@@ -35,6 +41,7 @@ export async function loadMember(tx: ClubTransaction, clubId: string, viewerId: 
   return {
     name: found!.name,
     record,
+    contact,
     canManage,
     terms: terms.map((term) => ({ ...term, typeName: typeName(term.membershipTypeId) })),
     household: household && { typeName: typeName(household.membershipTypeId), members },

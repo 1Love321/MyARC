@@ -239,3 +239,6 @@ export async function setMembershipModule(clubId: string, on: boolean): Promise<
 export async function retireType(clubId: string, typeId: string): Promise<void> {
   await withClub(clubId, (tx) => retireMembershipType(tx, "system", typeId));
 }
+
+/** The club's instructions for paying by hand, the same in every test that writes them, since they share the club. */
+export const SAMPLE_PAYMENT_INSTRUCTIONS = "Zelle to treasurer@example.org, or bring cash or a check to any club meeting.";

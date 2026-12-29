@@ -26,8 +26,15 @@ export async function createScratchDatabase(): Promise<{ url: string; drop: () =
   await run(base, `create database ${name}`);
   const url = new URL(base);
   url.pathname = `/${name}`;
-  await migrate({ connectionString: url.toString() });
-  return { url: url.toString(), drop: () => dropWhenClosed(base, name) };
+  const drop = () => dropWhenClosed(base, name);
+  try {
+    await migrate({ connectionString: url.toString() });
+  } catch (error) {
+    // A migration that fails (say, one being written) would otherwise leave a database per run.
+    await drop();
+    throw error;
+  }
+  return { url: url.toString(), drop };
 }
 
 // A pool's clients can still be closing just after pool.end(). Forcing the drop at that moment

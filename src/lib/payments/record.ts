@@ -5,8 +5,6 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { application, payment, paymentEvent, payout, refund, type ClubTransaction } from "../../db/index.ts";
 import { recordAudit } from "../audit/index.ts";
-import { ApplicationError } from "../membership/applications.ts";
-import { routeApplication } from "../membership/approvals.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const cents = z.number().int().refine(Number.isSafeInteger);
@@ -128,13 +126,21 @@ export async function recordEvent(tx: ClubTransaction, provider: string, input: 
   if (event.kind === "payment" && event.purposeType === "application" && event.purposeId) {
     if ((await routePaidApplication(tx, actor, event.purposeId)) === "approved") options.onApproved?.(event.purposeId);
   }
+  // A payment for a renewal creates the next term once the term's payments cover it (docs/specs/renewals.md).
+  if (event.kind === "payment" && event.purposeType === "renewal" && event.purposeId) {
+    const { renewTerm } = await import("../membership/renewals.ts");
+    await renewTerm(tx, actor, event.purposeId);
+  }
   return "recorded";
 }
 
 // A payment naming an application the club doesn't have is still stored; the treasurer sees it.
 // Returns "approved" only when this payment approved it, not for one decided before. The row is
 // locked before its status is read, so of two payments (or a payment and an approver) at once only one approves it.
+// The membership code is loaded only when needed: the worker records payouts through this module
+// and runs under plain Node, which can't load it (it imports through the @/ alias).
 async function routePaidApplication(tx: ClubTransaction, actor: string, applicationId: string): Promise<"approved" | "other"> {
+  const [{ ApplicationError }, { routeApplication }] = await Promise.all([import("../membership/applications.ts"), import("../membership/approvals.ts")]);
   try {
     if (!UUID.test(applicationId)) return "other";
     const [locked] = await tx.select({ status: application.status }).from(application)

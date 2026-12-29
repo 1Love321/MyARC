@@ -56,6 +56,8 @@ let boss: Promise<PgBoss> | undefined;
 let pollingIntervalSeconds = 2;
 let runsMaintenance = false;
 const knownQueues = new Set<string>();
+// Per-club schedule names whose schedule without a key (from before #219) is already removed.
+const unkeyedRemoved = new Set<string>();
 
 /**
  * Starts the queue. The worker passes `worker: true` so this instance also runs pg-boss
@@ -146,6 +148,24 @@ export async function scheduleJob(clubId: string, name: string, cron: string, pa
   await ensureQueue(b, name);
   const data: StoredData = { clubId, payload };
   await b.schedule(name, cron, data, { tz: timeZone });
+}
+
+/**
+ * Adds a job for the club every time `cron` comes due in `timeZone`, for a job every club runs
+ * on its own schedule. Each club has its own schedule under `name`, kept apart by the club ID;
+ * calling this again for the same club replaces only that club's schedule.
+ */
+export async function scheduleClubJob(clubId: string, name: string, cron: string, payload: object, timeZone = "UTC"): Promise<void> {
+  checkClubId(clubId);
+  const b = await queue();
+  await ensureQueue(b, name);
+  if (!unkeyedRemoved.has(name)) {
+    // Before #219 these schedules had no key, so the last club scheduled replaced every other.
+    await b.unschedule(name);
+    unkeyedRemoved.add(name);
+  }
+  const data: StoredData = { clubId, payload };
+  await b.schedule(name, cron, data, { tz: timeZone, key: clubId });
 }
 
 /** Runs `handler` for every job named `name`, inside withClub, retrying as `retry` says. */

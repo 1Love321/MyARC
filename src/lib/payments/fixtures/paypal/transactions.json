@@ -1,0 +1,37 @@
+{
+  "transaction_details": [
+    {
+      "transaction_info": {
+        "transaction_id": "SAMPLE0WITHDRAWAL01",
+        "transaction_event_code": "T0400",
+        "transaction_initiation_date": "2026-12-27T15:00:00+0000",
+        "transaction_updated_date": "2026-12-27T15:00:00+0000",
+        "transaction_amount": { "currency_code": "USD", "value": "-125.00" },
+        "transaction_status": "S"
+      }
+    },
+    {
+      "transaction_info": {
+        "transaction_id": "SAMPLE0PAYMENT0001",
+        "transaction_event_code": "T0006",
+        "transaction_initiation_date": "2026-12-27T14:00:00+0000",
+        "transaction_amount": { "currency_code": "USD", "value": "30.00" },
+        "fee_amount": { "currency_code": "USD", "value": "-1.54" },
+        "transaction_status": "S"
+      }
+    },
+    {
+      "transaction_info": {
+        "transaction_id": "SAMPLE0WITHDRAWAL02",
+        "transaction_event_code": "T0400",
+        "transaction_initiation_date": "2026-12-28T15:00:00+0000",
+        "transaction_amount": { "currency_code": "USD", "value": "-40.00" },
+        "transaction_status": "P"
+      }
+    }
+  ],
+  "account_number": "SAMPLEACCOUNT",
+  "page": 1,
+  "total_items": 3,
+  "total_pages": 1
+}

@@ -118,6 +118,19 @@ export {
   type ImportProblem,
   type ImportRow,
 } from "./import-file.ts";
+// Reading and checking a payment history file (P1-21, docs/specs/payment-import.md).
+export {
+  checkPaymentRows,
+  importCents,
+  PAYMENT_IMPORT_FIELDS,
+  suggestPaymentMapping,
+  type PaymentImportField,
+  type PaymentImportMapping,
+  type PaymentImportProblem,
+  type PaymentImportRow,
+  type PaymentPurpose,
+  type PaymentTotals,
+} from "./import-payments.ts";
 // Member imports and saved column matchings (P1-21).
 export {
   createMemberImport,
@@ -130,14 +143,20 @@ export {
   type MemberImport,
   type SavedImportMapping,
 } from "./import.ts";
+// Planning and running a member import (P1-21).
+export { MEMBER_IMPORT_JOB, planImport, runImport, startImport, type ImportCounts, type ImportPlan } from "./import-run.ts";
 // The roster and who sees which of its fields (P1-17, P1-18, docs/specs/roster.md).
 export {
   getRosterPreference,
   getRosterVisibility,
+  MAX_ADDRESS_LENGTH,
+  MAX_PHONE_LENGTH,
   rosterFor,
   rosterViewerLevel,
   setRosterPreference,
   setRosterVisibility,
+  updateMemberContact,
+  type MemberContact,
   type Roster,
   type RosterPreference,
   type RosterRow,

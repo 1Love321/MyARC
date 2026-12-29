@@ -223,6 +223,48 @@ async function capture(keys: Keys, order: Record<string, unknown>): Promise<void
   }
 }
 
+// Transfers from the PayPal balance to the bank in PayPal's transaction report (not verified):
+// T0400 general withdrawal, T0401 automatic withdrawal, T0403 withdrawal to a bank account.
+const TRANSFER_CODES = new Set(["T0400", "T0401", "T0403"]);
+const REPORT_PAGES_MAX = 50;
+type Transaction = { transaction_id?: unknown; transaction_event_code?: unknown; transaction_initiation_date?: unknown; transaction_amount?: Money; transaction_status?: unknown };
+// "2026-12-27T15:00:00+0000" as PayPal writes it.
+const reportTime = (value: unknown) => time(typeof value === "string" ? value.replace(/([+-]\d{2})(\d{2})$/, "$1:$2") : value);
+const reportDate = (at: Date) => `${at.toISOString().slice(0, 19)}Z`;
+
+/**
+ * The completed transfers to the club's bank between from and to in PayPal's transaction report,
+ * as payout events: PayPal sends no webhook for them. The transaction ID is the event and payout ID,
+ * so seeing a transfer again records nothing new.
+ */
+export async function listPayPalPayouts(credentials: ProviderCredentials, from: Date, to: Date): Promise<{ payouts: ProviderEvent[]; skipped: number }> {
+  const keys = keysOf(credentials);
+  const events: ProviderEvent[] = [];
+  let skipped = 0;
+  for (let page = 1; page <= REPORT_PAGES_MAX; page++) {
+    const query = new URLSearchParams({ start_date: reportDate(from), end_date: reportDate(to), fields: "transaction_info", page_size: "500", page: String(page) });
+    const report = (await api(keys, "GET", `/v1/reporting/transactions?${query}`)) as { transaction_details?: { transaction_info?: Transaction }[]; total_pages?: unknown };
+    for (const { transaction_info: info } of report.transaction_details ?? []) {
+      if (!info || !TRANSFER_CODES.has(info.transaction_event_code as string) || info.transaction_status !== "S") continue;
+      try {
+        const id = text(info.transaction_id, "transaction ID");
+        const money = info.transaction_amount;
+        // The report shows money leaving the balance for the bank as a negative amount, and a payout
+        // is positive; money coming back from the bank is a negative payout.
+        const leaving = typeof money?.value === "string" && money.value.startsWith("-");
+        const amount = fromPayPalAmount({ ...money, value: leaving ? (money.value as string).slice(1) : money?.value });
+        if (amount.cents === 0) continue;
+        events.push({ kind: "payout", eventId: `transaction:${id}`, type: `transaction.${info.transaction_event_code as string}`, providerPayoutId: id, amountCents: leaving ? amount.cents : -amount.cents, currency: amount.currency, arrivedAt: reportTime(info.transaction_initiation_date) });
+      } catch {
+        // One unreadable transaction doesn't hold up the others; the job reports how many it skipped.
+        skipped++;
+      }
+    }
+    if (typeof report.total_pages !== "number" || page >= report.total_pages) break;
+  }
+  return { payouts: events, skipped };
+}
+
 const credentialFields: readonly CredentialField[] = [
   { key: "clientId", pattern: /^[A-Za-z0-9_-]{16,128}$/ },
   { key: "clientSecret", pattern: /^[A-Za-z0-9_-]{16,128}$/ },
