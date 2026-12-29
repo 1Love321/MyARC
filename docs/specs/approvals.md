@@ -38,7 +38,7 @@ Approvers (anyone holding the new `membership.approve` permission), applicants (
 
 ### Status page (part 5)
 
-15. `/join/status/<id>?key=<key>` shows the applicant the status in plain words, the amount due when payment is outstanding, and the messages from the club and from them, newest last. A wrong or missing key, or an unknown application, gets a 404.
+15. `/join/status/<id>?key=<key>` shows the applicant the status in plain words, the amount due when payment is outstanding, and the messages from the club and from them, newest last. A wrong or missing key, a key for another application, an unknown application or a draft gets a 404. The page asks browsers to send no referrer, so the key stays out of other sites' logs.
 16. When the status is `needs_information`, the page has a form to answer: the message is required, and sending it submits the application again (`submitApplication` with the message, `fromApplicant: true`, actor `applicant`) and routes it.
 17. Part 4: `TextField` in `src/ui` takes `multiline` for a resizable text area of five lines, documented in the design system.
 18. Every screen uses only `src/ui` components and messages from `messages/en-US.json`, works by keyboard alone and passes the axe WCAG 2.2 AA checks on phone and desktop in light and dark themes.
@@ -58,6 +58,7 @@ None new. The approval mode is a column of the membership type, as the type's ot
 - Household members on the application form: #127 adds them; this issue creates the household with the primary member only.
 - Recording manual payments (P1-08) and taking payment from the status page: they call `routeApplication` once they exist.
 - Matching an applicant to an existing person (a returning member). Approval refuses a call sign that is already on file, and the approver sorts it out.
+- The public form itself (#127): after `submitApplication` it calls `routeApplication` in the same transaction and puts `applicationStatusUrl` in the confirmation email.
 - New tables. The new columns are on `membership_type` and `application`, which are already exported.
 
 ## Assumptions

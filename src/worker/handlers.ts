@@ -6,6 +6,7 @@ import { BACKUP_JOB, backupJob } from "./jobs/backup.ts";
 import { createBackupUploadHandler } from "./jobs/backup-upload.ts";
 import { EXPORT_JOB, EXPORT_RETRY, exportJob } from "./jobs/export.ts";
 import { NOTIFY_APPROVERS_JOB, NOTIFY_APPROVERS_RETRY, notifyApproversJob } from "../lib/membership/notify.ts";
+import { MEMBER_IMPORT_JOB, MEMBER_IMPORT_RETRY, memberImportJob } from "../lib/membership/import-run.ts";
 import { FCC_IMPORT_JOB, FCC_IMPORT_RETRY, fccImportJob } from "./jobs/fcc-import.ts";
 
 export interface HandlerEntry {
@@ -21,5 +22,6 @@ export const handlers: HandlerEntry[] = [
   { name: BACKUP_UPLOAD_JOB, handler: createBackupUploadHandler(), retry: BACKUP_UPLOAD_RETRY },
   { name: EXPORT_JOB, handler: exportJob, retry: EXPORT_RETRY },
   { name: FCC_IMPORT_JOB, handler: fccImportJob, retry: FCC_IMPORT_RETRY },
+  { name: MEMBER_IMPORT_JOB, handler: memberImportJob, retry: MEMBER_IMPORT_RETRY },
   { name: NOTIFY_APPROVERS_JOB, handler: notifyApproversJob, retry: NOTIFY_APPROVERS_RETRY },
 ];
