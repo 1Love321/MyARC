@@ -29,6 +29,8 @@ export async function memberLabels() {
     "licenseExpiresOn.invalid": t("errors.licenseExpiresOn.invalid"),
     "arrlExpiresOn.invalid": t("errors.arrlExpiresOn.invalid"),
     "arrlExpiresOn.notMember": t("errors.arrlExpiresOn.notMember"),
+    "phone.tooLong": t("errors.phone.tooLong"),
+    "address.tooLong": t("errors.address.tooLong"),
   };
   return { classes, statuses, errors };
 }
