@@ -20,8 +20,9 @@ const BATCH = 1000;
 const clean = (line: string) => line.replace(/\r$/, "").replaceAll("\0", "");
 
 async function* lines(chunks: AsyncIterable<Buffer>): AsyncGenerator<string> {
-  // Read as Latin-1, which never fails on a byte (see the spec's assumptions about the encoding).
-  const decoder = new TextDecoder("latin1");
+  // The FCC writes the files in UTF-8 (checked against a real file; see the spec). A byte that
+  // isn't valid UTF-8 becomes U+FFFD rather than failing the import.
+  const decoder = new TextDecoder("utf-8");
   let rest = "";
   for await (const chunk of chunks) {
     const text = rest + decoder.decode(chunk, { stream: true });

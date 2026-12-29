@@ -1,7 +1,8 @@
 // The ULS weekly amateur file's records (docs/specs/fcc-license-data.md). Pipe-delimited lines,
-// no header, dates MM/DD/YYYY. NOT VERIFIED against the FCC's Public Access Database
-// Definitions (the FCC's sites were unreachable when this was written): check these positions
-// against that document and a real file. Positions are 0-based here (1-based in the spec).
+// no header, CRLF, UTF-8, dates MM/DD/YYYY. Checked on December 29, 2026 against a real
+// l_amat.zip (HD lines have 59 fields, EN 30, AM 18); the FCC's Public Access Database
+// Definitions could not be read (www.fcc.gov refused automated access). Positions are 0-based
+// here (1-based in the spec).
 
 export const FILES = ["HD.dat", "EN.dat", "AM.dat"] as const;
 
