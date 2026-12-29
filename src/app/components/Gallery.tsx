@@ -56,6 +56,8 @@ export function Gallery() {
           <RadioGroup
             label={t("radioLabel")}
             name="membership"
+            isRequired
+            errorMessage={t("radioError")}
             value={membership}
             onChange={setMembership}
             options={[

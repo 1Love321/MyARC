@@ -87,7 +87,14 @@
 .ma-radio[data-focus-visible] { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .ma-radio-dot { display: grid; place-content: center; flex: none; box-sizing: border-box; width: var(--icon-lg); height: var(--icon-lg); border: 2px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface-raised); }
 .ma-radio[data-selected] .ma-radio-dot { border-color: var(--brand); }
-.ma-radio[data-selected] .ma-radio-dot::after { content: ""; width: var(--space-3); height: var(--space-3); border-radius: var(--radius-pill); background: var(--brand); }
+.ma-radio[data-selected] .ma-radio-dot::after { content: ""; box-sizing: content-box; width: var(--space-1); height: var(--space-1); border: var(--space-1) solid var(--brand); border-radius: var(--radius-pill); }
 .ma-radio-text { display: flex; flex-direction: column; gap: var(--space-1); overflow-wrap: anywhere; }
 .ma-radio-label { font-weight: 600; }
-.ma-radios[data-invalid] .ma-radio { border-color: var(--danger); }
+.ma-radio[data-hovered] { background: var(--surface-sunken); }
+.ma-radio[data-disabled] { background: var(--surface-sunken); color: var(--ink-muted); cursor: default; }
+/* The 2px danger edge of an invalid input, on every option. */
+.ma-radios[data-invalid] .ma-radio { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+/* High-contrast modes drop backgrounds and shadows but keep borders: the dot is a border, and the chosen row's border thickens. */
+@media (forced-colors: active) {
+  .ma-radio[data-selected] { border-width: 3px; }
+}

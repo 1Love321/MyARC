@@ -43,6 +43,21 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.screenshot({ path: `screenshots/components-${test.info().project.name}-${colorScheme}.png`, fullPage: true });
     });
 
+    test("shows the radio group's error, and the chosen option", async ({ page }) => {
+      await page.goto("/components");
+      const group = page.getByRole("radiogroup", { name: m.radioLabel });
+      await page.getByRole("button", { name: m.save }).click();
+      await expect(page.locator(".ma-error", { hasText: m.radioError }).locator("svg.ma-icon")).toHaveCount(1);
+      await expect(group).toHaveAttribute("aria-invalid", "true");
+      await expectNoViolations(page);
+      // The whole row is the target.
+      await page.locator(".ma-radio", { hasText: m.radioFamily }).click();
+      await expect(page.getByRole("radio", { name: new RegExp(m.radioFamily) })).toBeChecked();
+      await expect(page.getByText(m.radioError)).toHaveCount(0);
+      await expectNoViolations(page);
+      await group.screenshot({ path: `screenshots/components-radio-${test.info().project.name}-${colorScheme}.png` });
+    });
+
     test("works with the keyboard alone", async ({ page }) => {
       await page.goto("/components");
       const callsign = page.getByRole("textbox", { name: m.callsignLabel });

@@ -11,7 +11,7 @@ import { installedClubId } from "@/lib/install";
 import { getSetting } from "@/lib/settings";
 import { ClubTheme } from "./ClubTheme";
 import logo from "./home.module.css";
-import styles from "./sign-in/sign-in.module.css";
+import styles from "./public-page.module.css";
 
 /** The installed club's ID, name and logo, or null before the install. */
 export async function clubBranding() {
@@ -26,12 +26,12 @@ export async function PublicPage({ branding, children }: { branding: Awaited<Ret
   const t = await getTranslations("signIn");
   const clubLogo = branding?.logo;
   return (
-    <div className={`${styles.shell}`}>
+    <div className={styles.shell}>
       {branding && <ClubTheme clubId={branding.clubId} />}
       <a className="ma-skip" href="#main">
         {t("skip")}
       </a>
-      <header className={`${styles.column}`}>
+      <header className={styles.column}>
         {clubLogo ? (
           // The club's logo is made for light backgrounds, so it sits on a light plate in both themes.
           <Image
@@ -40,7 +40,7 @@ export async function PublicPage({ branding, children }: { branding: Awaited<Ret
             width={320}
             height={96}
             unoptimized
-            className={`${styles.clubLogo}`}
+            className={styles.clubLogo}
           />
         ) : (
           <>
@@ -50,12 +50,12 @@ export async function PublicPage({ branding, children }: { branding: Awaited<Ret
           </>
         )}
       </header>
-      <main id="main" tabIndex={-1} className={`${styles.column}`}>
+      <main id="main" tabIndex={-1} className={styles.column}>
         {children}
       </main>
       {/* The column's width is in ch, so the smaller text goes inside it and the edges line up. */}
-      <footer className={`${styles.column}`}>
-        <p className={`${styles.footerRule}`}>
+      <footer className={styles.column}>
+        <p className={styles.footerRule}>
           <Image src={poweredBy} alt={t("poweredBy")} className={`${styles.badge} ${logo.logoLight}`} />
           <Image src={poweredByReversed} alt={t("poweredBy")} className={`${styles.badge} ${logo.logoDark}`} />
         </p>

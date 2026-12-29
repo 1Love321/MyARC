@@ -77,7 +77,7 @@ describe("RadioGroup", () => {
     { id: "individual", label: "Individual", details: "$25.00 a year" },
     { id: "family", label: "Family" },
   ];
-  const props = { label: "Membership", options, errorMessage: "Choose a membership" };
+  const props = { label: "Membership type", options, errorMessage: "Choose a membership type" };
 
   it("labels the group and shows each option with its details", () => {
     const html = renderToStaticMarkup(<RadioGroup {...props} value={options[1]!.id} />);
@@ -92,7 +92,7 @@ describe("RadioGroup", () => {
 
   it("shows the error, with an icon, after the options", () => {
     const html = renderToStaticMarkup(<RadioGroup {...props} isInvalid />);
-    expect(html.indexOf("Choose a membership")).toBeGreaterThan(html.lastIndexOf('type="radio"'));
+    expect(html.indexOf("Choose a membership type")).toBeGreaterThan(html.lastIndexOf('type="radio"'));
     expect(html).toMatch(/class="ma-error"[^>]*>.*<svg[^>]*ma-icon/);
     expect(html).toMatch(/aria-invalid="true"/);
   });
