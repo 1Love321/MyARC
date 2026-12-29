@@ -1,0 +1,56 @@
+/* The member page: sections in one column. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.section h2,
+.section p {
+  margin: 0;
+}
+
+/* Each detail is its name, then its value; side by side once there is room. */
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.details > div {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-1);
+}
+
+.details dt {
+  color: var(--ink-muted);
+}
+
+.details dd {
+  margin: 0;
+}
+
+@media (min-width: 40em) {
+  .details > div {
+    grid-template-columns: 1fr 2fr;
+    gap: var(--space-4);
+  }
+}
+
+.termCell {
+  display: flex;
+  flex-direction: column;
+}
+
+.status {
+  white-space: nowrap;
+}
+
