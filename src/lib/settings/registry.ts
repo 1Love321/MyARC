@@ -65,6 +65,8 @@ export const settingRegistry = {
     default: {},
     secret: true,
   }),
+  /** How to pay the club by Zelle, cash or check, shown to applicants (P1-08, docs/specs/application-checkout.md); empty until the treasurer writes it. */
+  "payments.manualInstructions": defineSetting({ schema: z.string().max(2000), default: "", secret: false }),
   /** Which transport delivers the club's email (P0-13); `none` until an administrator sets one up. */
   "email.transport": defineSetting({ schema: z.enum(["none", "smtp", "brevo"]), default: "none", secret: false }),
   /** The sender of the club's system email. */
