@@ -37,8 +37,9 @@ Anyone with `finance.post` (the treasurer and administrator roles by default), w
 - **Empty:** each processor shows "Not connected" and empty key fields that say no key is saved.
 - **Loading:** "Saving…" and "Testing…" on the buttons while the server answers.
 - **Error:** an error summary linking to each invalid key, and the error under the field; a failed test shows the reason and the fix.
-- **Success:** "Stripe keys saved." and "Stripe accepted the keys." Each result takes focus so screen readers read it.
-- A warning under the webhook address when `club.address` is a local address (`localhost` or `127.0.0.1`), since a processor can't reach it.
+- **Success:** "Stripe keys saved. Test the connection to check that Stripe accepts them." and "Stripe accepted the keys." Each result takes focus so screen readers read it.
+- A "Copy webhook address" button next to the address, with "Webhook address copied." after it.
+- A warning under the webhook address when `club.address` is a local address (`localhost` or `127.0.0.1`), since a processor can't reach it. No screen changes the club's web address yet (docs/specs/install-guide.md), so the warning says to ask whoever installed MyARC.
 
 ## Settings
 
@@ -56,11 +57,12 @@ None.
 
 ## Assumptions
 
-- The work comes in two pull requests to stay near 400 changed lines: first the server side (the adapter additions, `settings.ts`, the fee data and their tests), then the screen, the menu item and the end-to-end test. Only the second closes the issue.
+- The work comes in three pull requests to stay near 400 changed lines: the server side (the adapter additions, `settings.ts`, the fee data and their tests); the page, its menu item and the fee notes; then each processor's keys, webhook address and connection test. Only the third closes the issue.
 - Stripe and Square entries show no figure either, only a link to the processor's fee page, following the reasoning of [0027](../adr/0027-paypal-fee-guidance.md): the provider pages (stripe.com, squareup.com, paypal.com) weren't reachable from the session that wrote this, so no figure could be checked, and a wrong one is worse than none. The links are `https://stripe.com/pricing`, `https://squareup.com/us/en/payments/our-fees` and `https://www.paypal.com/us/business/paypal-business-fees`, also unchecked from this session. The date shown is the date each entry was written.
 - Adding `credentialFields` and `testConnection` to `PaymentProvider` is required, not optional, so the Square and PayPal adapters must describe their keys to be set up at all.
 - Stripe's test calls `GET /v1/balance`: a restricted key needs read access to Balance to pass, and the fix text says so.
 - A processor is "connected" when every key it describes is saved; whether the keys work is what the test is for.
 - Key values are trimmed; a value is at most 4,096 characters, as `payments.credentials` allows.
 - The screen needs `finance.post`, not `admin.settings`, because the issue puts it there: the treasurer owns the processor accounts.
+- With only Stripe, its save button is the page's one primary action. When the Square and PayPal adapters (#133, #134) add processors, each processor's keys, address and test move to their own page (`/admin/payments/<processor>`), and this page lists the processors with their connected status and the fee notes, so each page keeps one primary action.
 - The messages live under `paymentSettings` in `messages/en-US.json`, and the menu label under `nav.payments`.
