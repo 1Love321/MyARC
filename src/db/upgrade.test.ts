@@ -85,9 +85,22 @@ async function readTables(tables: Map<string, string[]>) {
   return result;
 }
 
-async function expectIntact(before: Map<string, { columns: string[]; rows: unknown[] }>) {
+type Row = Record<string, unknown>;
+
+/**
+ * Every row in before is still there, unchanged, and no other row appeared, except rows a
+ * migration adds on purpose: those matching `added` for their table are returned to check.
+ */
+async function expectIntact(before: Map<string, { columns: string[]; rows: unknown[] }>, added: Record<string, (row: Row) => boolean> = {}) {
   const after = await readTables(new Map([...before].map(([table, { columns }]) => [table, columns])));
-  for (const [table, { rows }] of before) expect({ table, rows: after.get(table)!.rows }).toEqual({ table, rows });
+  const extra: Record<string, Row[]> = {};
+  for (const [table, { rows }] of before) {
+    const isAdded = added[table] ?? (() => false);
+    const all = after.get(table)!.rows as Row[];
+    extra[table] = all.filter(isAdded);
+    expect({ table, rows: all.filter((row) => !isAdded(row)) }).toEqual({ table, rows });
+  }
+  return extra;
 }
 
 const club = randomUUID();
@@ -149,7 +162,10 @@ describe("upgrading across releases", () => {
 
     // The current migrations.
     await migrate({ connectionString });
-    await expectIntact(second);
+    // 0019_approvals gives the administrator role the new membership.approve permission.
+    const added = await expectIntact(second, { role_permission: (row) => row.permission === "membership.approve" });
+    const { rows: administrator } = await db.query<{ id: string }>(`select id from role where club_id = $1 and key = 'administrator'`, [club]);
+    expect(added.role_permission).toEqual([{ club_id: club, role_id: administrator[0]!.id, permission: "membership.approve" }]);
     expect(await pendingMigrations({ connectionString })).toBe(0);
 
     const { rows } = await db.query(`select * from audit_entry where club_id = $1 order by seq`, [club]);

@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { withClub } from "@/db";
 import { formatMoney } from "@/lib/format";
-import { listMembershipTypes } from "@/lib/membership";
+import { getMembershipType, listMembershipTypes } from "@/lib/membership";
 import { can } from "@/lib/permissions";
+import { Alert } from "@/ui";
 import { SignedInShell } from "../../../SignedInShell";
 import { viewer } from "../../../viewer";
+import { SaveResult } from "../../SaveResult";
 import styles from "./types.module.css";
 import { TypesTable, type TypeRow } from "./TypesTable";
 
@@ -21,11 +23,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // The membership types list (P1-01): every type the club has, offered or retired. Needs membership.manage.
-export default async function MembershipTypesPage() {
+export default async function MembershipTypesPage({ searchParams }: { searchParams: Promise<{ saved?: string; change?: string }> }) {
   const { clubId, person } = await viewer();
-  const { canManage, types } = await withClub(clubId, async (tx) => {
+  const { saved, change } = await searchParams;
+  const { canManage, types, changed } = await withClub(clubId, async (tx) => {
     const canManage = await can(tx, person.id, "membership.manage");
-    return { canManage, types: canManage ? await listMembershipTypes(tx, { includeRetired: true }) : [] };
+    if (!canManage) return { canManage, types: [], changed: null };
+    // ?saved names the type the form just changed, so the message can only describe a change that happened.
+    return { canManage, types: await listMembershipTypes(tx, { includeRetired: true }), changed: saved ? await getMembershipType(tx, saved) : null };
   });
   if (!canManage) notFound();
   const t = await getTranslations("membershipTypes");
@@ -57,6 +62,17 @@ export default async function MembershipTypesPage() {
           <p className="ma-muted">
             {t("count", { count: rows.length, retired })} {t("intro")}
           </p>
+        )}
+        {changed && (change === "added" || change === "updated" || (change === "retired" && changed.retiredAt)) && (
+          <SaveResult>
+            {change === "retired" ? (
+              <Alert tone="success" title={t("retiredDone", { name: changed.name })}>
+                {t("retiredDoneBody")}
+              </Alert>
+            ) : (
+              <Alert tone="success" title={change === "added" ? t("added", { name: changed.name }) : t("updated", { name: changed.name })} />
+            )}
+          </SaveResult>
         )}
         <TypesTable rows={rows} />
       </div>

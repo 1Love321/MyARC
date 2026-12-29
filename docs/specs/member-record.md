@@ -54,7 +54,7 @@ None.
 
 ## Assumptions
 
-- Built in three pull requests: the table, functions, export and spec first; the member page second; the edit page third.
+- Built in three pull requests: the table, functions, export and spec first (#168); the member page second (#174); the edit page third.
 - The record is its own table, not columns on `person`, so a person's identity stays separate from their license details and the record's audit entries name only it. A person can have a record without a term (an applicant who has been approved but not yet paid).
 - A call sign is unique within a club, so two people can't claim the same license; it is not unique across clubs.
 - The license class is stored as the FCC's code so the FCC refresh can compare it directly; class names are interface text.

@@ -7,11 +7,12 @@
     "admin.export",
     "membership.view",
     "membership.manage",
+    "membership.approve",
     "finance.view",
     "finance.post",
     "directory.view"
   ],
   "treasurer": ["admin.access", "finance.view", "finance.post", "directory.view"],
-  "membershipManager": ["admin.access", "membership.view", "membership.manage", "directory.view"],
+  "membershipManager": ["admin.access", "membership.view", "membership.manage", "membership.approve", "directory.view"],
   "member": ["directory.view"]
 }

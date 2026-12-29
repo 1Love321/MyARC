@@ -1,5 +1,6 @@
 // Membership types and their term rules (P1-01, docs/specs/membership-types.md).
 export { clubDate, termFor, termForClub, type Proration, type RenewalModel, type Term, type TermRules } from "./terms.ts";
+export { checkMembershipType } from "./rules.ts";
 export {
   createMembershipType,
   getMembershipType,
@@ -10,6 +11,7 @@ export {
   MembershipTypeError,
   retireMembershipType,
   updateMembershipType,
+  type ApprovalMode,
   type MembershipType,
   type MembershipTypeField,
   type MembershipTypeInput,
@@ -89,3 +91,29 @@ export {
   type MemberRecord,
   type MemberRecordChanges,
 } from "./record.ts";
+// Approval modes and approving applications (P1-04, P1-05, docs/specs/approvals.md).
+export { applicationPaidCents, approveApplication, licenseClassCode, routeApplication } from "./approvals.ts";
+// The public application form: call sign lookup, spam checks and submission (P1-03, docs/specs/join-form.md).
+export {
+  checkJoinSpam,
+  joinFormToken,
+  lookupCallSign,
+  recordJoinAccepted,
+  submitJoinApplication,
+  type CallSignLookup,
+  type JoinSpamCheck,
+} from "./join.ts";
+// Reading and checking a member import file (P1-21, docs/specs/member-import.md).
+export {
+  checkRows,
+  IMPORT_FIELDS,
+  importDate,
+  ImportFileError,
+  MAX_IMPORT_ROWS,
+  parseCsv,
+  suggestMapping,
+  type ImportField,
+  type ImportMapping,
+  type ImportProblem,
+  type ImportRow,
+} from "./import-file.ts";

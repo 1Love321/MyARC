@@ -36,6 +36,8 @@ export async function SignedInShell({ current, children, allowWeak }: { current:
     strongSignIn: tNav("strongSignIn"),
     membershipTypes: tNav("membershipTypes"),
     applicationFields: tNav("applicationFields"),
+    approvals: tNav("approvals"),
+    payments: tNav("payments"),
   };
   const nav: NavItem[] = items.map(({ href, icon, label, group }) => ({
     href,

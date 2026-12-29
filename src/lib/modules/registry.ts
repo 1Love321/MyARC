@@ -1,4 +1,4 @@
-import { ClipboardList, DatabaseBackup, Download, History, House, IdCard, Info, KeyRound, ListChecks, Mail, Palette, Settings, ShieldCheck, ShieldUser, UsersRound } from "lucide-react";
+import { ClipboardList, Inbox, CreditCard, DatabaseBackup, Download, History, House, IdCard, Info, KeyRound, ListChecks, Mail, Palette, Settings, ShieldCheck, ShieldUser, UsersRound } from "lucide-react";
 import { defineModule, definePermissions, ModuleError, type ModuleDefinition } from "./define.ts";
 
 /**
@@ -40,13 +40,18 @@ export const builtinModules = [
   }),
   defineModule({
     key: "membership",
-    permissions: definePermissions("membership", ["view", "manage"]),
+    permissions: definePermissions("membership", ["view", "manage", "approve"]),
     menu: [
       { href: "/admin/membership/types", label: "membershipTypes", icon: IdCard, group: "officers", permission: "membership.manage" },
       { href: "/admin/application-fields", label: "applicationFields", icon: ClipboardList, group: "officers", permission: "membership.manage" },
+      { href: "/membership/approvals", label: "approvals", icon: Inbox, group: "officers", permission: "membership.approve" },
     ],
   }),
-  defineModule({ key: "finance", permissions: definePermissions("finance", ["view", "post"]) }),
+  defineModule({
+    key: "finance",
+    permissions: definePermissions("finance", ["view", "post"]),
+    menu: [{ href: "/admin/payments", label: "payments", icon: CreditCard, group: "officers", permission: "finance.post" }],
+  }),
   defineModule({ key: "directory", permissions: definePermissions("directory", ["view"]) }),
 ] as const;
 

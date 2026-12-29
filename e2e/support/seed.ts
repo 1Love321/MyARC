@@ -8,8 +8,8 @@ import { club, person, position, role, session, setting, verification, withClub 
 import { migrate } from "../../src/db/migrate.ts";
 import { createUserForPerson } from "../../src/lib/auth/index.ts";
 import { installedClubId } from "../../src/lib/install/index.ts";
-import { createMembershipType, retireMembershipType, type MembershipTypeInput } from "../../src/lib/membership/index.ts";
-import { grantRole, seedDefaultRoles } from "../../src/lib/permissions/index.ts";
+import { createMembershipType, listApplications, listMembershipTypes, retireMembershipType, type MembershipTypeInput } from "../../src/lib/membership/index.ts";
+import { grantRole, revokeRole, seedDefaultRoles } from "../../src/lib/permissions/index.ts";
 import { createPosition, movePosition } from "../../src/lib/positions/index.ts";
 import { getSetting, setSetting } from "../../src/lib/settings/index.ts";
 import { saveUpload } from "../../src/lib/uploads/index.ts";
@@ -187,4 +187,33 @@ export async function addMembershipType(
     if (retired) await retireMembershipType(tx, "system", id);
     return id;
   });
+}
+
+/** The club's membership type with this name, retired or not, or undefined. */
+export async function membershipTypeNamed(clubId: string, name: string) {
+  return (await withClub(clubId, (tx) => listMembershipTypes(tx, { includeRetired: true }))).find((type) => type.name === name);
+}
+
+/** Takes one of the default roles away from a member again. */
+export async function revokeMemberRole(clubId: string, email: string, roleKey: string): Promise<void> {
+  const personId = await personIdOf(clubId, email);
+  await withClub(clubId, async (tx) => {
+    const [found] = await tx.select({ id: role.id }).from(role).where(and(eq(role.clubId, clubId), eq(role.key, roleKey)));
+    await revokeRole(tx, "system", found!.id, { person: personId });
+  });
+}
+
+/** Puts a made-up license in the FCC table, as the weekly import would. */
+export async function addFccLicense(callSign: string, name: string, licenseClass: string, expiresOn: string): Promise<void> {
+  const clubId = await installedClubId();
+  await withClub(clubId!, async (tx) => {
+    await tx.execute(sql`select set_config('app.fcc_import', 'on', true)`);
+    await tx.execute(sql`insert into fcc_license (call_sign, name, license_class, status, expires_on)
+      values (${callSign}, ${name}, ${licenseClass}, 'A', ${expiresOn}) on conflict (call_sign) do nothing`);
+  });
+}
+
+/** The club's applications from this email address, newest first. */
+export async function applicationsFrom(clubId: string, email: string) {
+  return (await withClub(clubId, (tx) => listApplications(tx))).filter((application) => application.email === email);
 }

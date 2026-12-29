@@ -1,0 +1,51 @@
+/* The payment settings screen (P1-06): a webhook address in the code face, and the fee notes. */
+.intro {
+  margin: 0;
+  max-width: var(--measure);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.code {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.fee {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fee h3,
+.fee p {
+  margin: 0;
+}
+
+.copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.copy p {
+  margin: 0;
+}
+
+/* Links in lists still get a full-size target. */
+.target {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+}
+
+/* The processor list's rows wrap when the text is enlarged. */
+.wrap li {
+  flex-wrap: wrap;
+}
