@@ -1,11 +1,12 @@
 // Records verified processor events exactly once (P1-07, P1-09, docs/specs/payments-core.md).
 // Server code only. An adapter verifies a webhook and turns it into a ProviderEvent; recordEvent
 // stores it inside the caller's withClub transaction.
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { payment, paymentEvent, payout, refund, type ClubTransaction } from "../../db/index.ts";
+import { application, payment, paymentEvent, payout, refund, type ClubTransaction } from "../../db/index.ts";
 import { recordAudit } from "../audit/index.ts";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const cents = z.number().int().refine(Number.isSafeInteger);
 const id = z.string().min(1).max(255);
 const common = { eventId: id, type: z.string().min(1).max(100) };
@@ -49,6 +50,11 @@ export type RecordOutcome = "recorded" | "duplicate" | "ignored";
 
 export const PROVIDER_NAME = /^[a-z][a-z0-9_]{0,31}$/;
 
+export type RecordOptions = {
+  /** Called with an application this payment approved (automatic approval), so the caller can tell the applicant once the transaction commits. */
+  onApproved?: (applicationId: string) => void;
+};
+
 export class PaymentRecordError extends Error {
   override name = "PaymentRecordError";
 }
@@ -59,7 +65,7 @@ export class PaymentRecordError extends Error {
  * payment, refund or payout. Throws PaymentRecordError (so the transaction rolls back and the
  * processor retries) for a refund of a payment the club hasn't recorded.
  */
-export async function recordEvent(tx: ClubTransaction, provider: string, input: ProviderEvent): Promise<RecordOutcome> {
+export async function recordEvent(tx: ClubTransaction, provider: string, input: ProviderEvent, options: RecordOptions = {}): Promise<RecordOutcome> {
   if (!PROVIDER_NAME.test(provider)) throw new PaymentRecordError("The provider name is not valid.");
   const event = providerEvent.parse(input);
   const [seen] = await tx
@@ -117,18 +123,29 @@ export async function recordEvent(tx: ClubTransaction, provider: string, input: 
   // Amounts and IDs only: no payer details in the audit log.
   await recordAudit(tx, { actor, action: `${event.kind}.recorded`, targetType: event.kind, targetId: stored.id, after: stored.after });
   // A payment for an application moves it on in the same transaction (docs/specs/approvals.md).
-  if (event.kind === "payment" && event.purposeType === "application" && event.purposeId) await routePaidApplication(tx, actor, event.purposeId);
+  if (event.kind === "payment" && event.purposeType === "application" && event.purposeId) {
+    if ((await routePaidApplication(tx, actor, event.purposeId)) === "approved") options.onApproved?.(event.purposeId);
+  }
   return "recorded";
 }
 
 // A payment naming an application the club doesn't have is still stored; the treasurer sees it.
-// Loaded only when needed: the worker records payouts through this module and runs under plain
-// Node, which can't load the membership code (it imports through the @/ alias).
-async function routePaidApplication(tx: ClubTransaction, actor: string, applicationId: string): Promise<void> {
+// Returns "approved" only when this payment approved it, not for one decided before. The row is
+// locked before its status is read, so of two payments (or a payment and an approver) at once only one approves it.
+// The membership code is loaded only when needed: the worker records payouts through this module
+// and runs under plain Node, which can't load it (it imports through the @/ alias).
+async function routePaidApplication(tx: ClubTransaction, actor: string, applicationId: string): Promise<"approved" | "other"> {
   const [{ ApplicationError }, { routeApplication }] = await Promise.all([import("../membership/applications.ts"), import("../membership/approvals.ts")]);
   try {
-    await routeApplication(tx, actor, applicationId);
+    if (!UUID.test(applicationId)) return "other";
+    const [locked] = await tx.select({ status: application.status }).from(application)
+      .where(and(eq(application.clubId, sql`current_setting('app.club_id', true)::uuid`), eq(application.id, applicationId)))
+      .for("update");
+    const before = locked?.status;
+    if (before !== "submitted" && before !== "waiting_for_payment") return "other";
+    return (await routeApplication(tx, actor, applicationId)) === "approved" ? "approved" : "other";
   } catch (error) {
     if (!(error instanceof ApplicationError && error.code === "notFound")) throw error;
+    return "other";
   }
 }
