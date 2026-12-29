@@ -5,6 +5,7 @@ import { applicationField, auditEntry, club, withClub, type ClubTransaction } fr
 import { migrate } from "@/db/migrate";
 import {
   ApplicationFieldError,
+  checkAnswers,
   createApplicationField,
   createMembershipType,
   listApplicationFields,
@@ -178,5 +179,53 @@ describe("application fields", () => {
     expect(await cause(inA((tx) => tx.insert(applicationField).values({ ...row, kind: "number" as never })))).toBe("application_field_kind");
     const typeInB = await inB((tx) => createMembershipType(tx, actor, type("Club B type")));
     expect(await cause(inA((tx) => tx.insert(applicationField).values({ ...row, membershipTypeId: typeInB })))).toBe("application_field_type_fk");
+  });
+});
+
+describe("checkAnswers", () => {
+  const fields = [
+    { id: "band", kind: "choice" as const, choices: ["2 m", "HF"], required: true },
+    { id: "heard", kind: "text" as const, choices: [], required: false },
+    { id: "licensed", kind: "yes_no" as const, choices: [], required: true },
+    { id: "since", kind: "date" as const, choices: [], required: false },
+  ];
+
+  it("normalises answers, drops unknown fields and leaves out empty optional ones", () => {
+    expect(checkAnswers(fields, { band: "HF", heard: "  A friend ", licensed: false, since: "", extra: "x" }, { complete: true })).toEqual({
+      ok: true,
+      answers: { band: "HF", heard: "A friend", licensed: false },
+    });
+  });
+
+  it("needs required answers only when complete", () => {
+    expect(checkAnswers(fields, { heard: "Swapfest" }, { complete: false })).toEqual({ ok: true, answers: { heard: "Swapfest" } });
+    expect(checkAnswers(fields, { band: " ", heard: "Swapfest" }, { complete: true })).toEqual({
+      ok: false,
+      problems: [
+        { fieldId: "band", code: "required" },
+        { fieldId: "licensed", code: "required" },
+      ],
+    });
+  });
+
+  it("reports answers of the wrong shape", () => {
+    const result = checkAnswers(
+      fields,
+      { band: "6 m", heard: "x".repeat(2001), licensed: "yes", since: "2027-02-30" },
+      { complete: false },
+    );
+    expect(result).toEqual({
+      ok: false,
+      problems: [
+        { fieldId: "band", code: "notAChoice" },
+        { fieldId: "heard", code: "tooLong" },
+        { fieldId: "licensed", code: "notYesNo" },
+        { fieldId: "since", code: "notDate" },
+      ],
+    });
+    expect(checkAnswers(fields, { heard: 42, since: "2028-02-29" }, { complete: false })).toEqual({
+      ok: false,
+      problems: [{ fieldId: "heard", code: "notText" }],
+    });
   });
 });

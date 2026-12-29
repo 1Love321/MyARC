@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, foreignKey, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { clubPolicy, CURRENT_CLUB_ID } from "../rls.ts";
 import { clubIdColumn } from "./club.ts";
 import { membershipType } from "./membership.ts";
@@ -36,6 +36,93 @@ export const applicationField = pgTable(
       name: "application_field_type_fk",
       columns: [t.clubId, t.membershipTypeId],
       foreignColumns: [membershipType.clubId, membershipType.id],
+    }).onDelete("restrict"),
+    clubPolicy(),
+  ],
+);
+
+/** Where an application is (docs/specs/applications.md, "Statuses and transitions"). */
+export const APPLICATION_STATUSES = [
+  "draft",
+  "submitted",
+  "waiting_for_payment",
+  "waiting_for_approval",
+  "needs_information",
+  "approved",
+  "rejected",
+] as const;
+/** What the call sign lookup (#127) found; null when no call sign was given. */
+export const LICENSE_LOOKUPS = ["found", "not_found"] as const;
+
+/**
+ * A request to join (glossary: Application). Holds only what the form and approval need;
+ * the club's extra questions are in answers, keyed by application_field ID.
+ */
+export const application = pgTable(
+  "application",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clubId: clubIdColumn().default(sql.raw(CURRENT_CLUB_ID)),
+    membershipTypeId: uuid("membership_type_id").notNull(),
+    status: text("status", { enum: APPLICATION_STATUSES }).notNull().default("draft"),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    callSign: text("call_sign"),
+    licenseClass: text("license_class"),
+    licenseExpiresOn: date("license_expires_on", { mode: "string" }),
+    licenseLookup: text("license_lookup", { enum: LICENSE_LOOKUPS }),
+    answers: jsonb("answers").$type<Record<string, string | boolean>>().notNull().default({}),
+    // The amount due, set from the type's term rules on submission.
+    priceCents: integer("price_cents"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("application_club_id_id_unique").on(t.clubId, t.id),
+    check(
+      "application_status",
+      sql`${t.status} in ('draft', 'submitted', 'waiting_for_payment', 'waiting_for_approval', 'needs_information', 'approved', 'rejected')`,
+    ),
+    check("application_license_lookup", sql`${t.licenseLookup} is null or ${t.licenseLookup} in ('found', 'not_found')`),
+    check("application_answers", sql`jsonb_typeof(${t.answers}) = 'object'`),
+    check("application_price", sql`${t.priceCents} is null or ${t.priceCents} >= 0`),
+    index("application_status_idx").on(t.clubId, t.status),
+    foreignKey({
+      name: "application_type_fk",
+      columns: [t.clubId, t.membershipTypeId],
+      foreignColumns: [membershipType.clubId, membershipType.id],
+    }).onDelete("restrict"),
+    clubPolicy(),
+  ],
+);
+
+/**
+ * An application's status history and messages, oldest first. Append-only: a trigger rejects
+ * changes and removals. from_status and to_status are both null for a message alone.
+ */
+export const applicationEvent = pgTable(
+  "application_event",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clubId: clubIdColumn().default(sql.raw(CURRENT_CLUB_ID)),
+    applicationId: uuid("application_id").notNull(),
+    actor: text("actor").notNull(),
+    fromStatus: text("from_status", { enum: APPLICATION_STATUSES }),
+    toStatus: text("to_status", { enum: APPLICATION_STATUSES }),
+    message: text("message").notNull().default(""),
+    fromApplicant: boolean("from_applicant").notNull().default(false),
+    // The clock, not the transaction's start, so events in one transaction keep their order.
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
+  },
+  (t) => [
+    check("application_event_change", sql`(${t.toStatus} is not null) or (${t.fromStatus} is null and ${t.message} <> '')`),
+    index("application_event_application_idx").on(t.clubId, t.applicationId, t.createdAt),
+    foreignKey({
+      name: "application_event_application_fk",
+      columns: [t.clubId, t.applicationId],
+      foreignColumns: [application.clubId, application.id],
     }).onDelete("restrict"),
     clubPolicy(),
   ],

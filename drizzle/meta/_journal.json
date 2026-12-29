@@ -110,8 +110,22 @@
     {
       "idx": 15,
       "version": "7",
-      "when": 1798513683130,
-      "tag": "0015_members_households",
+      "when": 1798513554885,
+      "tag": "0015_application",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798513555433,
+      "tag": "0016_application_event_append_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798514732796,
+      "tag": "0017_members_households",
       "breakpoints": true
     }
   ]

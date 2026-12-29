@@ -17,19 +17,42 @@ export {
 // Club-defined application fields (P1-03, docs/specs/applications.md).
 export {
   ApplicationFieldError,
+  checkAnswers,
   createApplicationField,
   listApplicationFields,
+  MAX_ANSWER_LENGTH,
   MAX_CHOICES,
   MAX_HELP_LENGTH,
   MAX_LABEL_LENGTH,
   moveApplicationField,
   retireApplicationField,
   updateApplicationField,
+  type Answer,
+  type AnswerCheck,
+  type AnswerProblem,
   type ApplicationField,
   type ApplicationFieldField,
   type ApplicationFieldInput,
   type ApplicationFieldKind,
 } from "./fields.ts";
+// Applications and their status history (P1-03, P1-05, docs/specs/applications.md).
+export {
+  addApplicationMessage,
+  ApplicationError,
+  applicationHistory,
+  changeApplicationStatus,
+  createApplication,
+  getApplication,
+  listApplications,
+  MAX_MESSAGE_LENGTH,
+  submitApplication,
+  TRANSITIONS,
+  updateApplication,
+  type Application,
+  type ApplicationEvent,
+  type ApplicationInput,
+  type ApplicationStatus,
+} from "./applications.ts";
 // Household rules and households (P1-02, docs/specs/members-and-households.md).
 export {
   addHouseholdMember,
