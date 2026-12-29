@@ -99,7 +99,7 @@ describe("reading payment settings", () => {
 
   it("lists the registered processors by default, without the unit-test adapter", async () => {
     const view = await withClub(clubId, (tx) => readPaymentSettings(tx, clubId));
-    expect(view.providers.map((provider) => provider.name)).toEqual(["stripe"]);
+    expect(view.providers.map((provider) => provider.name)).toEqual(["stripe", "square"]);
   });
 });
 
