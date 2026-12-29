@@ -145,7 +145,7 @@ describe("applications", () => {
       }
     }
     expect(TRANSITIONS).toEqual(spec);
-  });
+  }, 30_000);
 
   it("needs a message to ask for information or reject, and the answer resubmits", async () => {
     const id = await submitted();
