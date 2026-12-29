@@ -1,8 +1,8 @@
 // Term rules (P1-01, docs/specs/membership-types.md). termFor and clubDate are pure and live in
 // rules.ts; termForClub reads the club's fiscal year start and time zone from settings inside the
 // caller's withClub transaction.
-import type { ClubTransaction } from "@/db";
-import { readSetting } from "@/lib/settings";
+import type { ClubTransaction } from "../../db/index.ts";
+import { readSetting } from "../settings/index.ts";
 import { clubDate, termFor, type Term, type TermRules } from "./rules.ts";
 
 export { clubDate, termFor, type Proration, type RenewalModel, type Term, type TermRules } from "./rules.ts";
