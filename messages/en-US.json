@@ -157,6 +157,7 @@
       "check": "Check your answers, then send your application. You'll get an email with a link to follow it."
     },
     "problem": "There's a problem with your answers",
+    "reload": "Load this page again",
     "failed": {
       "expired": "This form was open too long. Send it again: your answers are still here.",
       "tooFast": "That was sent very quickly. Wait a few seconds, then send it again.",
@@ -171,6 +172,7 @@
     "typeEligibility": "Who can apply: {notes}",
     "callSign": "Call sign",
     "callSignHelp": "Optional. Leave it empty if you don't have a license yet.",
+    "lookupChecking": "Checking {callSign} in the FCC records…",
     "lookupFound": "Found {callSign} in the FCC records and filled in your details. Change anything that's wrong.",
     "lookupFoundKept": "Found {callSign} in the FCC records. Your details are as you typed them.",
     "lookupNotFound": "{callSign} isn't in the FCC records this club has. You can still apply: the club will check it.",
@@ -186,6 +188,7 @@
     "optionalHelp": "Optional.",
     "notGiven": "Not given",
     "notAnswered": "Not answered",
+    "chooseAnswer": "Choose an answer",
     "yes": "Yes",
     "no": "No",
     "change": "Change",
