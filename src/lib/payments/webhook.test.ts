@@ -9,6 +9,8 @@ import { migrate } from "@/db/migrate";
 import { generateMasterKey } from "@/lib/secrets";
 import { setSetting } from "@/lib/settings";
 import { createRateLimiter, handleWebhook, MAX_BODY_BYTES, providers } from ".";
+import { readPaymentSettings } from "./settings.ts";
+import { SQUARE_SIGNATURE_HEADER, squareProvider, squareSignature } from "./square.ts";
 import { signTestWebhook, TEST_SIGNATURE_HEADER, testProvider } from "./test-adapter.ts";
 
 // Sample data only. The club and its payment rows stay after the run: they are append-only.
@@ -93,6 +95,43 @@ describe("the payment webhook", () => {
     expect((await handleWebhook(signed(body), "constructor", options)).status).toBe(404);
     const other = { ...testProvider, name: "other" };
     expect((await handleWebhook(signed(body), "other", { ...options, providers: { other } })).status).toBe(404);
+  });
+
+  it("passes the adapter the webhook address the settings screen shows, built from club.address", async () => {
+    const verify = vi.spyOn(testProvider, "verifyWebhook");
+    await setSetting(clubId, "club.address", "https://members.example.org");
+    try {
+      const spoofed = signed(JSON.stringify(samplePayment()), undefined, { host: "attacker.example.net" });
+      expect((await handleWebhook(spoofed, "test", options)).status).toBe(200);
+      const shown = await withClub(clubId, (tx) => readPaymentSettings(tx, clubId, { providers: registry }));
+      expect(verify.mock.calls[0]![3]).toEqual({ webhookUrl: shown.providers[0]!.webhookUrl });
+      expect(shown.providers[0]!.webhookUrl).toBe("https://members.example.org/api/payments/test/webhook");
+    } finally {
+      verify.mockRestore();
+      await setSetting(clubId, "club.address", "http://localhost:3000");
+    }
+  });
+
+  it("answers 400 to a Square webhook signed under another key or for another address", async () => {
+    const keys = { accessToken: "EAAAsample-access-token-0000000000000001", locationId: "LSAMPLE0LOCATION", webhookSignatureKey: "SAMPLE-signature-key-0001", environment: "sandbox" };
+    await setSetting(clubId, "payments.credentials", { test: { webhookSecret: secret }, square: keys });
+    try {
+      const body = JSON.stringify({ event_id: `SAMPLE-${randomUUID()}`, type: "payment.updated" });
+      const square = (signature: string) => new Request("http://localhost/api/payments/square/webhook", { method: "POST", body, headers: { [SQUARE_SIGNATURE_HEADER]: signature } });
+      const squareOptions = { ...options, providers: { square: squareProvider } };
+      const route = "http://localhost:3000/api/payments/square/webhook";
+      expect((await handleWebhook(square(squareSignature("SAMPLE-other-key-000001", route, body)), "square", squareOptions)).status).toBe(400);
+      expect((await handleWebhook(square(squareSignature(keys.webhookSignatureKey, "https://attacker.example.net/api/payments/square/webhook", body)), "square", squareOptions)).status).toBe(400);
+      const verify = vi.spyOn(squareProvider, "verifyWebhook");
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      // Signed for the club's address it passes the check; reading the event is Part 2 of #133.
+      await handleWebhook(square(squareSignature(keys.webhookSignatureKey, route, body)), "square", squareOptions);
+      expect(await verify.mock.results[0]!.value).toBe(true);
+      verify.mockRestore();
+      warn.mockRestore();
+    } finally {
+      await setSetting(clubId, "payments.credentials", { test: { webhookSecret: secret } });
+    }
   });
 
   it("answers 413 to a body over the limit", async () => {

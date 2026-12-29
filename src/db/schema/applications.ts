@@ -3,6 +3,7 @@ import { boolean, check, date, foreignKey, index, integer, jsonb, pgTable, text,
 import { clubPolicy, CURRENT_CLUB_ID } from "../rls.ts";
 import { clubIdColumn } from "./club.ts";
 import { membershipType } from "./membership.ts";
+import { person } from "./person.ts";
 
 /** The kinds of extra question a club can ask on an application (docs/specs/applications.md). */
 export const APPLICATION_FIELD_KINDS = ["text", "choice", "yes_no", "date"] as const;
@@ -76,6 +77,10 @@ export const application = pgTable(
     priceCents: integer("price_cents"),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
+    // The person approval created (docs/specs/approvals.md); null until approved.
+    personId: uuid("person_id"),
+    // When approvers were emailed about it waiting; null until then.
+    approversNotifiedAt: timestamp("approvers_notified_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -94,6 +99,7 @@ export const application = pgTable(
       columns: [t.clubId, t.membershipTypeId],
       foreignColumns: [membershipType.clubId, membershipType.id],
     }).onDelete("restrict"),
+    foreignKey({ name: "application_person_fk", columns: [t.clubId, t.personId], foreignColumns: [person.clubId, person.id] }).onDelete("restrict"),
     clubPolicy(),
   ],
 );

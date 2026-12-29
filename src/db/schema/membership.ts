@@ -4,10 +4,9 @@ import { clubPolicy, CURRENT_CLUB_ID } from "../rls.ts";
 import { clubIdColumn } from "./club.ts";
 import { person } from "./person.ts";
 
-/** How a membership type's terms line up with the calendar (docs/specs/membership-types.md). */
-export const RENEWAL_MODELS = ["calendar_year", "fiscal_year", "anniversary"] as const;
-/** How the price of a term joined part-way through a year is worked out. */
-export const PRORATION_RULES = ["none", "monthly"] as const;
+import { APPROVAL_MODES, PRORATION_RULES, RENEWAL_MODELS } from "./membership-values.ts";
+
+export { APPROVAL_MODES, PRORATION_RULES, RENEWAL_MODELS };
 
 /**
  * A kind of membership the club offers (glossary: Membership type). Read and change types
@@ -27,6 +26,7 @@ export const membershipType = pgTable(
     votes: boolean("votes").notNull(),
     eligibilityNotes: text("eligibility_notes").notNull().default(""),
     householdAllowed: boolean("household_allowed").notNull().default(false),
+    approvalMode: text("approval_mode", { enum: APPROVAL_MODES }).notNull().default("manual"),
     retiredAt: timestamp("retired_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -43,6 +43,7 @@ export const membershipType = pgTable(
       "membership_type_whole_years",
       sql`${t.renewalModel} = 'anniversary' or ${t.termMonths} is null or ${t.termMonths} % 12 = 0`,
     ),
+    check("membership_type_approval_mode", sql`${t.approvalMode} in ('manual', 'automatic')`),
     check("membership_type_anniversary_not_prorated", sql`${t.renewalModel} <> 'anniversary' or ${t.proration} = 'none'`),
     clubPolicy(),
   ],

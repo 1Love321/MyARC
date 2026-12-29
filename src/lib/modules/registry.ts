@@ -40,7 +40,7 @@ export const builtinModules = [
   }),
   defineModule({
     key: "membership",
-    permissions: definePermissions("membership", ["view", "manage"]),
+    permissions: definePermissions("membership", ["view", "manage", "approve"]),
     menu: [
       { href: "/admin/membership/types", label: "membershipTypes", icon: IdCard, group: "officers", permission: "membership.manage" },
       { href: "/admin/application-fields", label: "applicationFields", icon: ClipboardList, group: "officers", permission: "membership.manage" },

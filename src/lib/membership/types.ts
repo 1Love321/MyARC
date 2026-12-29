@@ -2,46 +2,20 @@
 // caller's withClub transaction, so a change and its audit entry commit or roll back together.
 // Queries filter on the club too; row-level security is the second guard (ADR 0002).
 import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
-import { membershipType, PRORATION_RULES, RENEWAL_MODELS, type ClubTransaction } from "@/db";
+import { membershipType, type ClubTransaction } from "@/db";
 import { recordAudit } from "@/lib/audit";
-import type { Proration, RenewalModel } from "./terms.ts";
+import { checkMembershipType as validate, fail, FIELDS, pick, type MembershipTypeInput } from "./rules.ts";
 
-export type MembershipType = typeof membershipType.$inferSelect;
+export {
+  MAX_NAME_LENGTH,
+  MAX_NOTES_LENGTH,
+  MAX_PRICE_CENTS,
+  MembershipTypeError,
+  type ApprovalMode,
+  type MembershipTypeField,
+  type MembershipTypeInput,
+} from "./rules.ts";
 
-/** What the club sets on a membership type. */
-export type MembershipTypeInput = {
-  name: string;
-  priceCents: number;
-  /** 1 to 120, a whole number of years unless the renewal model is anniversary; null never expires. */
-  termMonths: number | null;
-  renewalModel: RenewalModel;
-  proration: Proration;
-  votes: boolean;
-  eligibilityNotes: string;
-  householdAllowed: boolean;
-};
-
-const FIELDS = ["name", "priceCents", "termMonths", "renewalModel", "proration", "votes", "eligibilityNotes", "householdAllowed"] as const;
-export type MembershipTypeField = (typeof FIELDS)[number] | "id";
-
-/**
- * Input that breaks a rule, or a type that isn't in the club or is retired. field and code
- * name the problem so a screen can show its own message next to the field; the message is for logs.
- */
-export class MembershipTypeError extends Error {
-  override name = "MembershipTypeError";
-  constructor(
-    readonly field: MembershipTypeField,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-export const MAX_NAME_LENGTH = 100;
-export const MAX_NOTES_LENGTH = 2000;
-export const MAX_PRICE_CENTS = 10_000_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function currentClub(tx: ClubTransaction): Promise<string> {
@@ -51,37 +25,7 @@ async function currentClub(tx: ClubTransaction): Promise<string> {
   return clubId;
 }
 
-function fail(field: MembershipTypeField, code: string, message: string): never {
-  throw new MembershipTypeError(field, code, message);
-}
-
-/** Checks a whole type and returns it with the name trimmed. */
-function validate(input: MembershipTypeInput): MembershipTypeInput {
-  const name = typeof input.name === "string" ? input.name.trim() : "";
-  if (!name) fail("name", "required", "A name is required");
-  if (name.length > MAX_NAME_LENGTH) fail("name", "tooLong", `The name is longer than ${MAX_NAME_LENGTH} characters`);
-  const { priceCents, termMonths, renewalModel, proration } = input;
-  if (!Number.isInteger(priceCents)) fail("priceCents", "notWholeCents", "The price must be a whole number of cents");
-  if (priceCents < 0) fail("priceCents", "negative", "The price can't be negative");
-  if (priceCents > MAX_PRICE_CENTS) fail("priceCents", "tooLarge", "The price is too large");
-  if (!RENEWAL_MODELS.includes(renewalModel)) fail("renewalModel", "unknown", "Unknown renewal model");
-  if (!PRORATION_RULES.includes(proration)) fail("proration", "unknown", "Unknown proration rule");
-  if (termMonths !== null) {
-    if (!Number.isInteger(termMonths) || termMonths < 1 || termMonths > 120) fail("termMonths", "outOfRange", "The term must be 1 to 120 months");
-    if (renewalModel !== "anniversary" && termMonths % 12 !== 0) fail("termMonths", "wholeYears", "A calendar or fiscal year term must be whole years");
-  }
-  if (renewalModel === "anniversary" && proration !== "none") fail("proration", "anniversary", "Anniversary terms are not prorated");
-  if (typeof input.eligibilityNotes !== "string" || input.eligibilityNotes.length > MAX_NOTES_LENGTH) {
-    fail("eligibilityNotes", "tooLong", `The eligibility notes are longer than ${MAX_NOTES_LENGTH} characters`);
-  }
-  if (typeof input.votes !== "boolean") fail("votes", "required", "Voting rights must be yes or no");
-  if (typeof input.householdAllowed !== "boolean") fail("householdAllowed", "required", "Household members must be yes or no");
-  return { ...pick(input), name };
-}
-
-function pick(row: MembershipTypeInput): MembershipTypeInput {
-  return Object.fromEntries(FIELDS.map((field) => [field, row[field]])) as MembershipTypeInput;
-}
+export type MembershipType = typeof membershipType.$inferSelect;
 
 async function assertNameFree(tx: ClubTransaction, clubId: string, name: string, exceptId?: string): Promise<void> {
   const [taken] = await tx
