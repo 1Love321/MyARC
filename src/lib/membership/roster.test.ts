@@ -129,7 +129,7 @@ describe("roster.visibility", () => {
     expect(await fieldError(inA((tx) => setRosterVisibility(tx, actor, { ...everyone("members"), birthday: "public" } as RosterVisibility)))).toBe("visibility:invalid");
     await inA((tx) => setRosterVisibility(tx, actor, everyone("board")));
     expect(await inA(getRosterVisibility)).toEqual(everyone("board"));
-    const audits = await inA((tx) => tx.select().from(auditEntry).where(and(eq(auditEntry.action, "setting.update"), eq(auditEntry.targetId, "roster.visibility"))));
+    const audits = await inA((tx) => tx.select().from(auditEntry).where(and(eq(auditEntry.action, "setting.update"), eq(auditEntry.targetId, "roster.visibility"))).orderBy(auditEntry.seq));
     expect(audits.at(-1)?.after).toEqual({ value: everyone("board") });
   });
 });

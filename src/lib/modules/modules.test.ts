@@ -215,7 +215,11 @@ describe("switches", () => {
 describe("saving the admin page's switches", () => {
   const modulesAudit = () =>
     inA((tx) =>
-      tx.select().from(auditEntry).where(and(eq(auditEntry.action, "setting.update"), eq(auditEntry.targetId, "club.modules"))),
+      tx
+        .select()
+        .from(auditEntry)
+        .where(and(eq(auditEntry.action, "setting.update"), eq(auditEntry.targetId, "club.modules")))
+        .orderBy(auditEntry.seq),
     );
 
   it("refuses someone without admin.settings and changes nothing", async () => {
