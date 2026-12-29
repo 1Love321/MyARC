@@ -53,3 +53,18 @@ export {
   type ApplicationInput,
   type ApplicationStatus,
 } from "./applications.ts";
+// Household rules and households (P1-02, docs/specs/members-and-households.md).
+export {
+  addHouseholdMember,
+  createHousehold,
+  createHouseholdRule,
+  getHousehold,
+  listHouseholdRules,
+  MAX_HOUSEHOLD_RULE_MEMBERS,
+  MembershipError,
+  removeHouseholdMember,
+  updateHouseholdRule,
+  type Household,
+  type HouseholdRule,
+  type HouseholdRuleInput,
+} from "./households.ts";
