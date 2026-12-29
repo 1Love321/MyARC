@@ -144,6 +144,7 @@ export const membershipTerm = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    unique("membership_term_club_id_id_unique").on(t.clubId, t.id),
     check("membership_term_status", sql`${t.status} in ('pending', 'active', 'grace', 'lapsed', 'cancelled')`),
     check("membership_term_price", sql`${t.priceCents} >= 0`),
     check("membership_term_dates", sql`${t.endDate} is null or ${t.endDate} >= ${t.startDate}`),
@@ -157,6 +158,36 @@ export const membershipTerm = pgTable(
       columns: [t.clubId, t.membershipTypeId, t.householdRuleId],
       foreignColumns: [householdRule.clubId, householdRule.membershipTypeId, householdRule.id],
     }),
+    clubPolicy(),
+  ],
+);
+
+/** What a renewal email is: a reminder before expiry, or the notice that the term lapsed. */
+export const RENEWAL_NOTICE_KINDS = ["reminder", "lapse"] as const;
+
+/**
+ * One renewal email claimed for a term (P1-11, docs/specs/renewals.md): a reminder for one
+ * interval, or the lapse notice. The unique key is what makes each email go out once.
+ */
+export const renewalNotice = pgTable(
+  "renewal_notice",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clubId: clubIdColumn().default(sql.raw(CURRENT_CLUB_ID)),
+    membershipTermId: uuid("membership_term_id").notNull(),
+    kind: text("kind", { enum: RENEWAL_NOTICE_KINDS }).notNull(),
+    // Null for the lapse notice; nulls not distinct, so a term has one lapse notice at most.
+    daysBefore: integer("days_before"),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("renewal_notice_once").on(t.clubId, t.membershipTermId, t.kind, t.daysBefore).nullsNotDistinct(),
+    check("renewal_notice_kind", sql`${t.kind} in ('reminder', 'lapse')`),
+    check(
+      "renewal_notice_days",
+      sql`(${t.kind} = 'reminder' and ${t.daysBefore} is not null and ${t.daysBefore} between 1 and 365) or (${t.kind} = 'lapse' and ${t.daysBefore} is null)`,
+    ),
+    foreignKey({ name: "renewal_notice_term_fk", columns: [t.clubId, t.membershipTermId], foreignColumns: [membershipTerm.clubId, membershipTerm.id] }),
     clubPolicy(),
   ],
 );

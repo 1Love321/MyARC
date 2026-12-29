@@ -40,7 +40,7 @@ afterAll(async () => {
 
 describe("job queue boundary", () => {
   it("exports the queue interface and nothing from pg-boss", () => {
-    expect(Object.keys(api).sort()).toEqual(["enqueue", "listJobs", "registerHandler", "retryJob", "scheduleJob", "startJobs", "stopJobs"]);
+    expect(Object.keys(api).sort()).toEqual(["enqueue", "listJobs", "registerHandler", "retryJob", "scheduleClubJob", "scheduleJob", "startJobs", "stopJobs"]);
   });
 
   it.each([
@@ -99,6 +99,23 @@ describe("scheduleJob", () => {
     expect(schedules[0]).toMatchObject({ cron: "30 2 * * *", timezone: "America/Phoenix", data: { clubId: clubA, payload: { kind: "nightly" } } });
     await expect(api.scheduleJob("not-a-uuid", name, "0 3 * * *", {})).rejects.toThrow(TypeError);
     await inspector.unschedule(name);
+  });
+});
+
+describe("scheduleClubJob", () => {
+  it("keeps one schedule per club under a job name, replaces only that club's, and removes a schedule without a club", async () => {
+    const name = `test.${run}.per-club`;
+    await inspector.createQueue(name);
+    await inspector.schedule(name, "0 4 * * *", { clubId: clubB, payload: {} });
+    await api.scheduleClubJob(clubA, name, "0 3 * * *", { kind: "nightly" }, "America/Phoenix");
+    await api.scheduleClubJob(clubB, name, "0 3 * * *", {});
+    await api.scheduleClubJob(clubA, name, "30 2 * * *", { kind: "nightly" }, "America/Phoenix");
+    const schedules = (await inspector.getSchedules(name)).sort((a, b) => a.key.localeCompare(b.key));
+    expect(schedules.map((s) => s.key)).toEqual([clubA, clubB].sort());
+    expect(schedules.find((s) => s.key === clubA)).toMatchObject({ cron: "30 2 * * *", timezone: "America/Phoenix", data: { clubId: clubA, payload: { kind: "nightly" } } });
+    expect(schedules.find((s) => s.key === clubB)).toMatchObject({ cron: "0 3 * * *", data: { clubId: clubB, payload: {} } });
+    await expect(api.scheduleClubJob("not-a-uuid", name, "0 3 * * *", {})).rejects.toThrow(TypeError);
+    for (const s of schedules) await inspector.unschedule(name, s.key);
   });
 });
 
