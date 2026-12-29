@@ -824,5 +824,48 @@
       "forbidden": "You can no longer change club settings, so nothing was saved.",
       "failed": "Something went wrong. Try again in a few minutes."
     }
+  },
+  "members": {
+    "pageTitle": "{name} – Member",
+    "license": "License and ARRL",
+    "callSign": "Call sign",
+    "noCallSign": "No call sign",
+    "licenseClass": "License class",
+    "licenseExpiresOn": "License expires",
+    "arrlMember": "ARRL member",
+    "arrlExpiresOn": "ARRL membership expires",
+    "fccRefreshedAt": "FCC data last refreshed",
+    "never": "Never",
+    "notSet": "Not recorded",
+    "noExpiry": "No expiry",
+    "yes": "Yes",
+    "no": "No",
+    "classes": {
+      "T": "Technician",
+      "G": "General",
+      "E": "Amateur Extra",
+      "A": "Advanced",
+      "N": "Novice",
+      "P": "Technician Plus"
+    },
+    "terms": "Terms",
+    "noTerms": "No terms yet",
+    "term": "Term",
+    "termDates": "{start} to {end}",
+    "termStatus": "Status",
+    "neverExpires": "Never expires",
+    "statuses": {
+      "pending": "Pending",
+      "active": "Active",
+      "grace": "Grace period",
+      "lapsed": "Lapsed",
+      "cancelled": "Cancelled"
+    },
+    "household": "Household",
+    "noHousehold": "Not in a household",
+    "householdOf": "Household membership: {type}",
+    "householdMember": "Member",
+    "householdRole": "Covered as",
+    "primary": "Primary member"
   }
 }
