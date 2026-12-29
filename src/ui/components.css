@@ -79,3 +79,22 @@
 .ma-dialog-title, .ma-dialog-text { margin: 0; }
 /* An empty status line takes no room; it stays mounted so its text is announced. */
 .ma-dialog-status:empty { margin-block-start: calc(-1 * var(--space-4)); }
+
+/* Radio group: each option is a bordered row, so its details sit with it and the whole row is the target. */
+.ma-radios { gap: var(--space-3); max-width: var(--measure); }
+.ma-radio { display: flex; align-items: flex-start; gap: var(--space-3); min-height: var(--control-height); box-sizing: border-box; padding: var(--space-3) var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-raised); cursor: pointer; }
+.ma-radio[data-selected] { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+.ma-radio[data-focus-visible] { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.ma-radio-dot { display: grid; place-content: center; flex: none; box-sizing: border-box; width: var(--icon-lg); height: var(--icon-lg); border: 2px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface-raised); }
+.ma-radio[data-selected] .ma-radio-dot { border-color: var(--brand); }
+.ma-radio[data-selected] .ma-radio-dot::after { content: ""; box-sizing: content-box; width: var(--space-1); height: var(--space-1); border: var(--space-1) solid var(--brand); border-radius: var(--radius-pill); }
+.ma-radio-text { display: flex; flex-direction: column; gap: var(--space-1); overflow-wrap: anywhere; }
+.ma-radio-label { font-weight: 600; }
+.ma-radio[data-hovered] { background: var(--surface-sunken); }
+.ma-radio[data-disabled] { background: var(--surface-sunken); color: var(--ink-muted); cursor: default; }
+/* The 2px danger edge of an invalid input, on every option. */
+.ma-radios[data-invalid] .ma-radio { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+/* High-contrast modes drop backgrounds and shadows but keep borders: the dot is a border, and the chosen row's border thickens. */
+@media (forced-colors: active) {
+  .ma-radio[data-selected] { border-width: 3px; }
+}
