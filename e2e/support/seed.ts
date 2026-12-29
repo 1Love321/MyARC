@@ -8,6 +8,7 @@ import { club, person, position, role, session, setting, verification, withClub 
 import { migrate } from "../../src/db/migrate.ts";
 import { createUserForPerson } from "../../src/lib/auth/index.ts";
 import { installedClubId } from "../../src/lib/install/index.ts";
+import { createMembershipType, retireMembershipType, type MembershipTypeInput } from "../../src/lib/membership/index.ts";
 import { grantRole, seedDefaultRoles } from "../../src/lib/permissions/index.ts";
 import { createPosition, movePosition } from "../../src/lib/positions/index.ts";
 import { getSetting, setSetting } from "../../src/lib/settings/index.ts";
@@ -163,5 +164,27 @@ export async function markSignInStrong(email: string): Promise<void> {
   await withClub(clubId, async (tx) => {
     const [row] = await tx.select({ userId: person.userId }).from(person).where(and(eq(person.clubId, clubId), eq(person.email, email)));
     await tx.update(session).set({ strong: true }).where(and(eq(session.clubId, clubId), eq(session.userId, row!.userId!)));
+  });
+}
+
+/** A membership type made through the audited functions, as the screen would; retired if asked. Returns its ID. */
+export async function addMembershipType(
+  clubId: string,
+  input: Partial<MembershipTypeInput> & { name: string; retired?: boolean },
+): Promise<string> {
+  const { retired, ...given } = input;
+  return withClub(clubId, async (tx) => {
+    const id = await createMembershipType(tx, "system", {
+      priceCents: 0,
+      termMonths: 12,
+      renewalModel: "calendar_year",
+      proration: "none",
+      votes: true,
+      eligibilityNotes: "",
+      householdAllowed: false,
+      ...given,
+    });
+    if (retired) await retireMembershipType(tx, "system", id);
+    return id;
   });
 }
