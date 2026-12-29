@@ -59,6 +59,6 @@ None new.
 - The address used for the rate limit is the first entry of `x-forwarded-for`, as the payment webhooks read it, else `unknown`. Behind no proxy that header can be forged, so the limit slows bots down rather than stopping a determined sender; the hidden field and the time check do most of the work.
 - The membership type list shows each type's price for a full term; proration, when the type uses it, is applied when the application is submitted (`price_cents`).
 - This ships in five pull requests: the library (criteria 1 to 4); the radio group and shared public page (5a, 5b); the page with its main flow (5, 7, 10); the call sign lookup in the browser and the club's questions step (6); then the error and closed states and their tests (8, 9).
-- Until part 4 adds the questions step, the page leaves out types with a required question, so nobody meets an error they can't fix; part 4 removes that filter.
+- While only part 3 had landed, the page left out types with a required question; part 4 added the questions step and removed that filter.
 - The server action refuses a license class that isn't one of the six FCC names the form offers, so a hand-made request can't store any other text.
 - `src/ui` had no control for a visible choice of one, and a `Select` hides each type's term and eligibility until it is chosen, so part 2 adds `RadioGroup` to the design system rather than ship the form with a dropdown.

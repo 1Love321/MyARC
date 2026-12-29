@@ -8,7 +8,7 @@ import { club, person, position, role, session, setting, verification, withClub 
 import { migrate } from "../../src/db/migrate.ts";
 import { createUserForPerson } from "../../src/lib/auth/index.ts";
 import { installedClubId } from "../../src/lib/install/index.ts";
-import { createMembershipType, listApplications, listMembershipTypes, retireMembershipType, type MembershipTypeInput } from "../../src/lib/membership/index.ts";
+import { createApplicationField, createMembershipType, listApplications, listMembershipTypes, retireMembershipType, type MembershipTypeInput } from "../../src/lib/membership/index.ts";
 import { grantRole, revokeRole, seedDefaultRoles } from "../../src/lib/permissions/index.ts";
 import { createPosition, movePosition } from "../../src/lib/positions/index.ts";
 import { getSetting, setSetting } from "../../src/lib/settings/index.ts";
@@ -201,6 +201,11 @@ export async function revokeMemberRole(clubId: string, email: string, roleKey: s
     const [found] = await tx.select({ id: role.id }).from(role).where(and(eq(role.clubId, clubId), eq(role.key, roleKey)));
     await revokeRole(tx, "system", found!.id, { person: personId });
   });
+}
+
+/** Adds a question to a membership type's application form. */
+export async function addApplicationQuestion(clubId: string, typeId: string, label: string, required = true): Promise<string> {
+  return withClub(clubId, (tx) => createApplicationField(tx, "system", typeId, { label, helpText: "", kind: "text", choices: [], required }));
 }
 
 /** Puts a made-up license in the FCC table, as the weekly import would. */

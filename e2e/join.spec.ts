@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
-import { addFccLicense, addMembershipType, applicationsFrom, clubNameOf, seedClub } from "./support/seed.ts";
+import { addApplicationQuestion, addFccLicense, addMembershipType, applicationsFrom, clubNameOf, seedClub } from "./support/seed.ts";
 
 // WCAG 2.2 AA is the floor (ADR 0013).
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -51,11 +51,15 @@ for (const colorScheme of ["light", "dark"] as const) {
       // The club's branding, as on the sign-in page.
       await expect(page.getByRole("banner").getByText(clubName)).toBeVisible();
       await expect(page.getByRole("heading", { level: 1, name: j.steps.type })).toBeVisible();
-      await expect(page.getByText(fill(j.progress, { step: "1", total: "3" }))).toBeVisible();
+      // Three steps, or four when some type on offer asks questions (other tests add them).
+      await expect(page.getByText(new RegExp(fill(j.progress, { step: "1", total: "[34]" })))).toBeVisible();
 
-      // Continue without a choice: the summary and the group name the problem.
-      await continueButton(page).press("Enter");
-      await expect(page.getByRole("alert").getByText(j.errors.type)).toBeVisible();
+      // Continue without a choice: the summary and the group name the problem. The first page of
+      // a fresh server can still be hydrating, so the press is tried again until the form takes it.
+      await expect(async () => {
+        await continueButton(page).press("Enter");
+        await expect(page.getByRole("alert").getByText(j.errors.type)).toBeVisible({ timeout: 1000 });
+      }).toPass();
       await expect(page.getByRole("radiogroup", { name: j.type })).toHaveAttribute("aria-invalid", "true");
       await expectAccessible(page);
 
@@ -121,3 +125,95 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   });
 }
+
+const question = "How did you hear about the club?";
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`join page lookup and questions, ${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("the call sign fills in the license, and the club's question is asked", async ({ page }, info) => {
+      const typeName = `Ask ${run} ${info.project.name} ${colorScheme}`;
+      const typeId = await addMembershipType(clubId, { name: typeName });
+      await addApplicationQuestion(clubId, typeId, question);
+      const email = `ask-${run}-${info.project.name}-${colorScheme}@example.org`.toLowerCase();
+      await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${(colorScheme === "light" ? 40 : 50) + (info.project.name === "phone" ? 1 : 0)}` });
+      await page.goto("/join");
+      await page.waitForLoadState("networkidle");
+      await page.locator(".ma-radio", { hasText: typeName }).click();
+      await expect(page.getByText(fill(j.progress, { step: "1", total: "4" }))).toBeVisible();
+      await continueButton(page).press("Enter");
+
+      // Leaving the call sign field fills in the empty details and says so.
+      await page.getByRole("textbox", { name: j.callSign }).fill("n0call");
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("status").getByText(fill(j.lookupFound, { callSign: "N0CALL" }))).toBeVisible();
+      await expect(page.getByRole("textbox", { name: j.name, exact: true })).toHaveValue("Pat Q Sample");
+      await expect(page.getByRole("textbox", { name: j.licenseExpiresOn })).toHaveValue("2034-05-01");
+      await expect(page.getByRole("button", { name: escaped(j.licenseClass) })).toContainText("General");
+      await page.getByRole("textbox", { name: j.email }).fill(email);
+      await expectAccessible(page);
+      await shot(page, "join-lookup", info.project.name, colorScheme);
+      await continueButton(page).press("Enter");
+
+      // The club's question is required.
+      await expect(page.getByRole("heading", { level: 1, name: j.steps.questions })).toBeFocused();
+      await continueButton(page).press("Enter");
+      await expect(page.getByRole("textbox", { name: question })).toHaveAttribute("aria-invalid", "true");
+      await expect(page.getByRole("alert").getByText(j.errors.answerRequired)).toBeVisible();
+      await expectAccessible(page);
+      await shot(page, "join-questions", info.project.name, colorScheme);
+      await page.getByRole("textbox", { name: question }).fill("A friend at a hamfest");
+      await continueButton(page).press("Enter");
+
+      await expect(page.getByRole("heading", { level: 1, name: j.steps.check })).toBeFocused();
+      await expect(page.getByText("A friend at a hamfest")).toBeVisible();
+      await page.waitForTimeout(3000);
+      await page.getByRole("button", { name: j.send }).press("Enter");
+      await expect(page.getByRole("heading", { level: 1, name: j.sentTitle })).toBeFocused();
+      const [stored] = await applicationsFrom(clubId, email);
+      expect(stored).toMatchObject({ name: "Pat Q Sample", licenseClass: "General", licenseExpiresOn: "2034-05-01", licenseLookup: "found" });
+      expect(Object.values(stored!.answers)).toEqual(["A friend at a hamfest"]);
+    });
+  });
+}
+
+test("the lookup leaves typed details alone, and an unknown call sign is accepted with a note", async ({ page }, info) => {
+  const typeName = `Unknown ${run} ${info.project.name}`;
+  await addMembershipType(clubId, { name: typeName });
+  const email = `unknown-${run}-${info.project.name}@example.org`.toLowerCase();
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${info.project.name === "phone" ? 61 : 60}` });
+  await page.goto("/join");
+  await page.waitForLoadState("networkidle");
+  await page.locator(".ma-radio", { hasText: typeName }).click();
+  await continueButton(page).click();
+  const name = page.getByRole("textbox", { name: j.name, exact: true });
+  await name.fill("Sam Sample");
+  await page.getByRole("textbox", { name: j.callSign }).fill("N0CALL");
+  await name.focus();
+  // The empty fields are filled; the name the applicant typed stays.
+  await expect(page.getByRole("status").getByText(fill(j.lookupFound, { callSign: "N0CALL" }))).toBeVisible();
+  await expect(name).toHaveValue("Sam Sample");
+  await expect(page.getByRole("textbox", { name: j.licenseExpiresOn })).toHaveValue("2034-05-01");
+  // With nothing left empty, it says the details are kept as typed.
+  await page.getByRole("textbox", { name: j.callSign }).fill("N0CALL");
+  await page.getByRole("textbox", { name: j.callSign }).focus();
+  await name.focus();
+  await expect(page.getByRole("status").getByText(fill(j.lookupFoundKept, { callSign: "N0CALL" }))).toBeVisible();
+
+  await page.getByRole("textbox", { name: j.licenseExpiresOn }).fill("");
+  // Changing the call sign clears the old note until the field is left again.
+  await page.getByRole("textbox", { name: j.callSign }).fill("N0NONE");
+  await expect(page.getByRole("status")).toHaveText("");
+  await name.focus();
+  await expect(page.getByRole("status").getByText(fill(j.lookupNotFound, { callSign: "N0NONE" }))).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("textbox", { name: j.email }).fill(email);
+  await continueButton(page).click();
+  await expect(page.getByRole("heading", { level: 1, name: j.steps.check })).toBeVisible();
+  await page.waitForTimeout(3000);
+  await page.getByRole("button", { name: j.send }).click();
+  await expect(page.getByRole("heading", { level: 1, name: j.sentTitle })).toBeVisible();
+  const [stored] = await applicationsFrom(clubId, email);
+  expect(stored).toMatchObject({ callSign: "N0NONE", licenseLookup: "not_found", status: "waiting_for_approval", name: "Sam Sample" });
+});

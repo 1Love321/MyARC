@@ -147,11 +147,13 @@
     "steps": {
       "type": "Choose a membership type",
       "details": "Your details",
+      "questions": "The club's questions",
       "check": "Check your answers"
     },
     "intro": {
       "type": "Choose the membership type you're applying for.",
-      "details": "Your call sign and license details are optional: leave them empty if you aren't licensed yet.",
+      "details": "If you have a call sign, enter it first: your name and license details are filled in from the Federal Communications Commission (FCC) records.",
+      "questions": "The club asks these questions of everyone applying for this membership.",
       "check": "Check your answers, then send your application. You'll get an email with a link to follow it."
     },
     "problem": "There's a problem with your answers",
@@ -168,6 +170,10 @@
     "typeEligibility": "Who can apply: {notes}",
     "callSign": "Call sign",
     "callSignHelp": "Optional. Leave it empty if you don't have a license yet.",
+    "lookupFound": "Found {callSign} in the FCC records and filled in your details. Change anything that's wrong.",
+    "lookupFoundKept": "Found {callSign} in the FCC records. Your details are as you typed them.",
+    "lookupNotFound": "{callSign} isn't in the FCC records this club has. You can still apply: the club will check it.",
+    "lookupFailed": "The FCC records couldn't be checked just now. You can still apply.",
     "name": "Name",
     "email": "Email",
     "emailHelp": "The link to your application is sent here.",
@@ -175,8 +181,11 @@
     "noClass": "No license, or not sure",
     "licenseExpiresOn": "License expiry date",
     "licenseExpiresOnHelp": "Optional. Year, month and day, such as 2030-06-30.",
+    "dateHelp": "Year, month and day, such as 2030-06-30.",
     "optionalHelp": "Optional.",
     "notGiven": "Not given",
+    "yes": "Yes",
+    "no": "No",
     "change": "Change",
     "changeLabel": "Change {field}",
     "website": "Leave this empty",
@@ -195,7 +204,10 @@
       "email": "Enter an email address with a domain, such as n0call@example.org.",
       "licenseClass": "Choose a license class, or No license.",
       "licenseExpiresOn": "Enter the date as year, month and day, such as 2030-06-30, or leave it empty.",
-      "tooLong": "This is too long. Shorten it to 200 characters for a name, or 254 for an email address."
+      "tooLong": "This is too long. Shorten it to 200 characters for a name, or 254 for an email address.",
+      "answerRequired": "Answer this question.",
+      "answerDate": "Enter the date as year, month and day, such as 2030-06-30.",
+      "answerInvalid": "Check this answer."
     }
   },
   "email": {
