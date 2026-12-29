@@ -130,3 +130,5 @@ export {
   type MemberImport,
   type SavedImportMapping,
 } from "./import.ts";
+// Planning and running a member import (P1-21).
+export { MEMBER_IMPORT_JOB, planImport, runImport, startImport, type ImportCounts, type ImportPlan } from "./import-run.ts";

@@ -1,7 +1,7 @@
 "use server";
 import { notFound, redirect } from "next/navigation";
 import { withClub } from "@/db";
-import { createMemberImport, getMemberImport, IMPORT_FIELDS, ImportFileError, MembershipError, saveImportMapping, setImportMapping, type ImportMapping } from "@/lib/membership";
+import { createMemberImport, getMemberImport, IMPORT_FIELDS, ImportFileError, MembershipError, saveImportMapping, setImportMapping, startImport, type ImportMapping } from "@/lib/membership";
 import { can } from "@/lib/permissions";
 import { viewer } from "../../viewer";
 
@@ -62,4 +62,28 @@ export async function saveMatching(_previous: MatchState, form: FormData): Promi
   if (result === "forbidden" || result === "missing") notFound();
   if (result !== "saved") return result;
   redirect(`/membership/import/${importId}/preview`);
+}
+
+export type StartState = { error: "problems" | "notDraft" | "failed" } | null;
+
+/** Step 3: starts the import (startImport refuses one with problems) and goes on to its result; needs membership.manage. */
+export async function startMemberImport(_previous: StartState, form: FormData): Promise<StartState> {
+  const { clubId, person } = await viewer();
+  const importId = String(form.get("importId") ?? "");
+  let result: "started" | "forbidden" | NonNullable<StartState>;
+  try {
+    result = await withClub(clubId, async (tx) => {
+      if (!(await can(tx, person.id, "membership.manage"))) return "forbidden";
+      await startImport(tx, person.id, importId);
+      return "started";
+    });
+  } catch (error) {
+    if (error instanceof MembershipError && error.field === "id") notFound();
+    if (error instanceof MembershipError && (error.code === "exist" || error.code === "notDraft")) return { error: error.code === "exist" ? "problems" : "notDraft" };
+    console.error("Starting a member import failed:", error instanceof Error ? error.name : "unknown error");
+    return { error: "failed" };
+  }
+  if (result === "forbidden") notFound();
+  if (result !== "started") return result;
+  redirect(`/membership/import/${importId}/result`);
 }

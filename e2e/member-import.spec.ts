@@ -3,8 +3,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
 import { withClub } from "../src/db/index.ts";
-import { createMemberImport, getMemberImport, listImportMappings } from "../src/lib/membership/index.ts";
-import { addMember, personIdOf, seedClub } from "./support/seed.ts";
+import { createHouseholdRule, createMemberImport, getMemberImport, listImportMappings, retireMembershipType, runImport } from "../src/lib/membership/index.ts";
+import { addMember, addMembershipType, personIdOf, seedClub } from "./support/seed.ts";
 import { signIn } from "./support/sign-in.ts";
 
 // WCAG 2.2 AA is the floor (ADR 0013).
@@ -138,12 +138,111 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`member import preview and result, ${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("the preview lists every problem by line; a fixed file imports, and the result shows the counts", async ({ page }, info) => {
+      const tag = `${run} ${info.project.name} ${colorScheme}`;
+      // Each run gets its own call sign, unique in the club: N0 then four letters.
+      const callSign = `N0${randomBytes(3).toString("hex").replace(/\d/g, (d) => "ABCDEFGHIJ"[Number(d)]!).toUpperCase().slice(0, 4)}`;
+      const familyId = await addMembershipType(clubId, { name: `Family ${tag}`, priceCents: 3000, householdAllowed: true });
+      await withClub(clubId, (tx) => createHouseholdRule(tx, "system", familyId, { name: "Spouse or partner", maxMembers: 1, priceCents: 1000, votes: true }));
+      const manager = await addMember(clubId, "membershipManager");
+      await signIn(page, manager);
+      const header = "Name,Email,Call,Type,Start,Expires,Family,Role";
+      const good = [`Avery ${tag},avery-${callSign}@example.org,${callSign},Family ${tag},1/1/2030,12/31/2030,F-${tag},`, `Blake ${tag},,,Family ${tag},1/1/2030,12/31/2030,F-${tag},Spouse or partner`];
+
+      await page.goto("/membership/import");
+      await upload(page, `problems ${tag}.csv`, [header, ...good, `Casey ${tag},not-an-email,,Student ${tag},2030-02-30,,,`].join("\n"));
+      await page.waitForURL(/\/membership\/import\/[0-9a-f-]{36}$/);
+      await page.getByRole("button", { name: m.preview }).click();
+      await page.waitForURL(/\/preview$/);
+      await expect(page.getByRole("heading", { level: 2, name: fill(m.step, { step: 3, name: m.steps.preview }) })).toBeVisible();
+      const problems = page.getByRole("region", { name: m.problemsTable });
+      await expect(problems.getByRole("row", { name: new RegExp(`^4 ${m.fields.email}`) })).toContainText(m.problems.email_invalid);
+      await expect(problems.getByRole("row", { name: new RegExp(`^4 ${m.fields.startDate}`) })).toContainText(m.problems.startDate_invalid);
+      await expect(problems.getByRole("row", { name: new RegExp(`^4 ${m.fields.email}`) })).toContainText("not-an-email");
+      await expect(page.getByRole("button", { name: m.import })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: m.backToChoices })).toBeVisible();
+      await expect(page.getByRole("row", { name: new RegExp(`Casey ${tag}`) })).toContainText(m.hasProblems);
+      await expectAccessible(page);
+      await shot(page, "member-import-preview-problems", info.project.name, colorScheme);
+
+      await page.getByRole("link", { name: m.uploadFixed }).click();
+      await upload(page, `fixed ${tag}.csv`, [header, ...good].join("\n"));
+      await page.waitForURL(/\/membership\/import\/[0-9a-f-]{36}$/);
+      const importId = page.url().split("/").pop()!;
+      await page.getByRole("button", { name: m.preview }).click();
+      await page.waitForURL(/\/preview$/);
+      const counts = page.getByRole("definition");
+      await expect(page.getByRole("term").filter({ hasText: m.counts.newPeople })).toBeVisible();
+      await expect(counts.nth(1)).toHaveText("2");
+      await expect(page.getByRole("link", { name: m.backToChoices })).toBeVisible();
+      await expect(page.getByRole("region", { name: m.sampleTable }).getByRole("row", { name: new RegExp(`Blake ${tag}`) })).toContainText("F-");
+      await expectAccessible(page);
+      await shot(page, "member-import-preview", info.project.name, colorScheme);
+
+      await page.getByRole("button", { name: m.import }).click();
+      await page.waitForURL(`**/membership/import/${importId}/result`);
+      await expect(page.getByText(m.resultQueued)).toBeVisible();
+      await expectAccessible(page);
+      await shot(page, "member-import-queued", info.project.name, colorScheme);
+      // This test stands in for the worker, which end-to-end runs don't start.
+      const actor = await personIdOf(clubId, manager);
+      await withClub(clubId, (tx) => runImport(tx, actor, importId));
+      await page.getByRole("link", { name: m.refresh }).click();
+      await expect(page.getByText(fill(m.resultDoneTitle, { file: `fixed ${tag}.csv` }))).toBeVisible();
+      await expect(page.getByRole("term").filter({ hasText: m.counts.householdMembers })).toBeVisible();
+      await expectAccessible(page);
+      await shot(page, "member-import-result", info.project.name, colorScheme);
+      expect((await withClub(clubId, (tx) => getMemberImport(tx, importId)))!.counts).toMatchObject({ newPeople: 2, terms: 2, households: 1, householdMembers: 1 });
+
+      // A file with column names only has nothing to import.
+      await page.goto("/membership/import");
+      await upload(page, `empty ${tag}.csv`, header);
+      await page.waitForURL(/\/membership\/import\/[0-9a-f-]{36}$/);
+      await page.getByRole("button", { name: m.preview }).click();
+      await page.waitForURL(/\/preview$/);
+      await expect(page.getByText(m.noRows)).toBeVisible();
+      await expect(page.getByRole("button", { name: m.import })).toHaveCount(0);
+      await expectAccessible(page);
+
+      // The club changed after the import started: nothing is imported, and the problems are listed.
+      const soloId = await addMembershipType(clubId, { name: `Solo ${tag}` });
+      await page.goto("/membership/import");
+      await upload(page, `late ${tag}.csv`, [header, `Dale ${tag},,,Solo ${tag},1/1/2030,12/31/2030,,`].join("\n"));
+      await page.waitForURL(/\/membership\/import\/[0-9a-f-]{36}$/);
+      const lateId = page.url().split("/").pop()!;
+      await page.getByRole("button", { name: m.preview }).click();
+      await page.getByRole("button", { name: m.import }).click();
+      await page.waitForURL(`**/membership/import/${lateId}/result`);
+      await withClub(clubId, (tx) => retireMembershipType(tx, "system", soloId));
+      await withClub(clubId, (tx) => runImport(tx, actor, lateId));
+      await page.reload();
+      await expect(page.getByText(m.resultFailed)).toBeVisible();
+      await expect(page.getByRole("row", { name: new RegExp(`^2 ${m.fields.membershipType}`) })).toContainText(m.problems.membershipType_retired);
+      await expectAccessible(page);
+      await shot(page, "member-import-failed", info.project.name, colorScheme);
+
+      // The menu leads to the wizard (on phones it is in the drawer, tested by the app shell).
+      if (info.project.name === "desktop") {
+        await page.goto("/");
+        await expect(page.getByRole("link", { name: messages.nav.memberImport })).toHaveAttribute("href", "/membership/import");
+      }
+    });
+  });
+}
+
 test("someone without membership.manage gets not found on the wizard's pages", async ({ page }) => {
   // A real import of the club, so only the permission check can answer not found.
   const manager = await personIdOf(clubId, await addMember(clubId, "membershipManager"));
   const realId = await withClub(clubId, (tx) => createMemberImport(tx, manager, "real.csv", Buffer.from("Name\nSam Sample\n")));
   await signIn(page, await addMember(clubId));
-  expect((await page.goto(`/membership/import/${realId}`))!.status()).toBe(404);
+  for (const path of ["", "/preview", "/result"]) expect((await page.goto(`/membership/import/${realId}${path}`))!.status()).toBe(404);
   expect((await page.goto("/membership/import"))!.status()).toBe(404);
   expect((await page.goto("/membership/import/00000000-0000-4000-8000-000000000000"))!.status()).toBe(404);
+  expect((await page.goto("/membership/import/00000000-0000-4000-8000-000000000000/preview"))!.status()).toBe(404);
+  expect((await page.goto("/membership/import/00000000-0000-4000-8000-000000000000/result"))!.status()).toBe(404);
+  await expect(page.getByRole("link", { name: messages.nav.memberImport })).toHaveCount(0);
 });
