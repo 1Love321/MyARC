@@ -6,7 +6,8 @@ import { person } from "./person.ts";
 
 // Payments, refunds and payouts (P1-07, P1-09, docs/specs/payments-core.md). All four tables are
 // append-only: a trigger rejects UPDATE, DELETE and TRUNCATE (ADR 0008). Write them only with
-// recordEvent from src/lib/payments.
+// recordEvent from src/lib/payments, or, for imported history with provider "import", with
+// storeImportedPayments from src/lib/membership/import-payments-run.ts.
 
 const cents = (name: string) => bigint(name, { mode: "number" }).notNull();
 const at = (name: string) => timestamp(name, { withTimezone: true }).notNull();

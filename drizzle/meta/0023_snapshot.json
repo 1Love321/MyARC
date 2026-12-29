@@ -1,5 +1,5 @@
 {
-  "id": "c0f0adbb-e736-4d45-9013-00f13778297e",
+  "id": "a23fb528-0a3d-4fd5-9086-8149eb5ad9db",
   "prevId": "0dccbfb6-3d27-4f8b-81ec-673b4aaa5068",
   "version": "7",
   "dialect": "postgresql",
@@ -3983,197 +3983,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.application_household_member": {
-      "name": "application_household_member",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "nullif(current_setting('app.club_id', true), '')::uuid"
-        },
-        "application_id": {
-          "name": "application_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "household_rule_id": {
-          "name": "household_rule_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "call_sign": {
-          "name": "call_sign",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "license_class": {
-          "name": "license_class",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "license_expires_on": {
-          "name": "license_expires_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "license_lookup": {
-          "name": "license_lookup",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "person_id": {
-          "name": "person_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "application_household_member_application_idx": {
-          "name": "application_household_member_application_idx",
-          "columns": [
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "application_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "position",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "application_household_member_club_id_club_id_fk": {
-          "name": "application_household_member_club_id_club_id_fk",
-          "tableFrom": "application_household_member",
-          "tableTo": "club",
-          "columnsFrom": [
-            "club_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "application_household_member_application_fk": {
-          "name": "application_household_member_application_fk",
-          "tableFrom": "application_household_member",
-          "tableTo": "application",
-          "columnsFrom": [
-            "club_id",
-            "application_id"
-          ],
-          "columnsTo": [
-            "club_id",
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "application_household_member_rule_fk": {
-          "name": "application_household_member_rule_fk",
-          "tableFrom": "application_household_member",
-          "tableTo": "household_rule",
-          "columnsFrom": [
-            "club_id",
-            "household_rule_id"
-          ],
-          "columnsTo": [
-            "club_id",
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "application_household_member_person_fk": {
-          "name": "application_household_member_person_fk",
-          "tableFrom": "application_household_member",
-          "tableTo": "person",
-          "columnsFrom": [
-            "club_id",
-            "person_id"
-          ],
-          "columnsTo": [
-            "club_id",
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "club_isolation": {
-          "name": "club_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "public"
-          ],
-          "using": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid",
-          "withCheck": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {
-        "application_household_member_license_lookup": {
-          "name": "application_household_member_license_lookup",
-          "value": "\"application_household_member\".\"license_lookup\" is null or \"application_household_member\".\"license_lookup\" in ('found', 'not_found')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.fcc_license": {
       "name": "fcc_license",
       "schema": "",
@@ -4274,6 +4083,13 @@
           "notNull": true,
           "default": "nullif(current_setting('app.club_id', true), '')::uuid"
         },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'members'"
+        },
         "name": {
           "name": "name",
           "type": "text",
@@ -4319,11 +4135,12 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "import_mapping_club_name_unique": {
-          "name": "import_mapping_club_name_unique",
+        "import_mapping_club_kind_name_unique": {
+          "name": "import_mapping_club_kind_name_unique",
           "nullsNotDistinct": false,
           "columns": [
             "club_id",
+            "kind",
             "name"
           ]
         }
@@ -4341,6 +4158,10 @@
         }
       },
       "checkConstraints": {
+        "import_mapping_kind": {
+          "name": "import_mapping_kind",
+          "value": "\"import_mapping\".\"kind\" in ('members', 'payments')"
+        },
         "import_mapping_mapping": {
           "name": "import_mapping_mapping",
           "value": "jsonb_typeof(\"import_mapping\".\"mapping\") = 'object'"
@@ -4365,6 +4186,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "nullif(current_setting('app.club_id', true), '')::uuid"
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'members'"
         },
         "file_name": {
           "name": "file_name",
@@ -4506,6 +4334,10 @@
         }
       },
       "checkConstraints": {
+        "member_import_kind": {
+          "name": "member_import_kind",
+          "value": "\"member_import\".\"kind\" in ('members', 'payments')"
+        },
         "member_import_status": {
           "name": "member_import_status",
           "value": "\"member_import\".\"status\" in ('draft', 'queued', 'done', 'failed')"
