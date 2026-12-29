@@ -7,3 +7,4 @@ export * from "./positions.ts";
 export * from "./roles.ts";
 export * from "./membership.ts";
 export * from "./payments.ts";
+export * from "./fcc.ts";
