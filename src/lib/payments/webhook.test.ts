@@ -204,10 +204,9 @@ describe("the payment webhook", () => {
     expect(JSON.stringify(row?.value)).not.toContain(secret);
   });
 
-  it("registers the Stripe and PayPal adapters under their own names", () => {
-    expect(Object.keys(providers)).toEqual(["stripe", "paypal"]);
-    expect(providers.stripe?.name).toBe("stripe");
-    expect(providers.paypal?.name).toBe("paypal");
+  it("registers the Stripe, PayPal and Square adapters under their own names", () => {
+    expect(Object.keys(providers)).toEqual(["stripe", "paypal", "square"]);
+    for (const [name, provider] of Object.entries(providers)) expect(provider.name).toBe(name);
   });
 });
 

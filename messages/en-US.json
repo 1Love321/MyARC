@@ -1089,6 +1089,11 @@
   "paymentSettings": {
     "title": "Payments",
     "intro": "Connect the club's own payment processor accounts so members can pay dues and application fees online. Members enter their card details on the processor's page; MyARC never sees them.",
+    "processorsTitle": "Payment processors",
+    "setUp": "Set up {provider}",
+    "change": "Change {provider} settings",
+    "providerTitle": "{provider} – Payments",
+    "backToList": "Back to Payments",
     "connected": "Connected",
     "notConnected": "Not connected",
     "webhookTitle": "Webhook address",
@@ -1146,6 +1151,34 @@
       },
       "square": {
         "name": "Square",
+        "fields": {
+          "accessToken": {
+            "label": "Access token",
+            "help": "From your application in the Square Developer Console, on the Credentials page: the sandbox or production access token.",
+            "error": "Enter the access token: letters, numbers, - and _, at least 32 characters."
+          },
+          "locationId": {
+            "label": "Location ID",
+            "help": "From the Locations page of your application in the Square Developer Console: the location payments go to.",
+            "error": "Enter the location ID: capital letters and numbers, 8 to 32 characters."
+          },
+          "webhookSignatureKey": {
+            "label": "Webhook signature key",
+            "help": "Shown when you add the webhook address as a webhook subscription in Square.",
+            "error": "Enter the signature key: letters, numbers, - and _, at least 16 characters."
+          },
+          "environment": {
+            "label": "Payments go to",
+            "help": "Choose the sandbox only to try MyARC with Square's test accounts; no real money moves. The access token and location ID must come from the same place.",
+            "error": "Choose where payments go.",
+            "choices": {
+              "production": "The club's Square account (real payments)",
+              "sandbox": "Square sandbox (test payments only)"
+            }
+          }
+        },
+        "testIntro": "Checks the saved access token and location ID with Square; save new keys first. The webhook signature key is checked by each webhook Square sends.",
+        "rejected": "Square refused the access token or couldn't find the location. Check that the token and location ID come from the same application and environment, then save them again.",
         "fee": "Square charges a fee for each card payment. Check Square's current rates for online payments.",
         "feeLink": "Square fees"
       },

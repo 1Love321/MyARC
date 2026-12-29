@@ -25,7 +25,7 @@ export async function saveKeys(_state: SaveState, form: FormData): Promise<SaveS
     if (error instanceof PaymentSettingsError) return error.reason === "invalid" ? { status: "invalid", at, fields: error.fields } : { status: error.reason, at };
     return { status: "error", at };
   }
-  revalidatePath("/admin/payments");
+  revalidatePath("/admin/payments", "layout");
   return { status: "saved", at };
 }
 
