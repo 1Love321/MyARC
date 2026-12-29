@@ -1,0 +1,23 @@
+{
+  "merchant_id": "MSAMPLE0MERCHANT",
+  "type": "refund.updated",
+  "event_id": "SAMPLE-refund-event-0001",
+  "created_at": "2026-12-30T18:00:05.000Z",
+  "data": {
+    "type": "refund",
+    "id": "SAMPLErefund0001",
+    "object": {
+      "refund": {
+        "id": "SAMPLErefund0001",
+        "status": "COMPLETED",
+        "location_id": "LSAMPLE0LOCATION",
+        "amount_money": { "amount": 1000, "currency": "USD" },
+        "processing_fee": [{ "effective_at": "2026-12-30T18:00:03.000Z", "type": "INITIAL", "amount_money": { "amount": -29, "currency": "USD" } }],
+        "payment_id": "SAMPLEpayment0001",
+        "order_id": "SAMPLEorder0001",
+        "created_at": "2026-12-30T18:00:00.000Z",
+        "updated_at": "2026-12-30T18:00:04.000Z"
+      }
+    }
+  }
+}
