@@ -8,7 +8,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { auditEntry, club, person, role, setting, withClub } from "@/db";
 import { migrate } from "@/db/migrate";
-import { setModuleEnabled } from "@/lib/modules";
+import { menuFor, setModuleEnabled } from "@/lib/modules";
 import { grantRole, seedDefaultRoles } from "@/lib/permissions";
 import { generateMasterKey } from "@/lib/secrets";
 import { getSetting, setSetting } from "@/lib/settings";
@@ -172,11 +172,18 @@ describe("saving keys", () => {
     expect(await getSetting(clubId, "payments.credentials")).toEqual({});
   });
 
+  it("puts Payments in the treasurer's menu and not in a member's", async () => {
+    expect((await withClub(clubId, (tx) => menuFor(tx, treasurer))).map((item) => item.href)).toContain("/admin/payments");
+    expect((await withClub(clubId, (tx) => menuFor(tx, member))).map((item) => item.href)).not.toContain("/admin/payments");
+  });
+
   it("refuses the treasurer while the finance module is off", async () => {
     await withClub(clubId, (tx) => setModuleEnabled(tx, "system", "finance", false));
     try {
       expect(await saveError(save(treasurer, "stripe", { secretKey: SECRET_KEY, webhookSecret: WEBHOOK_SECRET }))).toMatchObject({ reason: "forbidden" });
       expect(await testPaymentConnection(clubId, treasurer, "stripe", options)).toEqual({ ok: false, reason: "forbidden" });
+      // The menu loses Payments too; the page answers 404 through the same permission check.
+      expect((await withClub(clubId, (tx) => menuFor(tx, treasurer))).map((item) => item.href)).not.toContain("/admin/payments");
     } finally {
       await withClub(clubId, (tx) => setModuleEnabled(tx, "system", "finance", true));
     }

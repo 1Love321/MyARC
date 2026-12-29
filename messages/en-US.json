@@ -184,7 +184,8 @@
     "branding": "Branding",
     "strongSignIn": "Strong sign-in",
     "applicationFields": "Application questions",
-    "membershipTypes": "Membership types"
+    "membershipTypes": "Membership types",
+    "payments": "Payments"
   },
   "membershipTypes": {
     "title": "Membership types",
@@ -985,5 +986,30 @@
     "failedChange": "The question couldn't be changed.",
     "remove": "Remove",
     "noTypesLink": "Go to membership types"
+  },
+  "paymentSettings": {
+    "title": "Payments",
+    "intro": "Connect the club's own payment processor accounts so members can pay dues and application fees online. Members enter their card details on the processor's page; MyARC never sees them.",
+    "feesTitle": "Processing fees",
+    "feesIntro": "Each processor takes a fee from every payment. MyARC records the fee it actually charged with each payment; these notes say where to compare current rates.",
+    "feeDate": "Note dated {date}.",
+    "feeHeading": "{provider} fees",
+    "providers": {
+      "stripe": {
+        "name": "Stripe",
+        "fee": "Stripe charges a fee for each card payment. Check Stripe's current rates, and ask Stripe whether it offers a nonprofit rate.",
+        "feeLink": "Stripe pricing"
+      },
+      "square": {
+        "name": "Square",
+        "fee": "Square charges a fee for each card payment. Check Square's current rates for online payments.",
+        "feeLink": "Square fees"
+      },
+      "paypal": {
+        "name": "PayPal",
+        "fee": "PayPal offers a lower rate to US charities it has confirmed as 501(c)(3) organizations. Check PayPal's current rates.",
+        "feeLink": "PayPal fees"
+      }
+    }
   }
 }
