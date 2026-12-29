@@ -23,6 +23,7 @@ export const EXPORT_TABLES: readonly PgTable[] = [
   schema.role,
   schema.rolePermission,
   schema.roleGrant,
+  schema.membershipType,
   schema.setting,
   schema.auditEntry,
   schema.payment,
