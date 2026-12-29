@@ -2,11 +2,12 @@
 // caller's withClub transaction, so a change and its audit entry commit or roll back together.
 // Queries filter on the club too; row-level security is the second guard (ADR 0002).
 import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
-import { membershipType, PRORATION_RULES, RENEWAL_MODELS, type ClubTransaction } from "@/db";
+import { APPROVAL_MODES, membershipType, PRORATION_RULES, RENEWAL_MODELS, type ClubTransaction } from "@/db";
 import { recordAudit } from "@/lib/audit";
 import type { Proration, RenewalModel } from "./terms.ts";
 
 export type MembershipType = typeof membershipType.$inferSelect;
+export type ApprovalMode = (typeof APPROVAL_MODES)[number];
 
 /** What the club sets on a membership type. */
 export type MembershipTypeInput = {
@@ -19,9 +20,11 @@ export type MembershipTypeInput = {
   votes: boolean;
   eligibilityNotes: string;
   householdAllowed: boolean;
+  /** Manual (an approver decides) or automatic once complete and paid; manual when left out (docs/specs/approvals.md). */
+  approvalMode?: ApprovalMode;
 };
 
-const FIELDS = ["name", "priceCents", "termMonths", "renewalModel", "proration", "votes", "eligibilityNotes", "householdAllowed"] as const;
+const FIELDS = ["name", "priceCents", "termMonths", "renewalModel", "proration", "votes", "eligibilityNotes", "householdAllowed", "approvalMode"] as const;
 export type MembershipTypeField = (typeof FIELDS)[number] | "id";
 
 /**
@@ -76,7 +79,9 @@ function validate(input: MembershipTypeInput): MembershipTypeInput {
   }
   if (typeof input.votes !== "boolean") fail("votes", "required", "Voting rights must be yes or no");
   if (typeof input.householdAllowed !== "boolean") fail("householdAllowed", "required", "Household members must be yes or no");
-  return { ...pick(input), name };
+  const approvalMode = input.approvalMode ?? "manual";
+  if (!APPROVAL_MODES.includes(approvalMode)) fail("approvalMode", "unknown", "Unknown approval mode");
+  return { ...pick(input), name, approvalMode };
 }
 
 function pick(row: MembershipTypeInput): MembershipTypeInput {

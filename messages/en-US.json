@@ -152,7 +152,8 @@
     },
     "membership": {
       "view": "See members and applications",
-      "manage": "Approve applications and change memberships"
+      "manage": "Change membership types and memberships",
+      "approve": "Approve, reject and answer applications"
     },
     "finance": {
       "view": "See the ledger and financial reports",
@@ -669,6 +670,8 @@
       "from_status": "From status",
       "to_status": "To status",
       "message": "Message",
+      "approval_mode": "Approval mode",
+      "approvers_notified_at": "Approvers emailed at",
       "from_applicant": "From the applicant"
     },
     "startAgain": "Start a new export",
