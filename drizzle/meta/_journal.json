@@ -162,6 +162,13 @@
       "when": 1798559637211,
       "tag": "0022_renewals",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798566081696,
+      "tag": "0023_manual_payments",
+      "breakpoints": true
     }
   ]
 }
