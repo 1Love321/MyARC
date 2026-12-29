@@ -202,9 +202,6 @@
     "sent": "{clubName} has your application.",
     "sentEmail": "A link was sent to {email}. Use it to see where your application stands and to answer any questions from the club.",
     "sentNoEmail": "The club can't send email yet, so no link was sent. The club will contact you at {email}.",
-    "sentPay": "Your membership costs {amount}. The club looks at your application once it's paid. The link in the email also takes you back to pay.",
-    "sentPayNoEmail": "Your membership costs {amount}. The club looks at your application once it's paid. No email was sent, so bookmark the next page: it's where you see where your application stands.",
-    "sentPayLink": "Pay {amount}",
     "errors": {
       "type": "Choose a membership type.",
       "callSign": "Enter a call sign of letters, digits and /, such as N0CALL, or leave it empty.",
@@ -216,7 +213,10 @@
       "answerRequired": "Answer this question.",
       "answerDate": "Enter the date as year, month and day, such as 2030-06-30.",
       "answerInvalid": "Check this answer."
-    }
+    },
+    "sentPay": "Your membership costs {amount}. The club looks at your application once it's paid. The link in the email also takes you back to pay.",
+    "sentPayNoEmail": "Your membership costs {amount}. The club looks at your application once it's paid. No email was sent, so bookmark the next page: it's where you see where your application stands.",
+    "sentPayLink": "Pay {amount}"
   },
   "email": {
     "test": {
@@ -1474,5 +1474,101 @@
     "slow": "Confirmation is taking longer",
     "slowText": "The payment processor hasn't confirmed your payment yet. If you paid, don't pay again: the club sees your payment once it's confirmed. If this page still says Waiting for payment tomorrow, contact the club.",
     "manualNext": "If you pay this way, your application moves on once the club records your payment."
+  },
+  "memberImport": {
+    "title": "Import members",
+    "step": "Step {step} of 4: {name}",
+    "steps": {
+      "upload": "Upload the file",
+      "match": "Match the columns",
+      "preview": "Check the preview",
+      "result": "Import"
+    },
+    "intro": "Bring your members over from the club’s previous system. Export them from it as a CSV file with one row per person and the column names in the first row. Nothing is saved until you check the preview and import.",
+    "fileLabel": "Member file",
+    "fileHelp": "A CSV file of up to 2 MB and 5,000 rows.",
+    "chooseFile": "Choose CSV file",
+    "chosen": "Chosen: {name}",
+    "upload": "Upload file",
+    "uploading": "Uploading…",
+    "noFile": "Choose a CSV file first.",
+    "fileErrors": {
+      "empty": "The file is empty. Export it again with the column names in the first row.",
+      "unclosedQuote": "A quote that starts on line {line} is never closed. Export the file again, or close the quote.",
+      "duplicateHeader": "Two columns have the same name. Rename one so each column name is different.",
+      "tooManyRows": "The file has more than 5,000 rows. Split it into smaller files and import each.",
+      "tooBig": "The file is larger than 2 MB. Split it into smaller files and import each.",
+      "failed": "The file couldn’t be uploaded. Nothing was saved. Try again.",
+      "notCsv": "This isn’t a CSV file. In your spreadsheet or previous system, export or save it as CSV, then upload that."
+    },
+    "recent": "Recent imports",
+    "noImports": "No imports yet.",
+    "file": "File",
+    "status": "Status",
+    "statuses": {
+      "draft": "Not imported yet",
+      "queued": "Importing",
+      "done": "Imported",
+      "failed": "Failed"
+    },
+    "open": "Open {name}",
+    "matchIntro": "Choose the column in {file} that holds each detail. Columns with usual names are already chosen. Choose “Not in the file” for anything your file doesn’t have.",
+    "groups": {
+      "person": "Person",
+      "record": "License and ARRL membership",
+      "term": "Membership term",
+      "household": "Household"
+    },
+    "notInFile": "Not in the file",
+    "nameHelp": "Choose a column for Name, or for First name and Last name.",
+    "householdHelp": "Rows with the same text in this column share a household.",
+    "householdRuleHelp": "Empty or “Primary” for the primary member; otherwise the name of a household rule, such as Spouse or partner.",
+    "useSaved": "Use saved column choices",
+    "chooseSaved": "Choose one",
+    "saveAs": "Save these column choices as",
+    "saveAsHelp": "Optional. A name such as the previous system’s, to reuse them on the next file. Choices saved under the same name are replaced.",
+    "preview": "Preview import",
+    "previewing": "Checking the file…",
+    "back": "Back: upload a different file",
+    "matchErrors": {
+      "mapping": "Choose a column for Name, or for First name and Last name.",
+      "name": "Give the matching a name of up to 100 characters, or leave it empty.",
+      "notDraft": "This import has already started, so its column choices can’t change.",
+      "failed": "The column choices couldn’t be saved. Nothing changed. Try again."
+    },
+    "fields": {
+      "name": "Name",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email",
+      "callSign": "Call sign",
+      "licenseClass": "License class",
+      "licenseExpiresOn": "License expiry",
+      "arrlMember": "ARRL member",
+      "arrlExpiresOn": "ARRL expiry",
+      "membershipType": "Membership type",
+      "startDate": "Start date",
+      "endDate": "Expiry date",
+      "status": "Status",
+      "household": "Household",
+      "householdRule": "Household rule"
+    },
+    "uploadFailed": "The file wasn’t uploaded",
+    "rowCount": "{count, plural, one {# row} other {# rows}}",
+    "matchFailed": "The column choices weren’t saved",
+    "fixFile": "See what to fix under Member file.",
+    "stepsLabel": "Steps",
+    "columnWithExample": "{name} (first value: {value})",
+    "columnEmpty": "{name} (empty)",
+    "alsoChosen": "This column is also chosen for {fields}.",
+    "dateHelp": "Dates like 2027-01-15 or 1/15/2027. Day-first dates such as 15/1/2027 can’t be read.",
+    "membershipTypeHelp": "Each value must be the name of one of the club’s membership types.",
+    "statusHelp": "Active, Grace, Lapsed, Cancelled or Pending (Current and Expired work too). Without this column, the status comes from the expiry date.",
+    "arrlMemberHelp": "Whether they belong to the ARRL (American Radio Relay League): Yes, Y, True, 1 or X; No, N, False, 0 or empty.",
+    "licenseClassHelp": "A class such as Technician, General or Amateur Extra, or its letter (T, G, E).",
+    "notImported": "{count, plural, one {Not imported: # column, {columns}.} other {Not imported: # columns, {columns}.}}",
+    "allImported": "Every column of the file is chosen.",
+    "usedSaved": "Using {name}.",
+    "usedSavedMissing": "Using {name}. {count, plural, one {# of its columns isn’t in this file: {columns}.} other {# of its columns aren’t in this file: {columns}.}}"
   }
 }
