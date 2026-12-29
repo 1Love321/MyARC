@@ -13,7 +13,7 @@ People whose roles hold the `admin.export` permission (the default administrator
 
 ## Acceptance criteria
 
-1. The `export.create` job writes one zip for the club with `<table>.csv` and `<table>.json` for each exported table: club, person, position, position_term, role, role_permission, role_grant, membership_type, household_rule, household, household_member, membership_term, setting, audit_entry, payment, refund, payout and payment_event.
+1. The `export.create` job writes one zip for the club with `<table>.csv` and `<table>.json` for each exported table: club, person, position, position_term, role, role_permission, role_grant, membership_type, household_rule, household, household_member, membership_term, application_field, setting, audit_entry, payment, refund, payout and payment_event.
 2. Each CSV's header row uses the plain-word column names under `dataExport.columns` in `messages/en-US.json`; a unit test checks that every exported column has one.
 3. CSV is UTF-8 with a byte order mark, uses CRLF line ends and RFC 4180 quoting (a field with a comma, quote or line break is quoted, quotes doubled), and writes timestamps as ISO 8601 in UTC and dates as YYYY-MM-DD.
 4. Secret settings (`is_secret`) are never exported, and neither are the sign-in tables (user, session, account, verification, passkey, two_factor, wrong_code), which hold tokens and keys or short-lived sign-in attempts. A unit test fails when a table is added to the schema without being exported or excluded.

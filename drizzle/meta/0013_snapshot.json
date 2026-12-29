@@ -1,5 +1,5 @@
 {
-  "id": "62e63390-72ab-4cb3-bec4-063e588a0c2c",
+  "id": "d6cc6780-5de9-4335-85e3-809b6b0e98e3",
   "prevId": "4ee14b66-5b97-42be-9a23-8a00d639ac0a",
   "version": "7",
   "dialect": "postgresql",
@@ -1816,629 +1816,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.household": {
-      "name": "household",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "nullif(current_setting('app.club_id', true), '')::uuid"
-        },
-        "membership_type_id": {
-          "name": "membership_type_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "household_club_id_club_id_fk": {
-          "name": "household_club_id_club_id_fk",
-          "tableFrom": "household",
-          "tableTo": "club",
-          "columnsFrom": [
-            "club_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "household_type_fk": {
-          "name": "household_type_fk",
-          "tableFrom": "household",
-          "tableTo": "membership_type",
-          "columnsFrom": [
-            "club_id",
-            "membership_type_id"
-          ],
-          "columnsTo": [
-            "club_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "household_club_id_id_unique": {
-          "name": "household_club_id_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "club_id",
-            "id"
-          ]
-        }
-      },
-      "policies": {
-        "club_isolation": {
-          "name": "club_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "public"
-          ],
-          "using": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid",
-          "withCheck": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.household_member": {
-      "name": "household_member",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "nullif(current_setting('app.club_id', true), '')::uuid"
-        },
-        "household_id": {
-          "name": "household_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "person_id": {
-          "name": "person_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "household_rule_id": {
-          "name": "household_rule_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "removed_at": {
-          "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "household_member_one_household": {
-          "name": "household_member_one_household",
-          "columns": [
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "person_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"household_member\".\"removed_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "household_member_one_primary": {
-          "name": "household_member_one_primary",
-          "columns": [
-            {
-              "expression": "household_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"household_member\".\"removed_at\" is null and \"household_member\".\"household_rule_id\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "household_member_household_id_idx": {
-          "name": "household_member_household_id_idx",
-          "columns": [
-            {
-              "expression": "household_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "household_member_club_id_club_id_fk": {
-          "name": "household_member_club_id_club_id_fk",
-          "tableFrom": "household_member",
-          "tableTo": "club",
-          "columnsFrom": [
-            "club_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "household_member_household_fk": {
-          "name": "household_member_household_fk",
-          "tableFrom": "household_member",
-          "tableTo": "household",
-          "columnsFrom": [
-            "club_id",
-            "household_id"
-          ],
-          "columnsTo": [
-            "club_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "household_member_person_fk": {
-          "name": "household_member_person_fk",
-          "tableFrom": "household_member",
-          "tableTo": "person",
-          "columnsFrom": [
-            "club_id",
-            "person_id"
-          ],
-          "columnsTo": [
-            "club_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "household_member_rule_fk": {
-          "name": "household_member_rule_fk",
-          "tableFrom": "household_member",
-          "tableTo": "household_rule",
-          "columnsFrom": [
-            "club_id",
-            "household_rule_id"
-          ],
-          "columnsTo": [
-            "club_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "club_isolation": {
-          "name": "club_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "public"
-          ],
-          "using": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid",
-          "withCheck": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.household_rule": {
-      "name": "household_rule",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "nullif(current_setting('app.club_id', true), '')::uuid"
-        },
-        "membership_type_id": {
-          "name": "membership_type_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "max_members": {
-          "name": "max_members",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "price_cents": {
-          "name": "price_cents",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "votes": {
-          "name": "votes",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "household_rule_club_id_club_id_fk": {
-          "name": "household_rule_club_id_club_id_fk",
-          "tableFrom": "household_rule",
-          "tableTo": "club",
-          "columnsFrom": [
-            "club_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "household_rule_type_fk": {
-          "name": "household_rule_type_fk",
-          "tableFrom": "household_rule",
-          "tableTo": "membership_type",
-          "columnsFrom": [
-            "club_id",
-            "membership_type_id"
-          ],
-          "columnsTo": [
-            "club_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "household_rule_type_name_unique": {
-          "name": "household_rule_type_name_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "club_id",
-            "membership_type_id",
-            "name"
-          ]
-        },
-        "household_rule_club_id_id_unique": {
-          "name": "household_rule_club_id_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "club_id",
-            "id"
-          ]
-        },
-        "household_rule_club_type_id_unique": {
-          "name": "household_rule_club_type_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "club_id",
-            "membership_type_id",
-            "id"
-          ]
-        }
-      },
-      "policies": {
-        "club_isolation": {
-          "name": "club_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "public"
-          ],
-          "using": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid",
-          "withCheck": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {
-        "household_rule_max_members": {
-          "name": "household_rule_max_members",
-          "value": "\"household_rule\".\"max_members\" between 1 and 20"
-        },
-        "household_rule_price": {
-          "name": "household_rule_price",
-          "value": "\"household_rule\".\"price_cents\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.membership_term": {
-      "name": "membership_term",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "club_id": {
-          "name": "club_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "nullif(current_setting('app.club_id', true), '')::uuid"
-        },
-        "person_id": {
-          "name": "person_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "membership_type_id": {
-          "name": "membership_type_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "household_rule_id": {
-          "name": "household_rule_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "start_date": {
-          "name": "start_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "end_date": {
-          "name": "end_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "price_cents": {
-          "name": "price_cents",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "membership_term_person_id_idx": {
-          "name": "membership_term_person_id_idx",
-          "columns": [
-            {
-              "expression": "person_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "membership_term_status_idx": {
-          "name": "membership_term_status_idx",
-          "columns": [
-            {
-              "expression": "club_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "membership_term_club_id_club_id_fk": {
-          "name": "membership_term_club_id_club_id_fk",
-          "tableFrom": "membership_term",
-          "tableTo": "club",
-          "columnsFrom": [
-            "club_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "membership_term_person_fk": {
-          "name": "membership_term_person_fk",
-          "tableFrom": "membership_term",
-          "tableTo": "person",
-          "columnsFrom": [
-            "club_id",
-            "person_id"
-          ],
-          "columnsTo": [
-            "club_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "membership_term_type_fk": {
-          "name": "membership_term_type_fk",
-          "tableFrom": "membership_term",
-          "tableTo": "membership_type",
-          "columnsFrom": [
-            "club_id",
-            "membership_type_id"
-          ],
-          "columnsTo": [
-            "club_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "membership_term_rule_fk": {
-          "name": "membership_term_rule_fk",
-          "tableFrom": "membership_term",
-          "tableTo": "household_rule",
-          "columnsFrom": [
-            "club_id",
-            "membership_type_id",
-            "household_rule_id"
-          ],
-          "columnsTo": [
-            "club_id",
-            "membership_type_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "club_isolation": {
-          "name": "club_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "public"
-          ],
-          "using": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid",
-          "withCheck": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {
-        "membership_term_status": {
-          "name": "membership_term_status",
-          "value": "\"membership_term\".\"status\" in ('pending', 'active', 'grace', 'lapsed', 'cancelled')"
-        },
-        "membership_term_price": {
-          "name": "membership_term_price",
-          "value": "\"membership_term\".\"price_cents\" >= 0"
-        },
-        "membership_term_dates": {
-          "name": "membership_term_dates",
-          "value": "\"membership_term\".\"end_date\" is null or \"membership_term\".\"end_date\" >= \"membership_term\".\"start_date\""
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.membership_type": {
       "name": "membership_type",
       "schema": "",
@@ -3121,6 +2498,88 @@
           "value": "\"refund\".\"amount_cents\" > 0 and \"refund\".\"fee_returned_cents\" >= 0 and \"refund\".\"net_cents\" = \"refund\".\"amount_cents\" - \"refund\".\"fee_returned_cents\""
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.fcc_license": {
+      "name": "fcc_license",
+      "schema": "",
+      "columns": {
+        "call_sign": {
+          "name": "call_sign",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "license_class": {
+          "name": "license_class",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "granted_on": {
+          "name": "granted_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_on": {
+          "name": "expires_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_on": {
+          "name": "cancelled_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "shared_public_read": {
+          "name": "shared_public_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "public"
+          ],
+          "using": "true"
+        },
+        "fcc_import_write": {
+          "name": "fcc_import_write",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "public"
+          ],
+          "using": "current_setting('app.fcc_import', true) = 'on'",
+          "withCheck": "current_setting('app.fcc_import', true) = 'on'"
+        }
+      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },

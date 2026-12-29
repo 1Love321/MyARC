@@ -626,7 +626,13 @@
       "household_id": "Household ID",
       "household_rule_id": "Household rule ID",
       "removed_at": "Left household at",
-      "status": "Status"
+      "status": "Status",
+      "label": "Label",
+      "help_text": "Help text",
+      "kind": "Kind",
+      "choices": "Choices",
+      "required": "Required",
+      "position": "Position"
     },
     "startAgain": "Start a new export",
     "busy": "An export is already being made. You can start another when it finishes.",
