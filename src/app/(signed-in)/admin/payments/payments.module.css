@@ -1,0 +1,17 @@
+/* The payment settings screen (P1-06): the fee notes. */
+.intro {
+  margin: 0;
+  max-width: var(--measure);
+}
+
+.fee {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fee h3,
+.fee p {
+  margin: 0;
+}
+
