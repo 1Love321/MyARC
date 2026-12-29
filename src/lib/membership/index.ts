@@ -14,3 +14,19 @@ export {
   type MembershipTypeField,
   type MembershipTypeInput,
 } from "./types.ts";
+// Club-defined application fields (P1-03, docs/specs/applications.md).
+export {
+  ApplicationFieldError,
+  createApplicationField,
+  listApplicationFields,
+  MAX_CHOICES,
+  MAX_HELP_LENGTH,
+  MAX_LABEL_LENGTH,
+  moveApplicationField,
+  retireApplicationField,
+  updateApplicationField,
+  type ApplicationField,
+  type ApplicationFieldField,
+  type ApplicationFieldInput,
+  type ApplicationFieldKind,
+} from "./fields.ts";
