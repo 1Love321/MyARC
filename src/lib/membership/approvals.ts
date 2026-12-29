@@ -132,5 +132,10 @@ export async function routeApplication(tx: ClubTransaction, actor: string, id: s
     }
   }
   await changeApplicationStatus(tx, actor, id, "waiting_for_approval");
+  // Each time it comes back to approvers (such as with the applicant's answer), they hear about it again.
+  await tx
+    .update(application)
+    .set({ approversNotifiedAt: null })
+    .where(and(eq(application.clubId, clubId), eq(application.id, id)));
   return "waiting_for_approval";
 }

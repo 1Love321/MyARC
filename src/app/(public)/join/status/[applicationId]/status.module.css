@@ -1,0 +1,8 @@
+/* The applicant's status page (docs/specs/approvals.md). Tokens only. */
+.page { display: grid; gap: var(--space-5); }
+.section { display: grid; gap: var(--space-3); }
+.heading { margin: 0; }
+.messages { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.message { display: grid; gap: var(--space-1); padding-left: var(--space-3); border-left: 2px solid var(--line-strong); }
+.text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.form { display: grid; gap: var(--space-4); }
