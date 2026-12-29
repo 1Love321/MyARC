@@ -4,10 +4,9 @@ import { clubPolicy, CURRENT_CLUB_ID } from "../rls.ts";
 import { clubIdColumn } from "./club.ts";
 import { person } from "./person.ts";
 
-/** How a membership type's terms line up with the calendar (docs/specs/membership-types.md). */
-export const RENEWAL_MODELS = ["calendar_year", "fiscal_year", "anniversary"] as const;
-/** How the price of a term joined part-way through a year is worked out. */
-export const PRORATION_RULES = ["none", "monthly"] as const;
+import { PRORATION_RULES, RENEWAL_MODELS } from "./membership-values.ts";
+
+export { PRORATION_RULES, RENEWAL_MODELS };
 
 /**
  * A kind of membership the club offers (glossary: Membership type). Read and change types
