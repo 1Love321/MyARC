@@ -108,13 +108,28 @@ export function checkJoinSpam(form: { token: unknown; website: unknown; ip: stri
  */
 export async function submitJoinApplication(clubId: string, input: ApplicationInput): Promise<{ id: string; emailed: boolean }> {
   // The form offers the FCC's class names only; anything else is refused rather than stored.
-  const licenseClass = typeof input.licenseClass === "string" ? input.licenseClass.trim() : "";
-  if (licenseClass && !Object.values(CLASS_NAMES).includes(licenseClass)) throw new ApplicationError("licenseClass", "unknown", "Not an FCC license class");
+  const fccClass = (value: unknown) => {
+    const text = typeof value === "string" ? value.trim() : "";
+    return !text || Object.values(CLASS_NAMES).includes(text);
+  };
+  if (!fccClass(input.licenseClass)) throw new ApplicationError("licenseClass", "unknown", "Not an FCC license class");
+  const members = Array.isArray(input.householdMembers) ? input.householdMembers : [];
+  members.forEach((member, index) => {
+    if (!fccClass(member?.licenseClass)) throw new ApplicationError(`householdMembers.${index}.licenseClass`, "unknown", "Not an FCC license class");
+  });
   const id = await withClub(clubId, async (tx) => {
     if (!(await isModuleOn(tx, "membership"))) throw new ApplicationError("club", "closed", "The club isn't taking applications online");
-    const callSign = typeof input.callSign === "string" ? input.callSign.trim() : "";
-    const licenseLookup = callSign ? ((await lookupCallSign(tx, callSign)).found ? "found" : "not_found") : null;
-    const created = await createApplication(tx, "applicant", { ...input, licenseLookup }, { fromApplicant: true });
+    // The note to the approver comes from the FCC table, whatever the browser sent.
+    const lookup = async (value: unknown) => {
+      const callSign = typeof value === "string" ? value.trim() : "";
+      return callSign ? ((await lookupCallSign(tx, callSign)).found ? ("found" as const) : ("not_found" as const)) : null;
+    };
+    const licenseLookup = await lookup(input.callSign);
+    // Anything but a list goes on as sent, so createApplication refuses it (householdMembers:invalid).
+    const householdMembers = Array.isArray(input.householdMembers)
+      ? await Promise.all(members.map(async (member) => ({ ...member, licenseLookup: await lookup(member?.callSign) })))
+      : input.householdMembers;
+    const created = await createApplication(tx, "applicant", { ...input, licenseLookup, ...(householdMembers === undefined ? {} : { householdMembers }) }, { fromApplicant: true });
     await submitApplication(tx, "applicant", created, { fromApplicant: true });
     await routeApplication(tx, "applicant", created);
     return created;

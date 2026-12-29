@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { boolean, check, date, foreignKey, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { clubPolicy, CURRENT_CLUB_ID } from "../rls.ts";
 import { clubIdColumn } from "./club.ts";
-import { membershipType } from "./membership.ts";
+import { householdRule, membershipType } from "./membership.ts";
 import { person } from "./person.ts";
 
 /** The kinds of extra question a club can ask on an application (docs/specs/applications.md). */
@@ -130,6 +130,44 @@ export const applicationEvent = pgTable(
       columns: [t.clubId, t.applicationId],
       foreignColumns: [application.clubId, application.id],
     }).onDelete("restrict"),
+    clubPolicy(),
+  ],
+);
+
+/**
+ * A household member listed on an application (docs/specs/application-household-members.md),
+ * covered under one of the type's household rules. person_id is set when approval creates them.
+ */
+export const applicationHouseholdMember = pgTable(
+  "application_household_member",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clubId: clubIdColumn().default(sql.raw(CURRENT_CLUB_ID)),
+    applicationId: uuid("application_id").notNull(),
+    householdRuleId: uuid("household_rule_id").notNull(),
+    position: integer("position").notNull(),
+    name: text("name").notNull(),
+    callSign: text("call_sign"),
+    licenseClass: text("license_class"),
+    licenseExpiresOn: date("license_expires_on", { mode: "string" }),
+    licenseLookup: text("license_lookup", { enum: LICENSE_LOOKUPS }),
+    personId: uuid("person_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("application_household_member_license_lookup", sql`${t.licenseLookup} is null or ${t.licenseLookup} in ('found', 'not_found')`),
+    index("application_household_member_application_idx").on(t.clubId, t.applicationId, t.position),
+    foreignKey({
+      name: "application_household_member_application_fk",
+      columns: [t.clubId, t.applicationId],
+      foreignColumns: [application.clubId, application.id],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "application_household_member_rule_fk",
+      columns: [t.clubId, t.householdRuleId],
+      foreignColumns: [householdRule.clubId, householdRule.id],
+    }).onDelete("restrict"),
+    foreignKey({ name: "application_household_member_person_fk", columns: [t.clubId, t.personId], foreignColumns: [person.clubId, person.id] }).onDelete("restrict"),
     clubPolicy(),
   ],
 );

@@ -55,6 +55,8 @@ export {
   type ApplicationInput,
   type ApplicationStatus,
 } from "./applications.ts";
+// Household members listed on an application (P1-02, docs/specs/application-household-members.md).
+export { listApplicationHouseholdMembers, type ApplicationHouseholdMember, type HouseholdMemberInput } from "./application-household.ts";
 // Household rules and households (P1-02, docs/specs/members-and-households.md).
 export {
   addHouseholdMember,
