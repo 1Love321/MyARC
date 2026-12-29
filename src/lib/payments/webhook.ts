@@ -3,7 +3,7 @@
 // record. Nothing here logs a body, a header value or a credential. Server code only.
 import { withClub } from "../../db/index.ts";
 import { readSetting } from "../settings/index.ts";
-import type { PaymentProvider } from "./provider.ts";
+import { webhookUrlFor, type PaymentProvider } from "./provider.ts";
 import { PaymentRecordError, providerEvent, recordEvent, type ProviderEvent } from "./record.ts";
 
 export const MAX_BODY_BYTES = 256 * 1024;
@@ -84,10 +84,11 @@ export async function handleWebhook(request: Request, providerName: string, opti
     clubId = await options.clubId();
     if (!clubId) return empty(404);
     const id = clubId;
-    const all = await withClub(id, (tx) => readSetting(tx, id, "payments.credentials"));
+    const [all, address] = await withClub(id, async (tx) => [await readSetting(tx, id, "payments.credentials"), await readSetting(tx, id, "club.address")] as const);
     credentials = Object.hasOwn(all, providerName) ? all[providerName] : undefined;
     if (!credentials || Object.keys(credentials).length === 0) return empty(404);
-    verified = await provider.verifyWebhook(credentials, body, request.headers);
+    // The address the settings screen showed, not one built from the request's Host header.
+    verified = await provider.verifyWebhook(credentials, body, request.headers, { webhookUrl: webhookUrlFor(address, providerName) });
   } catch (error) {
     return failed("could not be checked", error, 500);
   }
