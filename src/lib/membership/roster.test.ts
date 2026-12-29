@@ -17,6 +17,7 @@ import {
   setMembershipTermStatus,
   setRosterPreference,
   setRosterVisibility,
+  updateMemberContact,
   updateMemberRecord,
   type MembershipTypeInput,
   type RosterPreference,
@@ -277,6 +278,26 @@ describe("roster preferences", () => {
     expect(await fieldError(withClub(clubB, (tx) => setRosterPreference(tx, actor, sam, { hideEmail: true })))).toBe("personId:notFound");
     expect(await fieldError(inA((tx) => setRosterPreference(tx, actor, sam, { hideEmail: "yes" as unknown as boolean })))).toBe("hideEmail:invalid");
     expect(await withClub(clubB, (tx) => tx.select().from(rosterPreference).where(eq(rosterPreference.personId, sam)))).toEqual([]);
+  });
+});
+
+describe("updateMemberContact", () => {
+  it("trims, keeps line breaks, empties to none, audits only what changed, and refuses too long or another club's person", async () => {
+    const lee = await addPerson(clubA, { name: "Lee Sample" });
+    await inA((tx) => updateMemberContact(tx, actor, lee, { phone: "  555-0199 ", address: "2 Sample Road\r\nPhoenix AZ  " }));
+    const read = () => inA(async (tx) => (await tx.select({ phone: person.phone, address: person.address }).from(person).where(eq(person.id, lee)))[0]);
+    expect(await read()).toEqual({ phone: "555-0199", address: "2 Sample Road\nPhoenix AZ" });
+    await inA((tx) => updateMemberContact(tx, actor, lee, { phone: "555-0199" }));
+    await inA((tx) => updateMemberContact(tx, actor, lee, { phone: "" }));
+    expect(await read()).toEqual({ phone: null, address: "2 Sample Road\nPhoenix AZ" });
+    const audits = await inA((tx) => tx.select().from(auditEntry).where(and(eq(auditEntry.action, "memberContact.update"), eq(auditEntry.targetId, lee))).orderBy(auditEntry.seq));
+    expect(audits.map(({ targetType, before, after }) => ({ targetType, before, after }))).toEqual([
+      { targetType: "person", before: { phone: null, address: null }, after: { phone: "555-0199", address: "2 Sample Road\nPhoenix AZ" } },
+      { targetType: "person", before: { phone: "555-0199" }, after: { phone: null } },
+    ]);
+    expect(await fieldError(inA((tx) => updateMemberContact(tx, actor, lee, { phone: "5".repeat(41) })))).toBe("phone:tooLong");
+    expect(await fieldError(inA((tx) => updateMemberContact(tx, actor, lee, { address: "a".repeat(501) })))).toBe("address:tooLong");
+    expect(await fieldError(withClub(clubB, (tx) => updateMemberContact(tx, actor, lee, { phone: "555-0100" })))).toBe("personId:notFound");
   });
 });
 

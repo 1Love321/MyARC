@@ -15,8 +15,8 @@ import styles from "../../members.module.css";
 
 export const dynamic = "force-dynamic";
 
-type Answers = { callSign?: string; licenseClass?: string; licenseExpiresOn?: string; arrlMember?: string; arrlExpiresOn?: string; error?: string };
-type Field = "callSign" | "licenseClass" | "licenseExpiresOn" | "arrlExpiresOn";
+type Answers = { callSign?: string; licenseClass?: string; licenseExpiresOn?: string; arrlMember?: string; arrlExpiresOn?: string; phone?: string; address?: string; error?: string };
+type Field = "callSign" | "licenseClass" | "licenseExpiresOn" | "arrlExpiresOn" | "phone" | "address";
 const listPath = "/membership/members";
 const noClass = "none";
 const yes = "yes";
@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("edit") };
 }
 
-// Edit license and ARRL details (P1-14), behind membership.manage. A refused save comes back with the answers in the address.
+// Edit license and ARRL details (P1-14), and phone and address (P1-17), behind membership.manage. A refused save comes back with the answers in the address, except phone and address.
 export default async function EditMemberPage({ params, searchParams }: { params: Promise<{ personId: string }>; searchParams: Promise<Answers> }) {
   const { clubId, person: me } = await viewer();
   const { personId } = await params;
@@ -34,12 +34,14 @@ export default async function EditMemberPage({ params, searchParams }: { params:
   const data = await withClub(clubId, async (tx) => ((await can(tx, me.id, "membership.manage")) ? loadMember(tx, clubId, me.id, personId) : null));
   if (!data) notFound();
   const t = await getTranslations("members");
-  const { name, record } = data;
+  const { name, record, contact } = data;
   const returned = answers.error !== undefined;
   const labels = await memberLabels();
   const text = answers.error && Object.hasOwn(labels.errors, answers.error) ? labels.errors[answers.error] : undefined;
   const fieldError = text ? { field: answers.error!.split(".")[0] as Field, text } : null;
-  const value = (key: Field) => (returned ? (answers[key] ?? "") : (record[key] ?? ""));
+  const stored = (key: Field) => (key === "phone" || key === "address" ? contact?.[key] : record[key]);
+  // A refused save brings back what was typed, except phone and address, which stay out of the address: those start from what is stored.
+  const value = (key: Field) => (returned && key !== "phone" && key !== "address" ? (answers[key] ?? "") : (stored(key) ?? ""));
   const arrlMember = returned ? answers.arrlMember === yes : record.arrlMember;
   // Each field's id, name, stored or typed value, and its error when the save refused it.
   // aria validation: a server error marks the field but must not block the next save, as native validity would.
@@ -50,7 +52,14 @@ export default async function EditMemberPage({ params, searchParams }: { params:
     defaultValue: value(key) || (key === "licenseClass" ? noClass : ""),
     ...(fieldError?.field === key && { isInvalid: true, errorMessage: fieldError.text }),
   });
-  const fields = { callSign: field("callSign"), licenseClass: field("licenseClass"), licenseExpiresOn: field("licenseExpiresOn"), arrlExpiresOn: field("arrlExpiresOn") };
+  const fields = {
+    callSign: field("callSign"),
+    licenseClass: field("licenseClass"),
+    licenseExpiresOn: field("licenseExpiresOn"),
+    arrlExpiresOn: field("arrlExpiresOn"),
+    phone: field("phone"),
+    address: field("address"),
+  };
   const classes = [{ id: noClass, label: t("chooseClass") }, ...LICENSE_CLASSES.map((id) => ({ id, label: labels.classes[id] }))];
   const page = `/membership/members/${personId}`;
 
@@ -99,6 +108,13 @@ export default async function EditMemberPage({ params, searchParams }: { params:
           label={t("arrlExpiresOn")}
           description={t("arrlExpiresHelp")}
         />
+        {/* Contact details only for viewers who see every roster field, as on the member page. */}
+        {contact && (
+          <>
+            <TextField {...fields.phone} type="tel" autoComplete="off" label={t("phone")} description={t("phoneHelp")} />
+            <TextField {...fields.address} multiline autoComplete="off" label={t("address")} description={t("addressHelp")} />
+          </>
+        )}
         <div className={styles.actions}>
           <Link className="ma-btn" href={page}>
             {t("cancel")}

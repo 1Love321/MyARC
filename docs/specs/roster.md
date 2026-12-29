@@ -47,7 +47,10 @@ The club decides who sees each roster field, and each member can hide their own 
 17. `/account/roster` (menu: Roster privacy, for everyone signed in while the directory module is on) shows three boxes, Hide my email address, Hide my phone number and Hide my address, ticked as the person last chose, each saying who sees that detail now, and says officers who see every field still see what is hidden. Saving calls `setRosterPreference` for the signed-in person only, so it is audited, and shows a success message naming what is hidden, with a link to the roster. With the directory module off, the page answers not found and a save changes nothing.
 18. End-to-end tests: the membership manager makes a field public and a signed-out visitor then sees the roster; a member gets not found on the visibility screen; a member hides their email, sees it still ticked after a reload, and another member's roster no longer holds it; with the directory module off the privacy page answers not found. Both screens pass the axe WCAG 2.2 AA checks on phone and desktop.
 
-Part 4 adds phone and address to the member page and its edit page.
+19. Part 4: `updateMemberContact(tx, actor, personId, { phone, address })` trims each value, keeps an address's line breaks as `\n`, treats an empty value as none, writes one `memberContact.update` audit entry (target type `person`) with what changed, writes nothing when nothing changed, and throws `MembershipError` `phone:tooLong` (over 40 characters), `address:tooLong` (over 500) or `personId:notFound`.
+20. The member page shows a Contact section (email, phone, address, each "Not recorded" when empty, and "hidden from other members" beside what the member hides) only to a viewer with `directory.viewAll`; for anyone else the section and its values are not in the page.
+21. The member edit page has Phone and Address fields for a viewer with `directory.viewAll`; saving stores them with `updateMemberContact` in the same transaction as the record, and the save action changes them only for such a viewer. A refused value shows the field's error; phone and address are never put in the page's address.
+22. End-to-end tests cover a save with a refused phone, the saved values on the member page, and a viewer with `membership.view` but not `directory.viewAll` seeing no contact details; axe passes on phone and desktop in light and dark.
 
 ## Screens and states
 
@@ -76,6 +79,8 @@ None.
 - The empty-roster sentence isn't covered end to end: the shared end-to-end club always has members. The nothing-shared state is tested in `e2e/roster-visibility.spec.ts`, which runs with the branding tests because it changes club-wide visibility.
 - The roster page is under `src/app/(public)/roster/` because it answers signed-out visitors; signed in, it draws the signed-in shell around the same table.
 - Built in parts: part 1 the columns, table, setting, permission, functions, export and tests; part 2 the roster page; part 3 the visibility screen and the member's privacy page; part 4 phone and address on the member page and its edit page.
+- Contact details on the member page follow the roster's board rule (`directory.viewAll`), not `membership.view` alone, so the two never disagree about who sees a phone or address.
+- After a refused save, Phone and Address start again from what is stored: they are personal, so they aren't carried in the address like the license fields.
 - "Board" is a permission, `directory.viewAll`, not a position flag: roles are data (P0-08) and positions already receive roles. Administrator and Membership manager have it by default because they can already see every member's page.
 - A signed-in person without `directory.view` sees what the public sees.
 - A member's own hidden fields are hidden from them on the roster too, so they can check what others see.

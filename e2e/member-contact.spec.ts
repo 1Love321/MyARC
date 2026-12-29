@@ -1,0 +1,73 @@
+import { randomUUID } from "node:crypto";
+import AxeBuilder from "@axe-core/playwright";
+import { eq } from "drizzle-orm";
+import { expect, test, type Page } from "@playwright/test";
+import messages from "../messages/en-US.json" with { type: "json" };
+import { person, role, roleGrant, rolePermission, withClub } from "../src/db/index.ts";
+import { setRosterPreference } from "../src/lib/membership/index.ts";
+import { addMember, personIdOf, seedClub } from "./support/seed.ts";
+import { signIn } from "./support/sign-in.ts";
+
+// Phone and address on the member page and its edit page (docs/specs/roster.md, part 4).
+const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const m = messages.members;
+let clubId: string;
+
+test.beforeAll(async ({ baseURL }) => {
+  clubId = await seedClub(new URL(baseURL!).origin);
+});
+
+async function expectAccessible(page: Page) {
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))));
+  expect((await new AxeBuilder({ page }).withTags(wcagTags).analyze()).violations).toEqual([]);
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`member contact, ${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("the membership manager records a phone and an address, and sees them on the member page", async ({ page }, info) => {
+      const memberId = await personIdOf(clubId, await addMember(clubId, undefined, `Contact Sample ${colorScheme}`));
+      await withClub(clubId, (tx) => setRosterPreference(tx, "system", memberId, { hideAddress: true }));
+      await signIn(page, await addMember(clubId, "membershipManager", `Contact Manager ${colorScheme}`));
+      await page.goto(`/membership/members/${memberId}/edit`);
+
+      // A refused phone keeps the page, with the field's error.
+      await page.getByLabel(m.phone).fill("5".repeat(41));
+      await page.getByRole("button", { name: m.save }).click();
+      await expect(page.locator(".ma-error").filter({ hasText: m.errors.phone.tooLong })).toBeVisible();
+      expect(page.url()).not.toContain("5".repeat(41));
+
+      await page.getByLabel(m.phone).fill("555-0142");
+      await page.getByLabel(m.address).fill("42 Sample Lane\nPhoenix AZ");
+      await expectAccessible(page);
+      await page.getByRole("button", { name: m.save }).click();
+      await expect(page.getByRole("heading", { level: 2, name: m.contact })).toBeVisible();
+      const contact = page.getByRole("region", { name: m.contact });
+      await expect(contact.getByRole("definition").filter({ hasText: "555-0142" })).toBeVisible();
+      expect(await contact.getByRole("definition").filter({ hasText: "42 Sample Lane" }).innerText()).toContain("42 Sample Lane\nPhoenix AZ");
+      await expect(contact.getByRole("definition").filter({ hasText: "42 Sample Lane" })).toContainText(m.hiddenFromMembers);
+      await expectAccessible(page);
+      await page.screenshot({ path: `screenshots/member-contact-${info.project.name}-${colorScheme}.png`, fullPage: true });
+      const [stored] = await withClub(clubId, (tx) => tx.select({ phone: person.phone, address: person.address }).from(person).where(eq(person.id, memberId)));
+      expect(stored).toEqual({ phone: "555-0142", address: "42 Sample Lane\nPhoenix AZ" });
+    });
+  });
+}
+
+test("someone with membership.view but not directory.viewAll sees no contact details", async ({ page }) => {
+  const memberId = await personIdOf(clubId, await addMember(clubId, undefined, "Contact Hidden Sample"));
+  await withClub(clubId, (tx) => tx.update(person).set({ phone: "555-0177" }).where(eq(person.id, memberId)));
+  const email = await addMember(clubId, undefined, "Contact Viewer");
+  const viewerId = await personIdOf(clubId, email);
+  await withClub(clubId, async (tx) => {
+    const [added] = await tx.insert(role).values({ key: randomUUID() }).returning({ id: role.id });
+    await tx.insert(rolePermission).values({ roleId: added!.id, permission: "membership.view" });
+    await tx.insert(roleGrant).values({ roleId: added!.id, personId: viewerId });
+  });
+  await signIn(page, email);
+  const response = await page.goto(`/membership/members/${memberId}`);
+  await expect(page.getByRole("heading", { level: 2, name: m.license })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: m.contact })).toHaveCount(0);
+  expect(await response!.text()).not.toContain("555-0177");
+});

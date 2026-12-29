@@ -1114,6 +1114,13 @@
   },
   "members": {
     "pageTitle": "{name} – Member",
+    "contact": "Contact",
+    "email": "Email",
+    "phone": "Phone",
+    "address": "Address",
+    "phoneHelp": "As the member wants it shown on the roster, such as 555-0100.",
+    "addressHelp": "As it should appear on the roster; each line on its own line.",
+    "hiddenFromMembers": "hidden from other members",
     "license": "License and ARRL",
     "callSign": "Call sign",
     "noCallSign": "No call sign",
@@ -1154,8 +1161,8 @@
     "householdMember": "Member",
     "householdRole": "Covered as",
     "primary": "Primary member",
-    "edit": "Edit license and ARRL details",
-    "editTitle": "License and ARRL details for {name}",
+    "edit": "Edit member details",
+    "editTitle": "Member details for {name}",
     "callSignHelp": "As the FCC issued it, such as N0CALL. Leave empty if they have none.",
     "chooseClass": "None",
     "licenseExpiresHelp": "The date on the license.",
@@ -1164,7 +1171,7 @@
     "save": "Save details",
     "cancel": "Cancel",
     "saved": "Details saved",
-    "savedText": "The license and ARRL details for {name} are up to date.",
+    "savedText": "The member details for {name} are up to date.",
     "errorTitle": "{count, plural, one {Fix this to save} other {Fix these to save}}",
     "failed": "Nothing was saved",
     "failedFix": "Your changes were not saved. Select Save details again; if it fails again, try later.",
@@ -1182,6 +1189,12 @@
       "arrlExpiresOn": {
         "invalid": "Enter the ARRL expiry as a full date.",
         "notMember": "Check “Is an ARRL member”, or leave “ARRL membership expires” empty."
+      },
+      "phone": {
+        "tooLong": "Enter a phone number of at most 40 characters."
+      },
+      "address": {
+        "tooLong": "Enter an address of at most 500 characters."
       }
     }
   },

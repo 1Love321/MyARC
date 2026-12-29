@@ -71,3 +71,9 @@
 .problem {
   display: block;
 }
+
+/* An address keeps the line breaks it was typed with. */
+.contactValue {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
