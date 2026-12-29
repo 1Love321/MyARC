@@ -1,13 +1,23 @@
 "use server";
 import { headers } from "next/headers";
+import { withClub } from "@/db";
 import { installedClubId } from "@/lib/install";
 import {
   ApplicationError,
   checkJoinSpam,
   joinFormToken,
+  lookupCallSign,
   recordJoinAccepted,
   submitJoinApplication,
+  type CallSignLookup,
 } from "@/lib/membership";
+
+/** The license on file for a call sign, for filling the form in. FCC data is public. */
+export async function lookUp(callSign: string): Promise<CallSignLookup> {
+  const clubId = await installedClubId();
+  if (!clubId || typeof callSign !== "string") return { found: false };
+  return withClub(clubId, (tx) => lookupCallSign(tx, callSign));
+}
 
 /** The FCC operator classes, by the names the form offers and lookupCallSign returns. */
 const LICENSE_CLASS_NAMES = ["Technician", "General", "Amateur Extra", "Advanced", "Novice", "Technician Plus"];
