@@ -21,6 +21,10 @@ async function waitFor(clubId: string, id: string, state: JobSummary["state"]): 
   throw new Error(`Job ${id} did not reach ${state}`);
 }
 
+const eslint = new ESLint();
+// Loading the lint configuration takes seconds under a full parallel run; pay it here, not inside a timed test.
+beforeAll(() => eslint.lintText("", { filePath: "src/app/warm-up.ts" }), 60_000);
+
 // A second pg-boss instance, used only to read what the queue stored.
 const inspector = new PgBoss({ ...jobQueueConnection(), schema: "pgboss", supervise: false, schedule: false, registerInstance: false });
 
@@ -50,7 +54,7 @@ describe("job queue boundary", () => {
     ['import { emptyDatabase } from "../db/backup.ts";', "src/worker/example.ts", 0],
     ['import pg from "pg";', "src/worker/example.ts", 1],
   ])("lint on `%s` in %s reports %i error", async (code, filePath, errors) => {
-    const [result] = await new ESLint().lintText(code, { filePath });
+    const [result] = await eslint.lintText(code, { filePath });
     expect(result!.messages.filter((m) => m.ruleId === "no-restricted-imports")).toHaveLength(errors);
   });
 });

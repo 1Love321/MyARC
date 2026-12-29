@@ -1,7 +1,9 @@
 import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 const eslint = new ESLint({ cwd: process.cwd() });
+// Loading the lint configuration takes seconds under a full parallel run; pay it here, not inside a timed test.
+beforeAll(() => eslint.lintText("", { filePath: "src/app/warm-up.ts" }), 60_000);
 
 async function literalStringErrors(filePath: string, code: string) {
   const [result] = await eslint.lintText(code, { filePath });
