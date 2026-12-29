@@ -140,6 +140,26 @@
     "signInCode": {
       "subject": "Your sign-in code: {code}",
       "body": "Your sign-in code for {clubName} is:\n\n{code}\n\nType it or paste it on the sign-in page. It works for {minutes} minutes. If it runs out, ask for a new code on the same page.\n\nIf you didn't ask to sign in, you can ignore this email."
+    },
+    "applicationWaiting": {
+      "subject": "Application waiting for approval: {applicantName}",
+      "body": "{applicantName} has applied for {typeName} membership of {clubName}, and the application is waiting for approval.\n\nApprove it, reject it or ask for more information here:\n{queueUrl}"
+    },
+    "applicationNeedsInformation": {
+      "subject": "{clubName} needs more information about your application",
+      "body": "Hello {name},\n\n{clubName} has a question about your membership application. Read it and answer on your application's page:\n{statusUrl}"
+    },
+    "applicationMessage": {
+      "subject": "A message about your application to {clubName}",
+      "body": "Hello {name},\n\n{clubName} has sent you a message about your membership application. Read it on your application's page:\n{statusUrl}"
+    },
+    "applicationApproved": {
+      "subject": "Welcome to {clubName}",
+      "body": "Hello {name},\n\nYour membership application to {clubName} has been approved. Welcome!\n\nYour application's page:\n{statusUrl}"
+    },
+    "applicationRejected": {
+      "subject": "Your application to {clubName}",
+      "body": "Hello {name},\n\n{clubName} has decided on your membership application. Read the decision on your application's page:\n{statusUrl}"
     }
   },
   "permissions": {
