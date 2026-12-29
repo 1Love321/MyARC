@@ -213,7 +213,10 @@
       "answerRequired": "Answer this question.",
       "answerDate": "Enter the date as year, month and day, such as 2030-06-30.",
       "answerInvalid": "Check this answer."
-    }
+    },
+    "sentPay": "Your membership costs {amount}. The club looks at your application once it's paid. The link in the email also takes you back to pay.",
+    "sentPayNoEmail": "Your membership costs {amount}. The club looks at your application once it's paid. No email was sent, so bookmark the next page: it's where you see where your application stands.",
+    "sentPayLink": "Pay {amount}"
   },
   "email": {
     "test": {
@@ -1453,7 +1456,31 @@
       "notAllowed": "The club isn't waiting for an answer any more. Check where your application stands above.",
       "answers": "The club has changed the questions on its form. Contact the club to finish your application.",
       "failed": "Something went wrong. Try again."
-    }
+    },
+    "checkoutDescription": "{typeName} membership",
+    "payTitle": "Pay {amount}",
+    "payOnline": "You pay on the payment processor's secure page. The club never sees your card number.",
+    "payWith": "Pay with {provider}",
+    "payBusy": "Opening the payment page…",
+    "otherWays": "Other ways to pay",
+    "noWays": "The club hasn't set up a way to pay online yet. Contact the club to pay.",
+    "paid": "Payment received",
+    "paidText": "Thank you. Your application is with the club now.",
+    "confirming": "Waiting for confirmation",
+    "confirmingText": "The club is waiting for the payment processor to confirm your payment. This page updates once it does, usually within a minute. If it hasn't after a few minutes, contact the club.",
+    "cancelled": "Payment cancelled",
+    "cancelledText": "Nothing was charged. You can pay when you're ready.",
+    "payFailed": "The payment couldn't be started",
+    "payErrors": {
+      "failed": "The payment page couldn't be opened just now. Try again, or pay another way.",
+      "provider": "That way to pay isn't available any more. Reload this page to see the ways you can pay, or contact the club.",
+      "notDue": "Nothing is due on your application now. Check where it stands above.",
+      "notFound": "The club couldn't find your application. Contact the club to pay."
+    },
+    "paidApproved": "Thank you. Welcome to {clubName}: your membership has started.",
+    "slow": "Confirmation is taking longer",
+    "slowText": "The payment processor hasn't confirmed your payment yet. If you paid, don't pay again: the club sees your payment once it's confirmed. If this page still says Waiting for payment tomorrow, contact the club.",
+    "manualNext": "If you pay this way, your application moves on once the club records your payment."
   },
   "memberImport": {
     "title": "Import members",
