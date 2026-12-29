@@ -104,3 +104,29 @@ export {
   type CallSignLookup,
   type JoinSpamCheck,
 } from "./join.ts";
+// Reading and checking a member import file (P1-21, docs/specs/member-import.md).
+export {
+  checkRows,
+  IMPORT_FIELDS,
+  importDate,
+  ImportFileError,
+  MAX_IMPORT_ROWS,
+  parseCsv,
+  suggestMapping,
+  type ImportField,
+  type ImportMapping,
+  type ImportProblem,
+  type ImportRow,
+} from "./import-file.ts";
+// Member imports and saved column matchings (P1-21).
+export {
+  createMemberImport,
+  getMemberImport,
+  listImportMappings,
+  listMemberImports,
+  MAX_IMPORT_BYTES,
+  saveImportMapping,
+  setImportMapping,
+  type MemberImport,
+  type SavedImportMapping,
+} from "./import.ts";
