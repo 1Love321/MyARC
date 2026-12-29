@@ -305,36 +305,49 @@
   },
   "rosterVisibility": {
     "title": "Roster visibility",
-    "intro": "Choose who sees each field on the roster. A field is shown to the people you choose and everyone above them: the board sees members-only and public fields too.",
-    "boardNote": "The board is everyone with permission to see every roster field. The Administrator and Membership manager roles have it.",
+    "intro": "Choose who sees each field on the roster. Each level also includes the levels below it in this list: the officers who see every field also see members-only and public fields.",
     "viewRoster": "View the roster",
-    "hideableHelp": "Members can hide this from other members; the board still sees it.",
+    "hideableHelp": "Members can hide this from the roster; officers who see every field still see it.",
     "levels": {
       "public": "Public",
       "members": "Members only",
       "board": "Board only"
     },
     "levelDetails": {
-      "public": "Anyone, signed out too.",
+      "public": "Anyone, including visitors who aren’t signed in.",
       "members": "Signed-in members.",
-      "board": "Board members only."
+      "board": "Only officers allowed to see every roster field. By default these are the Administrator and Membership Manager roles."
     },
     "save": "Save visibility",
-    "saved": "Roster visibility saved.",
+    "saved": "Roster visibility saved",
+    "savedPublic": "Shown to the public: {fields}.",
+    "savedNothingPublic": "Nothing on the roster is shown to the public.",
     "error": "Nothing was saved",
     "forbidden": "You no longer have permission to change roster visibility.",
     "failed": "Something went wrong on the server. Try again."
   },
   "rosterPrivacy": {
     "title": "Roster privacy",
-    "intro": "Choose what other members see about you on the club’s roster.",
-    "legend": "Hide from other members",
-    "boardNote": "The board still sees what you hide, so it can reach you about club business.",
+    "intro": "Choose what the club’s roster shows about you.",
+    "legend": "Hide from the roster",
+    "boardNote": "Members and the public won’t see what you hide. Officers who see every roster field still can, so they can reach you about club business. Each choice says who sees that detail now.",
     "hideEmail": "Hide my email address",
     "hidePhone": "Hide my phone number",
     "hideAddress": "Hide my address",
+    "shownTo": {
+      "public": "now shown to everyone, including the public",
+      "members": "now shown to signed-in members",
+      "board": "now shown only to officers who see every field"
+    },
+    "fields": {
+      "email": "email address",
+      "phone": "phone number",
+      "address": "address"
+    },
     "save": "Save privacy choices",
-    "saved": "Your privacy choices are saved.",
+    "saved": "Your privacy choices are saved",
+    "savedHidden": "Hidden from the roster: {fields}.",
+    "savedNothingHidden": "Nothing is hidden: the roster shows what the club chose.",
     "viewRoster": "View the roster",
     "error": "Nothing was saved",
     "failed": "Something went wrong on the server. Try again."

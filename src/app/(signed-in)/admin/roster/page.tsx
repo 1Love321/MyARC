@@ -6,7 +6,7 @@ import { withClub } from "@/db";
 import { getRosterVisibility } from "@/lib/membership";
 import { can } from "@/lib/permissions";
 import { ROSTER_FIELDS, ROSTER_LEVELS, type RosterField, type RosterLevel } from "@/lib/settings/club-values";
-import { Alert, Button, RadioGroup } from "@/ui";
+import { Alert, Button, Select } from "@/ui";
 import { SignedInShell } from "../../SignedInShell";
 import { viewer } from "../../viewer";
 import styles from "../admin.module.css";
@@ -55,13 +55,10 @@ export default async function RosterVisibilityPage({ searchParams }: { searchPar
     phone: tFields("phone"),
     address: tFields("address"),
   };
-  const levels: Record<RosterLevel, { label: string; details: string }> = {
-    public: { label: t("levels.public"), details: t("levelDetails.public") },
-    members: { label: t("levels.members"), details: t("levelDetails.members") },
-    board: { label: t("levels.board"), details: t("levelDetails.board") },
-  };
-  const options = ROSTER_LEVELS.map((level) => ({ id: level, ...levels[level] }));
+  const levels: Record<RosterLevel, string> = { public: t("levels.public"), members: t("levels.members"), board: t("levels.board") };
+  const options = ROSTER_LEVELS.map((level) => ({ id: level, label: levels[level] }));
   const hideable = new Set<RosterField>(["email", "phone", "address"]);
+  const publicFields = ROSTER_FIELDS.filter((field) => visibility[field] === "public").map((field) => fieldNames[field]);
 
   return (
     <SignedInShell current={path}>
@@ -69,37 +66,49 @@ export default async function RosterVisibilityPage({ searchParams }: { searchPar
         <h1 className="ma-title-1">{t("title")}</h1>
       </div>
       <section className={styles.section}>
+        {saved && (
+          <SaveResult>
+            <Alert tone="success" title={t("saved")}>
+              {publicFields.length ? t("savedPublic", { fields: publicFields.join(", ") }) : t("savedNothingPublic")}
+            </Alert>
+          </SaveResult>
+        )}
+        {error && (
+          <SaveResult>
+            <Alert tone="danger" title={t("error")}>
+              {t("failed")}
+            </Alert>
+          </SaveResult>
+        )}
         <p>{t("intro")}</p>
+        <dl className="ma-facts">
+          <dt>{levels.public}</dt>
+          <dd>{t("levelDetails.public")}</dd>
+          <dt>{levels.members}</dt>
+          <dd>{t("levelDetails.members")}</dd>
+          <dt>{levels.board}</dt>
+          <dd>{t("levelDetails.board")}</dd>
+        </dl>
         <p>
-          {t("boardNote")} <Link className="ma-link" href="/roster">{t("viewRoster")}</Link>
+          <Link className="ma-link" href="/roster">
+            {t("viewRoster")}
+          </Link>
         </p>
         <form action={saveRosterVisibilityForm} className={styles.form}>
           {ROSTER_FIELDS.map((field) => (
-            <RadioGroup
+            <Select
               key={field}
               name={field}
               label={fieldNames[field]}
               {...(hideable.has(field) && { description: t("hideableHelp") })}
               options={options}
-              defaultValue={visibility[field]}
+              defaultSelectedKey={visibility[field]}
               isRequired
             />
           ))}
           <Button type="submit" variant="primary">
             {t("save")}
           </Button>
-          {saved && (
-            <SaveResult>
-              <Alert tone="success" title={t("saved")} />
-            </SaveResult>
-          )}
-          {error && (
-            <SaveResult>
-              <Alert tone="danger" title={t("error")}>
-                {error === "forbidden" ? t("forbidden") : t("failed")}
-              </Alert>
-            </SaveResult>
-          )}
         </form>
       </section>
     </SignedInShell>

@@ -43,16 +43,16 @@ The club decides who sees each roster field, and each member can hide their own 
 14. The menu has a Roster item for anyone with `directory.view`.
 15. All interface text comes from `messages/en-US.json`; the page uses only `src/ui` components and passes the axe WCAG 2.2 AA checks on phone and desktop in light and dark themes, signed out and as a member.
 
-16. Part 3: `/admin/roster` (menu: Roster visibility, in the officers group, permission `membership.manage`) shows one choice per field, Public, Members only or Board only, with the club's current setting selected, and a note on email, phone and address that members can hide them. Saving calls `setRosterVisibility`, so it is audited, and shows "Roster visibility saved". Anyone without `membership.manage` gets not found; a save after the permission is gone changes nothing and says so.
-17. `/account/roster` (menu: Roster privacy, for everyone signed in while the directory module is on) shows three boxes, Hide my email address, Hide my phone number and Hide my address, ticked as the person last chose, and says the board still sees them. Saving calls `setRosterPreference` for the signed-in person only, so it is audited, and shows a success message with a link to the roster.
-18. End-to-end tests: the membership manager makes a field public and a signed-out visitor then sees the roster; a member gets not found on the visibility screen; a member hides their email and another member's roster no longer holds it. Both screens pass the axe WCAG 2.2 AA checks on phone and desktop.
+16. Part 3: `/admin/roster` (menu: Roster visibility, in the officers group, permission `membership.manage`) explains the three levels once, then shows one select per field (Public, Members only or Board only) with the club's current setting selected, and a note on email, phone and address that members can hide them. Saving calls `setRosterVisibility`, so it is audited, and shows "Roster visibility saved" above the form with the fields now shown to the public (or that none are). Anyone without `membership.manage` gets not found; a save after the permission is gone changes nothing and says so.
+17. `/account/roster` (menu: Roster privacy, for everyone signed in while the directory module is on) shows three boxes, Hide my email address, Hide my phone number and Hide my address, ticked as the person last chose, each saying who sees that detail now, and says officers who see every field still see what is hidden. Saving calls `setRosterPreference` for the signed-in person only, so it is audited, and shows a success message naming what is hidden, with a link to the roster. With the directory module off, the page answers not found and a save changes nothing.
+18. End-to-end tests: the membership manager makes a field public and a signed-out visitor then sees the roster; a member gets not found on the visibility screen; a member hides their email, sees it still ticked after a reload, and another member's roster no longer holds it; with the directory module off the privacy page answers not found. Both screens pass the axe WCAG 2.2 AA checks on phone and desktop.
 
 Part 4 adds phone and address to the member page and its edit page.
 
 ## Screens and states
 
 - **Roster** (`/roster`): heading, a sentence on what the viewer sees, the member count and the table. Empty: "No current members to show yet." Nothing shared: the not-shared sentence (signed out, with the sign-in link). Loading: "Loading the roster…". Error: an alert saying the roster couldn't be loaded, with Try again.
-- **Roster visibility** (`/admin/roster`): heading, what the levels mean, a radio group per field, Save visibility. Success: a success alert. Error: a danger alert, nothing saved (no permission any more, or a server failure).
+- **Roster visibility** (`/admin/roster`): heading, what the levels mean, a select per field, Save visibility; the result shows above the form. Success: a success alert. Error: a danger alert, nothing saved (no permission any more, or a server failure).
 - **Roster privacy** (`/account/roster`): heading, a fieldset of three boxes with the board note, Save privacy choices. Success: a success alert linking to the roster. Error: a danger alert, nothing saved.
 - Neither has a loading file, as for the strong sign-in settings page: each reads one setting or row.
 
@@ -85,6 +85,8 @@ None.
 - A row with no visible value is left out, so the public roster doesn't show empty rows for members whose public fields are empty.
 - A person with terms of several current types shows the first type by name.
 - The roster query selects only the fields the viewer may see, so a hidden value never leaves the database; part 2's tests check the page's HTML for hidden values.
+- The level is called "Board only", the requirement's words, but the screens describe it as officers allowed to see every roster field, since who holds `directory.viewAll` is a club decision and need not match the bylaws' board.
+- A save after `membership.manage` is gone lands on the visibility screen with "Nothing was saved" and no form; anyone can reach that message by typing its address, and it shows no club data.
 - The board can't yet be given `directory.viewAll` from a screen: there is no roles screen yet, so the visibility screen says which roles have it.
 - The privacy page is in the directory module, so it goes away with the roster when the module is off.
 - `can` answers no when the directory module is off, so with the module off every viewer gets the public roster.

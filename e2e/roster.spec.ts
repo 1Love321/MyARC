@@ -181,11 +181,19 @@ for (const colorScheme of ["light", "dark"] as const) {
       await signIn(page, email);
       await page.goto("/account/roster");
       await expect(page.getByRole("heading", { level: 1, name: p.title })).toBeVisible();
+      await expect(page.getByText(p.boardNote)).toBeVisible();
+      // Email is members-only in this file, so its box says who sees it now.
+      await expect(page.getByText(p.shownTo.members)).toBeVisible();
       await page.getByText(p.hideEmail).click();
       await page.getByRole("button", { name: p.save }).click();
-      await expect(page.getByRole("alert").or(page.getByRole("status")).filter({ hasText: p.saved })).toBeVisible();
-      await expect(page.getByRole("checkbox", { name: p.hideEmail })).toBeChecked();
+      await expect(page.getByText(p.savedHidden.replace("{fields}", p.fields.email))).toBeVisible();
+      await expect(page.getByRole("link", { name: p.viewRoster })).toHaveAttribute("href", "/roster");
+      await page.reload();
+      await expect(page.getByRole("checkbox", { name: new RegExp(p.hideEmail) })).toBeChecked();
+      await expect(page.getByRole("checkbox", { name: new RegExp(p.hidePhone) })).not.toBeChecked();
+      await expect(page.getByRole("checkbox", { name: new RegExp(p.hideAddress) })).not.toBeChecked();
       await expectAccessible(page);
+      await page.mouse.move(0, 0);
       await page.screenshot({ path: `screenshots/roster-privacy-${info.project.name}-${colorScheme}.png`, fullPage: true });
 
       expect(await rosterHtml(other)).not.toContain(email);
