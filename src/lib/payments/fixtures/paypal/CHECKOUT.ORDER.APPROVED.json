@@ -1,0 +1,28 @@
+{
+  "id": "WH-SAMPLE-1GE84257G0350133W-6RW800890C634293G",
+  "event_version": "1.0",
+  "create_time": "2026-12-29T17:59:58.000Z",
+  "resource_type": "checkout-order",
+  "resource_version": "2.0",
+  "event_type": "CHECKOUT.ORDER.APPROVED",
+  "summary": "An order has been approved by buyer",
+  "resource": {
+    "id": "SAMPLE0127TN364715T",
+    "intent": "CAPTURE",
+    "status": "APPROVED",
+    "purchase_units": [
+      {
+        "reference_id": "default",
+        "amount": { "currency_code": "USD", "value": "30.00" },
+        "description": "Membership application",
+        "custom_id": "PAYER|application|8f7c1e2a-0000-4000-8000-000000000001"
+      }
+    ],
+    "payer": { "name": { "given_name": "Sample", "surname": "Member" }, "email_address": "n0call@example.org", "payer_id": "SAMPLEPAYERID" },
+    "create_time": "2026-12-29T17:59:30Z",
+    "links": [
+      { "href": "https://api-m.sandbox.paypal.com/v2/checkout/orders/SAMPLE0127TN364715T", "rel": "self", "method": "GET" },
+      { "href": "https://api-m.sandbox.paypal.com/v2/checkout/orders/SAMPLE0127TN364715T/capture", "rel": "capture", "method": "POST" }
+    ]
+  }
+}

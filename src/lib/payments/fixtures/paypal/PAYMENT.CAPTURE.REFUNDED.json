@@ -1,0 +1,27 @@
+{
+  "id": "WH-SAMPLE-1GE84257G0350133W-REFUND0000000001",
+  "event_version": "1.0",
+  "create_time": "2026-12-30T18:00:02.000Z",
+  "resource_type": "refund",
+  "resource_version": "2.0",
+  "event_type": "PAYMENT.CAPTURE.REFUNDED",
+  "summary": "A $ 10.00 USD capture payment was refunded",
+  "resource": {
+    "id": "SAMPLE1REFUND00001",
+    "status": "COMPLETED",
+    "amount": { "currency_code": "USD", "value": "10.00" },
+    "seller_payable_breakdown": {
+      "gross_amount": { "currency_code": "USD", "value": "10.00" },
+      "paypal_fee": { "currency_code": "USD", "value": "0.39" },
+      "net_amount": { "currency_code": "USD", "value": "9.61" },
+      "total_refunded_amount": { "currency_code": "USD", "value": "10.00" }
+    },
+    "custom_id": "PAYER|application|8f7c1e2a-0000-4000-8000-000000000001",
+    "create_time": "2026-12-30T18:00:00Z",
+    "update_time": "2026-12-30T18:00:00Z",
+    "links": [
+      { "href": "https://api-m.sandbox.paypal.com/v2/payments/refunds/SAMPLE1REFUND00001", "rel": "self", "method": "GET" },
+      { "href": "https://api-m.sandbox.paypal.com/v2/payments/captures/SAMPLE42TN3647152", "rel": "up", "method": "GET" }
+    ]
+  }
+}

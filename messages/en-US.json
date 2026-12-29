@@ -140,6 +140,26 @@
     "signInCode": {
       "subject": "Your sign-in code: {code}",
       "body": "Your sign-in code for {clubName} is:\n\n{code}\n\nType it or paste it on the sign-in page. It works for {minutes} minutes. If it runs out, ask for a new code on the same page.\n\nIf you didn't ask to sign in, you can ignore this email."
+    },
+    "applicationWaiting": {
+      "subject": "Application waiting for approval: {applicantName}",
+      "body": "{applicantName} has applied for {typeName} membership of {clubName}, and the application is waiting for approval.\n\nApprove it, reject it or ask for more information here:\n{queueUrl}"
+    },
+    "applicationNeedsInformation": {
+      "subject": "{clubName} needs more information about your application",
+      "body": "Hello {name},\n\n{clubName} has a question about your membership application. Read it and answer on your application's page:\n{statusUrl}"
+    },
+    "applicationMessage": {
+      "subject": "A message about your application to {clubName}",
+      "body": "Hello {name},\n\n{clubName} has sent you a message about your membership application. Read it on your application's page:\n{statusUrl}"
+    },
+    "applicationApproved": {
+      "subject": "Welcome to {clubName}",
+      "body": "Hello {name},\n\nYour membership application to {clubName} has been approved. Welcome!\n\nYour application's page:\n{statusUrl}"
+    },
+    "applicationRejected": {
+      "subject": "Your application to {clubName}",
+      "body": "Hello {name},\n\n{clubName} has decided on your membership application. Read the decision on your application's page:\n{statusUrl}"
     }
   },
   "permissions": {
@@ -1073,7 +1093,7 @@
     "notConnected": "Not connected",
     "webhookTitle": "Webhook address",
     "webhookHelp": "Add this address as a webhook endpoint in your {provider} dashboard. A webhook is an automatic message: {provider} sends one to MyARC for each payment, refund and payout.",
-    "copy": "Copy webhook address",
+    "copy": "Copy {provider} webhook address",
     "copied": "Webhook address copied.",
     "copyFailed": "Couldn't copy. Select the address and copy it yourself.",
     "webhookLocalTitle": "Only this computer can reach this address",
@@ -1131,6 +1151,35 @@
       },
       "paypal": {
         "name": "PayPal",
+        "fields": {
+          "clientId": {
+            "label": "Client ID",
+            "help": "From the app you create under Apps & Credentials on PayPal's developer site, for the business account that should receive payments.",
+            "error": "Enter the client ID: letters, digits, dashes and underscores, at least 16 characters."
+          },
+          "clientSecret": {
+            "label": "Client secret",
+            "help": "Shown next to the client ID of the same app.",
+            "error": "Enter the client secret: letters, digits, dashes and underscores, at least 16 characters."
+          },
+          "webhookId": {
+            "label": "Webhook ID",
+            "help": "Shown in the app's Webhooks list after you add the webhook address, with the events CHECKOUT.ORDER.APPROVED, PAYMENT.CAPTURE.COMPLETED and PAYMENT.CAPTURE.REFUNDED.",
+            "error": "Enter the webhook ID: capital letters and digits only."
+          },
+          "environment": {
+            "label": "Payments go to",
+            "help": "Choose the sandbox only to try MyARC with PayPal's test accounts; no real money moves. The client ID and secret must come from the same place.",
+            "error": "Choose where payments go.",
+            "choices": {
+              "live": "The club's PayPal account (real payments)",
+              "sandbox": "PayPal sandbox (test payments only)"
+            }
+          }
+        },
+        "webhookHelp": "Add this address as a webhook of the club's app under Apps & Credentials on PayPal's developer site. A webhook is an automatic message: PayPal sends one to MyARC for each payment and refund.",
+        "testIntro": "Checks the saved client ID and secret with PayPal; save new keys first. The webhook ID is checked by each webhook PayPal sends.",
+        "rejected": "PayPal refused the client ID and secret. Check that both come from the same app, and that the environment matches it, then save them again.",
         "fee": "PayPal offers a lower rate to US charities it has confirmed as 501(c)(3) organizations. Check PayPal's current rates.",
         "feeLink": "PayPal fees"
       }
