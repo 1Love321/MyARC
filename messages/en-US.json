@@ -299,7 +299,45 @@
     "approvals": "Approvals",
     "membershipTypes": "Membership types",
     "payments": "Payments",
-    "roster": "Roster"
+    "roster": "Roster",
+    "rosterVisibility": "Roster visibility",
+    "rosterPrivacy": "Roster privacy"
+  },
+  "rosterVisibility": {
+    "title": "Roster visibility",
+    "intro": "Choose who sees each field on the roster. A field is shown to the people you choose and everyone above them: the board sees members-only and public fields too.",
+    "boardNote": "The board is everyone with permission to see every roster field. The Administrator and Membership manager roles have it.",
+    "viewRoster": "View the roster",
+    "hideableHelp": "Members can hide this from other members; the board still sees it.",
+    "levels": {
+      "public": "Public",
+      "members": "Members only",
+      "board": "Board only"
+    },
+    "levelDetails": {
+      "public": "Anyone, signed out too.",
+      "members": "Signed-in members.",
+      "board": "Board members only."
+    },
+    "save": "Save visibility",
+    "saved": "Roster visibility saved.",
+    "error": "Nothing was saved",
+    "forbidden": "You no longer have permission to change roster visibility.",
+    "failed": "Something went wrong on the server. Try again."
+  },
+  "rosterPrivacy": {
+    "title": "Roster privacy",
+    "intro": "Choose what other members see about you on the club’s roster.",
+    "legend": "Hide from other members",
+    "boardNote": "The board still sees what you hide, so it can reach you about club business.",
+    "hideEmail": "Hide my email address",
+    "hidePhone": "Hide my phone number",
+    "hideAddress": "Hide my address",
+    "save": "Save privacy choices",
+    "saved": "Your privacy choices are saved.",
+    "viewRoster": "View the roster",
+    "error": "Nothing was saved",
+    "failed": "Something went wrong on the server. Try again."
   },
   "roster": {
     "title": "Roster",

@@ -67,7 +67,7 @@ None.
 
 ## Assumptions
 
-- The empty-roster sentence isn't covered end to end: the shared end-to-end club always has members. The nothing-shared state is tested in `e2e/roster-closed.spec.ts`, which runs with the branding tests because it changes club-wide visibility.
+- The empty-roster sentence isn't covered end to end: the shared end-to-end club always has members. The nothing-shared state is tested in `e2e/roster-visibility.spec.ts`, which runs with the branding tests because it changes club-wide visibility.
 - The roster page is under `src/app/(public)/roster/` because it answers signed-out visitors; signed in, it draws the signed-in shell around the same table.
 - Built in parts: part 1 the columns, table, setting, permission, functions, export and tests; part 2 the roster page; part 3 the visibility screen and the member's privacy page, and editing phone and address on the member edit page.
 - "Board" is a permission, `directory.viewAll`, not a position flag: roles are data (P0-08) and positions already receive roles. Administrator and Membership manager have it by default because they can already see every member's page.
