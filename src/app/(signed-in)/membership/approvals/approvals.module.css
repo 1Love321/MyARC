@@ -1,0 +1,13 @@
+/* The approvals queue and an application (docs/specs/approvals.md). Tokens only. */
+.page { display: grid; gap: var(--space-6); max-width: 48rem; }
+.section { display: grid; gap: var(--space-3); }
+.stack { display: grid; gap: var(--space-1); }
+.details { display: grid; gap: var(--space-3); margin: 0; }
+.details > div { display: grid; gap: var(--space-1); }
+.details dd { margin: 0; }
+.history { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.event { display: grid; gap: var(--space-1); padding-left: var(--space-3); border-left: 2px solid var(--line-strong); }
+.message { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.form { display: grid; gap: var(--space-4); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.separate { padding-top: var(--space-4); border-top: 1px solid var(--line-strong); }
