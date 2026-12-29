@@ -93,3 +93,13 @@ export {
 } from "./record.ts";
 // Approval modes and approving applications (P1-04, P1-05, docs/specs/approvals.md).
 export { applicationPaidCents, approveApplication, licenseClassCode, routeApplication } from "./approvals.ts";
+// The public application form: call sign lookup, spam checks and submission (P1-03, docs/specs/join-form.md).
+export {
+  checkJoinSpam,
+  joinFormToken,
+  lookupCallSign,
+  recordJoinAccepted,
+  submitJoinApplication,
+  type CallSignLookup,
+  type JoinSpamCheck,
+} from "./join.ts";

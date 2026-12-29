@@ -145,6 +145,10 @@
       "subject": "Application waiting for approval: {applicantName}",
       "body": "{applicantName} has applied for {typeName} membership of {clubName}, and the application is waiting for approval.\n\nApprove it, reject it or ask for more information here:\n{queueUrl}"
     },
+    "applicationReceived": {
+      "subject": "Your application to {clubName}",
+      "body": "Hello {name},\n\nThank you for applying for membership of {clubName}. We have your application.\n\nSee where it stands, and answer any questions from the club, on your application's page:\n{statusUrl}\n\nKeep this email: the link is how you get back to that page."
+    },
     "applicationNeedsInformation": {
       "subject": "{clubName} needs more information about your application",
       "body": "Hello {name},\n\n{clubName} has a question about your membership application. Read it and answer on your application's page:\n{statusUrl}"
