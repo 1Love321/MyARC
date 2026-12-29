@@ -5,8 +5,6 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { payment, paymentEvent, payout, refund, type ClubTransaction } from "../../db/index.ts";
 import { recordAudit } from "../audit/index.ts";
-import { ApplicationError } from "../membership/applications.ts";
-import { routeApplication } from "../membership/approvals.ts";
 
 const cents = z.number().int().refine(Number.isSafeInteger);
 const id = z.string().min(1).max(255);
@@ -124,7 +122,10 @@ export async function recordEvent(tx: ClubTransaction, provider: string, input: 
 }
 
 // A payment naming an application the club doesn't have is still stored; the treasurer sees it.
+// Loaded only when needed: the worker records payouts through this module and runs under plain
+// Node, which can't load the membership code (it imports through the @/ alias).
 async function routePaidApplication(tx: ClubTransaction, actor: string, applicationId: string): Promise<void> {
+  const [{ ApplicationError }, { routeApplication }] = await Promise.all([import("../membership/applications.ts"), import("../membership/approvals.ts")]);
   try {
     await routeApplication(tx, actor, applicationId);
   } catch (error) {
