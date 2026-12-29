@@ -10,4 +10,5 @@ A text field collects one line of text with a visible label above it.
 - Help text goes under the label's field in `ma-help` and is tied to the input by `aria-describedby` (React Aria does this).
 - Validate when the field loses focus or the form is submitted, not on every keystroke. An invalid field gets `aria-invalid="true"`, a 2px `danger` edge and a message with an icon that says how to fix it.
 - Callsign fields add `ma-input-callsign` (mono, uppercase) and accept lowercase input.
+- A message or other text of several lines uses `multiline`: a `TextArea` with `ma-input ma-textarea`, five lines high and resizable up and down.
 - Fields are at most 28rem wide; size them to the expected answer.

@@ -325,6 +325,8 @@
       "neverExpires": "Never expires, such as a life or honorary membership",
       "proration": "Proration",
       "prorationHelp": "Whether someone joining part-way through a calendar or fiscal year pays less.",
+      "approvalMode": "Approval",
+      "approvalModeHelp": "Who approves applications for this type. Automatic approves an application once it is complete and paid.",
       "votes": "Members of this type can vote",
       "householdAllowed": "Household members can be added",
       "eligibilityNotes": "Eligibility notes",
@@ -338,6 +340,10 @@
     "proration": {
       "none": "None: always the full price",
       "monthly": "Monthly: pay for the months left in the year"
+    },
+    "approvalModes": {
+      "manual": "An approver decides each application",
+      "automatic": "Automatic once complete and paid"
     },
     "previewTitle": "Someone joining today",
     "preview": "{start} to {end}, {price}.",
@@ -384,6 +390,9 @@
       },
       "eligibilityNotes": {
         "tooLong": "Use 2,000 characters or fewer."
+      },
+      "approvalMode": {
+        "unknown": "Choose who approves applications for this type."
       }
     }
   },
@@ -853,7 +862,15 @@
       "message": "Message",
       "approval_mode": "Approval mode",
       "approvers_notified_at": "Approvers emailed at",
-      "from_applicant": "From the applicant"
+      "from_applicant": "From the applicant",
+      "file_name": "File name",
+      "header": "Column names",
+      "rows": "Rows",
+      "mapping": "Column matching",
+      "counts": "Counts",
+      "problems": "Problems",
+      "created_by": "Started by",
+      "finished_at": "Finished at"
     },
     "startAgain": "Start a new export",
     "busy": "An export is already being made. You can start another when it finishes.",
@@ -1343,10 +1360,49 @@
     "fromClub": "The club",
     "fromSystem": "MyARC",
     "statusChange": "Status: {status}",
+    "decide": "Decide",
     "decision": "Decision",
-    "waitingDecision": "Not decided yet.",
     "decidedApproved": "Approved on {date}. The member's record has been created.",
     "decidedRejected": "Rejected on {date}.",
-    "viewMember": "View the member"
+    "viewMember": "View the member",
+    "approve": "Approve application",
+    "approveHelp": "Creates the member, their record and term from this application. If you write a message, the applicant sees it.",
+    "waitingHelp": "The applicant has been asked for more information. Once they answer, you can approve the application.",
+    "message": "Message to the applicant",
+    "messageHelp": "Needed to ask for more information or to reject. The applicant reads it on their application's page.",
+    "ask": "Ask for more information",
+    "send": "Send message",
+    "reject": "Reject application",
+    "rejectTitle": "Reject the application from {name}?",
+    "rejectBody": "The applicant sees your message and can't change the application again.",
+    "rejecting": "Rejecting…",
+    "cancel": "Cancel",
+    "saved": {
+      "approve": "Application approved",
+      "reject": "Application rejected",
+      "ask": "More information requested",
+      "message": "Message sent"
+    },
+    "emailed": "The applicant has been emailed a link to their application's page.",
+    "notEmailed": "The club's email isn't set up, so the applicant wasn't emailed. Tell them another way.",
+    "emailFailed": "The applicant couldn't be emailed just now. Tell them another way.",
+    "failedTitle": "Nothing was changed",
+    "errors": {
+      "message": {
+        "required": "Write a message to the applicant first.",
+        "tooLong": "The message is longer than 5,000 characters."
+      },
+      "callSign": {
+        "taken": "Another person already has this call sign. Check the member records, or ask the applicant."
+      },
+      "membershipTypeId": {
+        "retired": "This membership type is no longer offered. Ask the applicant to choose another, or reject the application."
+      },
+      "status": {
+        "notAllowed": "The application changed while you were looking at it. Check its status and try again."
+      },
+      "forbidden": "You no longer have permission to decide applications.",
+      "failed": "Something went wrong. Try again."
+    }
   }
 }
