@@ -218,6 +218,16 @@ describe("routeApplication", () => {
     }
   });
 
+  it("lets approvers hear again when an application comes back to them with the applicant's answer", async () => {
+    const id = await submitted(await newType({ priceCents: 0 }));
+    await inA((tx) => routeApplication(tx, "applicant", id));
+    await inA((tx) => tx.update(application).set({ approversNotifiedAt: new Date() }).where(eq(application.id, id)));
+    await inA((tx) => changeApplicationStatus(tx, approver, id, "needs_information", { message: "Which bands?" }));
+    await inA((tx) => submitApplication(tx, "applicant", id, { message: "HF" }));
+    expect(await inA((tx) => routeApplication(tx, "applicant", id))).toBe("waiting_for_approval");
+    expect((await inA((tx) => getApplication(tx, id)))!.approversNotifiedAt).toBeNull();
+  });
+
   it("leaves other statuses alone", async () => {
     const id = await submitted(await newType({ priceCents: 0 }));
     await inA((tx) => changeApplicationStatus(tx, approver, id, "needs_information", { message: "Which bands?" }));
