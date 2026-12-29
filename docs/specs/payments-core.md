@@ -38,7 +38,7 @@ Part 2 adds the adapter interface (hosted checkout, verify and parse a webhook, 
 8. A payout is stored once with its amount and arrival time.
 9. The four tables are in the full data export, with column headings from `messages/en-US.json`.
 10. (Part 2) The adapter interface covers creating a hosted checkout, verifying and parsing a webhook and issuing a refund; a test adapter implements it in unit tests.
-11. (Part 2) The webhook endpoint answers 400 to a missing or wrong signature without reading the event, 404 to an unknown provider, 413 to a body over 256 KiB and 429 past 60 requests a minute from one client address; a replayed signed webhook answers 200 and creates nothing new.
+11. (Part 2) The webhook endpoint answers 400 to a missing or wrong signature without reading the event, 404 to an unknown provider or one the club hasn't set up, 400 to a verified body that isn't a valid event, 409 to an event it can't record yet (such as a refund before its payment, so the processor retries), 413 to a body over 256 KiB and 429 past 60 requests a minute from one client address; a replayed signed webhook answers 200 and creates nothing new.
 12. (Part 2) Provider credentials are stored only as a secret setting, encrypted through `src/lib/secrets`.
 
 ## Screens and states
@@ -64,7 +64,10 @@ None. The payment list and member record screens (P1-09 "shows on the member rec
 - Refund idempotency is per payment (`provider_refund_id` is unique within its payment), as refund IDs are only meaningful with their payment.
 - `payment_event` is in the export: it holds no personal data and shows which events were handled.
 - The audit entry for a payment carries amounts and IDs only, no payer details.
-- The rate limit is kept in memory per process, like the sign-in rate limit; providers retry refused webhooks for days.
+- The client address for the rate limit is the first `x-forwarded-for` entry, as for the sign-in rate limit; a webhook that answers anything but 2xx is retried by the processor.
+- No adapter is registered in this issue, so the route answers 404 until #132–#134 add theirs; the test adapter is used by unit tests only.
+- The rate limit is kept in memory per process, like the sign-in rate limit, and runs before any database work; it holds at most 10,000 addresses and refuses new ones when full. Providers retry refused webhooks for days.
+- A bad signature isn't logged, since anyone can send one; other failures log only the error's name.
 
 ## Open questions
 

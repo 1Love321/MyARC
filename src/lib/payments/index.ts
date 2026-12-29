@@ -1,2 +1,5 @@
 // Payments (P1-07, P1-09, docs/specs/payments-core.md). Server code only.
 export { PaymentRecordError, PROVIDER_NAME, providerEvent, recordEvent, type ProviderEvent, type RecordOutcome } from "./record.ts";
+export type { CheckoutRequest, PaymentProvider, ProviderCredentials, RefundRequest } from "./provider.ts";
+export { providers } from "./providers.ts";
+export { createRateLimiter, handleWebhook, MAX_BODY_BYTES, RATE_LIMIT, type WebhookOptions } from "./webhook.ts";

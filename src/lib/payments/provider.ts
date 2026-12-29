@@ -1,0 +1,39 @@
+// The adapter interface each payment processor implements (P1-07, ADR 0007). Payment happens on
+// the processor's hosted checkout, so no card data ever reaches the app. Server code only.
+import type { ProviderEvent } from "./record.ts";
+
+/** The keys a club saved for one processor in the payments.credentials secret setting. */
+export type ProviderCredentials = Readonly<Record<string, string>>;
+
+export type CheckoutRequest = {
+  amountCents: number;
+  currency: string;
+  /** Shown on the processor's checkout page, such as "2027 dues". */
+  description: string;
+  payerPersonId: string | null;
+  purposeType: string;
+  purposeId: string | null;
+  /** Where the processor sends the payer back to. */
+  successUrl: string;
+  cancelUrl: string;
+};
+
+export type RefundRequest = {
+  providerPaymentId: string;
+  amountCents: number;
+  /** The same key for a retried request, so the processor refunds once. */
+  idempotencyKey: string;
+};
+
+export interface PaymentProvider {
+  /** The name in the webhook path and the provider column, such as stripe. */
+  readonly name: string;
+  /** Starts a hosted checkout and returns the address to send the payer to. */
+  createCheckout(credentials: ProviderCredentials, request: CheckoutRequest): Promise<{ url: string; providerCheckoutId: string }>;
+  /** True only when the signature over the raw body checks out. Must not parse the body. */
+  verifyWebhook(credentials: ProviderCredentials, rawBody: Uint8Array, headers: Headers): Promise<boolean>;
+  /** Turns a verified body into an event, fetching the fee if the webhook lacks it. Called only after verifyWebhook. */
+  parseWebhook(credentials: ProviderCredentials, rawBody: Uint8Array): Promise<ProviderEvent>;
+  /** Asks the processor for a full or partial refund; the refund itself is recorded from its webhook. */
+  refund(credentials: ProviderCredentials, request: RefundRequest): Promise<{ providerRefundId: string }>;
+}
