@@ -46,7 +46,7 @@ export default async function PaymentSettingsPage() {
             {settings.providers.map((provider) => (
               <li key={provider.name}>
                 <Link className={`ma-link ${own.target}`} href={`${path}/${provider.name}`}>
-                  {t(provider.connected ? "change" : "setUp", { provider: textOf(provider.name).name })}
+                  {provider.connected ? t("change", { provider: textOf(provider.name).name }) : t("setUp", { provider: textOf(provider.name).name })}
                 </Link>
                 <StatusBadge tone={provider.connected ? "success" : "warning"}>{provider.connected ? t("connected") : t("notConnected")}</StatusBadge>
               </li>
