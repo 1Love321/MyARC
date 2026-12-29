@@ -120,6 +120,13 @@
       "when": 1798513555433,
       "tag": "0016_application_event_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798514732796,
+      "tag": "0017_members_households",
+      "breakpoints": true
     }
   ]
 }
