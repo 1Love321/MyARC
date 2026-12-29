@@ -118,6 +118,19 @@ export {
   type ImportProblem,
   type ImportRow,
 } from "./import-file.ts";
+// Reading and checking a payment history file (P1-21, docs/specs/payment-import.md).
+export {
+  checkPaymentRows,
+  importCents,
+  PAYMENT_IMPORT_FIELDS,
+  suggestPaymentMapping,
+  type PaymentImportField,
+  type PaymentImportMapping,
+  type PaymentImportProblem,
+  type PaymentImportRow,
+  type PaymentPurpose,
+  type PaymentTotals,
+} from "./import-payments.ts";
 // Member imports and saved column matchings (P1-21).
 export {
   createMemberImport,
