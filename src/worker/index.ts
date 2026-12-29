@@ -3,6 +3,7 @@ import { waitForMigrations } from "../db/migrate.ts";
 import { registerHandler, startJobs, stopJobs } from "../lib/jobs/index.ts";
 import { handlers } from "./handlers.ts";
 import { scheduleBackups } from "./jobs/backup.ts";
+import { scheduleFccImport } from "./jobs/fcc-import.ts";
 
 // Signal handlers come first, so a stop request during start-up still stops gracefully.
 let stopping = false;
@@ -31,5 +32,10 @@ for (const { name, handler, retry } of handlers) {
 await scheduleBackups().then(
   (scheduled) => console.log(scheduled ? "Backups scheduled." : "Backups are scheduled once the install has a club."),
   (error: unknown) => console.error("Backups are not scheduled:", error instanceof Error ? error.message : error),
+);
+// The FCC license import loads the shared fcc_license table once a week for the whole install.
+await scheduleFccImport().then(
+  (scheduled) => console.log(scheduled ? "FCC license import scheduled." : "The FCC license import is scheduled once the install has a club."),
+  (error: unknown) => console.error("The FCC license import is not scheduled:", error instanceof Error ? error.message : error),
 );
 console.log(`Worker started with ${handlers.length} job handler(s).`);
