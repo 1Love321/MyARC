@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   return { title: data?.type ? t("editTitle", { name: data.type.name }) : t("edit") };
 }
 
-// Edit membership type (P1-01): the add form filled in. A retired or unknown type answers not found.
+// Edit membership type (P1-01): the add form filled in, plus Retire. A retired or unknown type answers not found.
 export default async function EditMembershipTypePage({ params }: { params: Promise<Params> }) {
   const { typeId } = await params;
   const data = await loadTypeForm(typeId);
@@ -28,7 +28,7 @@ export default async function EditMembershipTypePage({ params }: { params: Promi
       <div className="ma-pagehead">
         <h1 className="ma-title-1">{t("editTitle", { name: data.type.name })}</h1>
       </div>
-      <TypeForm key={data.type.updatedAt.toISOString()} id={data.type.id} values={data.values} today={data.today} fiscalYearStart={data.fiscalYearStart} />
+      <TypeForm key={data.type.updatedAt.toISOString()} id={data.type.id} name={data.type.name} values={data.values} today={data.today} fiscalYearStart={data.fiscalYearStart} />
     </SignedInShell>
   );
 }

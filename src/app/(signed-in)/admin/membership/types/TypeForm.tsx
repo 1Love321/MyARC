@@ -5,9 +5,9 @@ import { startTransition, useActionState, useState, type FormEvent } from "react
 import { PRORATION_RULES, RENEWAL_MODELS } from "@/db/schema/membership-values";
 import { formatCalendarDate, formatMoney } from "@/lib/format";
 import { termFor } from "@/lib/membership/rules";
-import { Alert, Button, Checkbox, Select, TextField } from "@/ui";
+import { Alert, Button, Checkbox, ConfirmDialog, Select, TextField } from "@/ui";
 import { SaveResult } from "../../SaveResult";
-import { saveType, type SaveState } from "./actions";
+import { retireType, saveType, type RetireState, type SaveState } from "./actions";
 import { toTypeInput, type Problem, type TypeFormValues } from "./form-values";
 import styles from "./types.module.css";
 
@@ -28,11 +28,14 @@ const F = { name: "name", priceCents: "priceCents", renewalModel: "renewalModel"
 const PROBLEM_FIELD: Record<string, string[]> = { price: ["priceCents"], neverExpires: ["termMonths"], renewalModel: ["renewalModel", "termMonths", "proration"] };
 const PREVIEW_FIELDS = ["priceCents", "termMonths", "renewalModel", "proration"];
 
-/** The add and edit form for a membership type (P1-01), with the term for someone joining today. */
-export function TypeForm({ id, values, today, fiscalYearStart }: { id?: string; values: TypeFormValues; today: string; fiscalYearStart: number }) {
+/** The add and edit form for a membership type (P1-01), with the term for someone joining today and, when editing, Retire. */
+export function TypeForm({ id, name, values, today, fiscalYearStart }: { id?: string; name?: string; values: TypeFormValues; today: string; fiscalYearStart: number }) {
   const t = useTranslations("membershipTypes");
   const [saved, save, saving] = useActionState<SaveState, FormData>(saveType, idle);
   const [rules, setRules] = useState(values);
+  const [confirming, setConfirming] = useState(false);
+  const [retired, setRetired] = useState<RetireState>(idle);
+  const [retiring, setRetiring] = useState(false);
   // Fields changed since the last save: their error from that save no longer applies.
   const [edited, setEdited] = useState<string[]>([]);
   const change = (patch: Partial<TypeFormValues>) => {
@@ -72,6 +75,19 @@ export function TypeForm({ id, values, today, fiscalYearStart }: { id?: string; 
     setEdited([]);
     startTransition(() => save(form));
   };
+  const retire = () => {
+    setRetiring(true);
+    startTransition(async () => {
+      try {
+        setRetired(await retireType(id!));
+      } catch {
+        setRetired({ status: "failed", at: Date.now() });
+      } finally {
+        setRetiring(false);
+      }
+    });
+  };
+
   const preview = (() => {
     const { input, problems: found } = toTypeInput({ ...rules, name: "preview", eligibilityNotes: "" });
     const problem = found.find((p) => PREVIEW_FIELDS.includes(p.field));
@@ -195,6 +211,34 @@ export function TypeForm({ id, values, today, fiscalYearStart }: { id?: string; 
           </Button>
         </div>
       </form>
+      {id && (
+        <section className={styles.form} aria-labelledby="retire-title">
+          <h2 id="retire-title" className="ma-title-2">
+            {t("retireSection")}
+          </h2>
+          <p>{t("retireIntro")}</p>
+          <div>
+            <Button onPress={() => setConfirming(true)}>
+              {t("retire")}
+            </Button>
+          </div>
+          <ConfirmDialog
+            isOpen={confirming}
+            onOpenChange={(open) => {
+              setConfirming(open);
+              if (!open) setRetired(idle);
+            }}
+            title={t("retireTitle", { name: name ?? "" })}
+            confirmLabel={t("retire")}
+            cancelLabel={t("cancel")}
+            onConfirm={retire}
+            busyText={retiring ? t("retiring") : undefined}
+            error={retired.status === "forbidden" ? t("retireForbidden") : retired.status === "failed" ? t("retireFailed") : undefined}
+          >
+            {t("retireBody")}
+          </ConfirmDialog>
+        </section>
+      )}
     </div>
   );
 }
