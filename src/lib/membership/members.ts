@@ -112,7 +112,7 @@ export async function listMembershipTerms(tx: ClubTransaction, personId: string)
 
 // One row per person with a current (active or grace) term; votes when any current term votes.
 // A term votes by its household rule, or by its type when it has no rule.
-const currentMembers = (clubId: string) => sql`
+export const currentMembers = (clubId: string) => sql`
   select t.person_id, bool_or(coalesce(r.votes, mt.votes)) as votes
   from membership_term t
   join membership_type mt on mt.club_id = t.club_id and mt.id = t.membership_type_id
