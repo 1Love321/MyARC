@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import type { ProviderSettingsView } from "@/lib/payments/settings";
 import { Copy } from "lucide-react";
-import { Alert, Button, StatusBadge, TextField } from "@/ui";
+import { Alert, Button, TextField } from "@/ui";
 import styles from "../admin.module.css";
 import { SaveResult } from "../SaveResult";
 import { saveKeys, testKeys, type SaveState, type TestState } from "./actions";
@@ -19,7 +19,7 @@ export type ProviderText = {
   fields?: Readonly<Record<string, { label: string; help: string; error: string }>>;
 };
 
-/** One processor: whether it is connected, its webhook address, its write-only keys and the connection test (P1-06). */
+/** One processor's webhook address, write-only keys and connection test (P1-06), on its own page. */
 export function ProviderForm({ provider, text, addressIsLocal }: { provider: ProviderSettingsView; text: ProviderText; addressIsLocal: boolean }) {
   const t = useTranslations("paymentSettings");
   const [saved, save, saving] = useActionState<SaveState, FormData>(saveKeys, idle);
@@ -44,15 +44,8 @@ export function ProviderForm({ provider, text, addressIsLocal }: { provider: Pro
     );
 
   return (
-    <section className={styles.section} aria-labelledby={`${name}-title`}>
-      <div className={own.head}>
-        <h2 id={`${name}-title`} className="ma-title-2">
-          {label}
-        </h2>
-        <StatusBadge tone={provider.connected ? "success" : "warning"}>{provider.connected ? t("connected") : t("notConnected")}</StatusBadge>
-      </div>
-
-      <h3 className="ma-title-3">{t("webhookTitle")}</h3>
+    <div className={styles.section}>
+      <h2 className="ma-title-2">{t("webhookTitle")}</h2>
       <p>{t("webhookHelp", { provider: label })}</p>
       <p>
         <code className={own.code}>{provider.webhookUrl}</code>
@@ -71,7 +64,7 @@ export function ProviderForm({ provider, text, addressIsLocal }: { provider: Pro
         </Alert>
       )}
 
-      <h3 className="ma-title-3">{t("keysTitle")}</h3>
+      <h2 className="ma-title-2">{t("keysTitle")}</h2>
       <p className="ma-muted">{t("keysIntro")}</p>
       <form onSubmit={submit} className={styles.form} noValidate>
         <input type="hidden" name="provider" value={name} />
@@ -129,7 +122,7 @@ export function ProviderForm({ provider, text, addressIsLocal }: { provider: Pro
         )}
       </form>
 
-      <h3 className="ma-title-3">{t("testTitle")}</h3>
+      <h2 className="ma-title-2">{t("testTitle")}</h2>
       {text.testIntro && <p className="ma-muted">{text.testIntro}</p>}
       <form action={test} className={styles.form}>
         <input type="hidden" name="provider" value={name} />
@@ -148,7 +141,7 @@ export function ProviderForm({ provider, text, addressIsLocal }: { provider: Pro
           </SaveResult>
         )}
       </form>
-    </section>
+    </div>
   );
 
   function testFix(reason: Extract<TestState, { ok: false }>["reason"]): string {

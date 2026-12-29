@@ -21,7 +21,7 @@ Anyone with `finance.post` (the treasurer and administrator roles by default), w
 
 ## Acceptance criteria
 
-1. `/admin/payments` lists each registered processor with a field for each of its keys, whether it is connected (every key saved) and its webhook address built from `club.address`.
+1. `/admin/payments` lists each registered processor with whether it is connected (every key saved) and a link to its own page, which has a field for each of its keys and its webhook address built from `club.address`.
 2. A key is write-only: the page never contains a saved value, only whether one is saved. A blank field keeps the saved key; a typed value replaces it.
 3. Saving checks every key against its format (Stripe: a secret or restricted key starting `sk_` or `rk_`, and a webhook signing secret starting `whsec_`) and needs every key typed or already saved. An invalid or missing key is named with how to fix it, and nothing is saved.
 4. Keys are stored only in `payments.credentials`, encrypted through `src/lib/secrets`; saving one processor's keys leaves the other processors' keys as they were. A change is audited with the person as actor and no key value; an unchanged save writes nothing.
@@ -32,7 +32,7 @@ Anyone with `finance.post` (the treasurer and administrator roles by default), w
 
 ## Screens and states
 
-`/admin/payments`, in the Officers group of the menu as "Payments".
+`/admin/payments`, in the Officers group of the menu as "Payments": the processors, each a "Set up <processor>" link with whether it is connected, and the fee notes. Each processor's webhook address, keys and connection test are on its own page, `/admin/payments/<processor>`, with a link back, so each page has one primary action (split when Square registered, #133). A processor the app doesn't have answers 404.
 
 - **Empty:** each processor shows "Not connected" and empty key fields that say no key is saved.
 - **Loading:** "Saving…" and "Testing…" on the buttons while the server answers.
@@ -64,5 +64,5 @@ None.
 - A processor is "connected" when every key it describes is saved; whether the keys work is what the test is for.
 - Key values are trimmed; a value is at most 4,096 characters, as `payments.credentials` allows.
 - The screen needs `finance.post`, not `admin.settings`, because the issue puts it there: the treasurer owns the processor accounts.
-- With only Stripe, its save button is the page's one primary action. When the Square and PayPal adapters (#133, #134) add processors, each processor's keys, address and test move to their own page (`/admin/payments/<processor>`), and this page lists the processors with their connected status and the fee notes, so each page keeps one primary action.
+- With only Stripe, its save button was the page's one primary action. The Square adapter (#133) made the split above: each processor's keys, address and test moved to `/admin/payments/<processor>`, and `/admin/payments` lists the processors with their connected status and the fee notes.
 - The messages live under `paymentSettings` in `messages/en-US.json`, and the menu label under `nav.payments`.

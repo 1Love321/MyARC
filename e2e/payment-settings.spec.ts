@@ -10,6 +10,7 @@ import { signIn } from "./support/sign-in.ts";
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const p = messages.paymentSettings;
 const stripe = p.providers.stripe;
+const square = p.providers.square;
 const SECRET_KEY = "sk_test_SAMPLEonlyN0CALL";
 const WEBHOOK_SECRET = "whsec_SAMPLEonlyN0CALL";
 const withName = (text: string) => text.replaceAll("{provider}", stripe.name);
@@ -57,6 +58,14 @@ for (const colorScheme of ["light", "dark"] as const) {
         await expect(note.getByText(words.fee)).not.toContainText(/%|\$\s?\d|\d\.\d/);
       }
       await expect(page.getByText(p.providers.paypal.fee)).toContainText("501(c)(3)");
+      // Each registered processor links to its own page and says whether it is connected.
+      const processors = page.getByRole("region", { name: p.processorsTitle });
+      for (const name of [stripe.name, square.name]) {
+        const link = processors.getByRole("link", { name: p.setUp.replace("{provider}", name) });
+        await expect(link).toBeVisible();
+        await expect(processors.getByRole("listitem").filter({ hasText: p.setUp.replace("{provider}", name) })).toContainText(p.notConnected);
+      }
+      await expect(page.getByRole("button", { name: withName(p.save) })).toHaveCount(0);
       await expectAccessible(page);
       await shot(page, "payment-settings", info.project.name, colorScheme);
     });
@@ -65,7 +74,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("the treasurer sees Stripe's keys and webhook address, and the key errors", async ({ page }, info) => {
       await signIn(page, await addMember(clubId, "treasurer"));
       await page.goto("/admin/payments");
-      await expect(page.getByRole("heading", { level: 2, name: stripe.name })).toBeVisible();
+      await page.getByRole("link", { name: p.setUp.replace("{provider}", stripe.name) }).click();
+      await expect(page).toHaveURL(/\/admin\/payments\/stripe$/);
+      await expect(page.getByRole("heading", { level: 1, name: stripe.name })).toBeVisible();
       await expect(page.getByText(`${origin}/api/payments/stripe/webhook`, { exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: p.copy })).toBeVisible();
       // The tests' club address is localhost, which Stripe can't reach.
@@ -88,11 +99,26 @@ for (const colorScheme of ["light", "dark"] as const) {
       await shot(page, "payment-settings-invalid", info.project.name, colorScheme);
     });
 
+    test("the treasurer sees Square's four keys, its webhook address and how to test it", async ({ page }, info) => {
+      await signIn(page, await addMember(clubId, "treasurer"));
+      await page.goto("/admin/payments/square");
+      await expect(page.getByRole("heading", { level: 1, name: square.name })).toBeVisible();
+      await expect(page.getByText(`${origin}/api/payments/square/webhook`, { exact: true })).toBeVisible();
+      for (const field of Object.values(square.fields)) await expect(page.getByLabel(field.label, { exact: true })).toHaveValue("");
+      await expect(page.getByText(square.testIntro)).toBeVisible();
+      await expect(page.getByRole("button", { name: p.save.replace("{provider}", square.name) })).toBeVisible();
+      await expect(page.getByRole("link", { name: p.backToList })).toHaveAttribute("href", "/admin/payments");
+      await expectAccessible(page);
+      await shot(page, "payment-settings-square", info.project.name, colorScheme);
+    });
+
     test("someone without finance.post gets no menu item and no page", async ({ page }) => {
       await signIn(page, await addMember(clubId));
       await expect(page.getByRole("link", { name: messages.nav.payments, includeHidden: true })).toHaveCount(0);
-      const response = await page.goto("/admin/payments");
-      expect(response?.status()).toBe(404);
+      for (const path of ["/admin/payments", "/admin/payments/stripe", "/admin/payments/square"]) {
+        const response = await page.goto(path);
+        expect(response?.status()).toBe(404);
+      }
     });
   });
 }
@@ -100,8 +126,11 @@ for (const colorScheme of ["light", "dark"] as const) {
 test("the treasurer saves Stripe's keys once and never sees them again", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Changes club settings; one project is enough.");
   await setSetting(clubId, "payments.credentials", {});
-  await signIn(page, await addMember(clubId, "treasurer"));
-  await page.goto("/admin/payments");
+  const treasurer = await addMember(clubId, "treasurer");
+  await signIn(page, treasurer);
+  // A processor the app doesn't have has no page.
+  expect((await page.goto("/admin/payments/nope"))?.status()).toBe(404);
+  await page.goto("/admin/payments/stripe");
   await expect(page.getByText(p.notConnected)).toBeVisible();
 
   // The webhook address copies with one press.
@@ -136,5 +165,11 @@ test("the treasurer saves Stripe's keys once and never sees them again", async (
   await expect(page.getByRole("status").filter({ hasText: withName(p.saved) })).toBeVisible();
   await page.reload();
   await expect(page.getByText(p.connected, { exact: true })).toBeVisible();
+
+  // The list says Stripe is connected and Square isn't.
+  await page.getByRole("link", { name: p.backToList }).click();
+  const item = (name: string) => page.getByRole("listitem").filter({ hasText: p.setUp.replace("{provider}", name) });
+  await expect(item(stripe.name)).toContainText(p.connected);
+  await expect(item(square.name)).toContainText(p.notConnected);
   await setSetting(clubId, "payments.credentials", {});
 });

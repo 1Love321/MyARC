@@ -1059,6 +1059,9 @@
   "paymentSettings": {
     "title": "Payments",
     "intro": "Connect the club's own payment processor accounts so members can pay dues and application fees online. Members enter their card details on the processor's page; MyARC never sees them.",
+    "processorsTitle": "Payment processors",
+    "setUp": "Set up {provider}",
+    "backToList": "Back to Payments",
     "connected": "Connected",
     "notConnected": "Not connected",
     "webhookTitle": "Webhook address",

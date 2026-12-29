@@ -37,3 +37,10 @@
 .copy p {
   margin: 0;
 }
+
+/* Links in lists still get a full-size target. */
+.target {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+}

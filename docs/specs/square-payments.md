@@ -39,12 +39,12 @@ The payer (an applicant or member, on Square's page); the treasurer (refunds and
 9. (Part 2) A `payout.paid` webhook is recorded once with its amount, currency and arrival date.
 10. (Part 2) A refund started in the app sends Square the payment ID, the amount in the payment's currency and an idempotency key of at most 45 characters derived from the request's, and returns Square's refund ID.
 11. (Part 2) A payment that isn't completed and any other event type answer 200 and are recorded as ignored.
-12. (Part 3) `/admin/payments` lists Square with its four keys, its webhook address and the connection test; all its text comes from `messages/en-US.json`, and the screen passes axe with the WCAG 2.2 AA tags on phone and desktop in light and dark themes.
+12. (Part 3) `/admin/payments` lists Stripe and Square, each with whether it is connected and a link to its own page; `/admin/payments/square` shows Square's four keys, its webhook address and the connection test, and an unknown processor's page answers 404; all its text comes from `messages/en-US.json`, and the screen passes axe with the WCAG 2.2 AA tags on phone and desktop in light and dark themes.
 13. Tests use fixtures in `src/lib/payments/fixtures/square/`, signed the way Square signs, and a local HTTP server in place of Square's API; no test calls Square.
 
 ## Screens and states
 
-None of its own. Part 3 adds Square to the payment settings screen (#131), which lists every registered adapter's `credentialFields`, with Square's labels, help, errors and connection test text; the pay buttons belong to the application and renewal screens.
+Part 3 adds Square to the payment settings screen (#131) with Square's labels, help, errors and connection test text. With two processors registered, the screen splits as [payment-settings.md](payment-settings.md) planned: `/admin/payments` lists the processors with their status and a "Set up <processor>" link, and `/admin/payments/<processor>` holds one processor's webhook address, keys and test, so each page has one primary action. Its states are the settings screen's: not connected, saving and testing, invalid keys, saved and tested. The pay buttons belong to the application and renewal screens.
 
 ## Settings
 
@@ -77,4 +77,4 @@ None blocking. Square's documentation (developer.squareup.com) and API were not 
 - "Checkout" in the glossary means lending an item; here it is only the interface's `createCheckout`. No interface text uses the word.
 - No new table, so nothing new for the full data export; payments, refunds and payouts are already in it (#130).
 - The tests point the adapter at a local server through `setSquareBaseUrlForTests`, a module-level override that production code never sets.
-- The work comes in three pull requests to stay near 400 changed lines: Part 1 (this spec, ADR 0029, the webhook address for adapters, keys, the connection test, checkout and webhook verification; the adapter is not registered yet), Part 2 (payments, refunds, payouts and refunds from the app) and Part 3 (registration and the settings screen text). Only Part 3 closes the issue.
+- The work comes in three pull requests to stay near 400 changed lines: Part 1 (this spec, ADR 0029, the webhook address for adapters, keys, the connection test, checkout and webhook verification; the adapter is not registered yet), Part 2 (payments, refunds, payouts and refunds from the app) and Part 3 (registration, the settings screen text and the split of the settings screen into one page per processor). Only Part 3 closes the issue.
