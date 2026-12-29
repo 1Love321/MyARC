@@ -32,7 +32,7 @@ Contributors writing the public form (#127) and the approvals queue and status p
 
 ### Field editor screen (part 3)
 
-12. `/admin/membership-types/<id>/fields` lists a membership type's extra fields in form order and lets a person with `membership.manage` add, edit, move up or down and retire a field. Anyone without the permission gets a 404, as other admin screens do.
+12. `/admin/application-fields` (menu: Application questions, in the officers group) lets a person with `membership.manage` choose one of the club's offered membership types (`?type=<id>`, the first type by default), see its extra fields in form order, and add, edit (`&edit=<field id>`), move up or down and retire a field; retiring asks first in a dialog that names the field. Anyone without the permission gets a 404, as other admin screens do.
 13. The screen uses only `src/ui` components and messages from `messages/en-US.json`, works by keyboard alone and passes the axe WCAG 2.2 AA checks on phone and desktop in light and dark themes.
 
 ## Statuses and transitions
@@ -61,7 +61,7 @@ Contributors writing the public form (#127) and the approvals queue and status p
 
 ## Screens and states
 
-Part 3 only: the field editor. Empty state: "No extra questions yet" with the add button. Error: the field's message next to the input. Success: a status message after saving. A retired type's fields are read-only.
+Part 3 only: the field editor. Empty states: no membership types yet (add one first, with a link to the membership types screen), and a type with no extra questions yet, with the add form below. Error: a summary linking to the field, and the message next to the input; a lost permission or a field that went away says nothing was changed. Success: a status message after adding, saving, moving or retiring. Loading: the signed-in shell's. Retired types aren't listed, so their fields can't change.
 
 ## Settings
 
@@ -84,3 +84,5 @@ None new. Field definitions are data in `application_field`, per club.
 - `position` is a plain integer; moving swaps two neighbours. New fields go last.
 - Events record the actor (a person ID, `applicant` for the signed-out applicant, or `system`) and a message up to 5,000 characters. Messages are stored in the event and the audit entry records the event's ID, not the message text, to keep personal data out of the hash chain.
 - Like membership types, every function takes the caller's `withClub` transaction and an actor.
+- The field editor is its own page in the officers menu, not part of the membership types screen (#121), so it doesn't wait for that screen; #121 can link to `/admin/application-fields?type=<id>`.
+- Choices are typed one per text field, with a button to add another; a choice not yet saved can be removed.
