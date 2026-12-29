@@ -1,4 +1,4 @@
-import { DatabaseBackup, Download, History, House, Info, KeyRound, ListChecks, Mail, Palette, Settings, ShieldCheck, ShieldUser, UsersRound } from "lucide-react";
+import { ClipboardList, DatabaseBackup, Download, History, House, Info, KeyRound, ListChecks, Mail, Palette, Settings, ShieldCheck, ShieldUser, UsersRound } from "lucide-react";
 import { defineModule, definePermissions, ModuleError, type ModuleDefinition } from "./define.ts";
 
 /**
@@ -38,7 +38,11 @@ export const builtinModules = [
       { href: "/admin/about", label: "about", icon: Info, group: "officers", permission: "admin.access" },
     ],
   }),
-  defineModule({ key: "membership", permissions: definePermissions("membership", ["view", "manage"]) }),
+  defineModule({
+    key: "membership",
+    permissions: definePermissions("membership", ["view", "manage"]),
+    menu: [{ href: "/admin/application-fields", label: "applicationFields", icon: ClipboardList, group: "officers", permission: "membership.manage" }],
+  }),
   defineModule({ key: "finance", permissions: definePermissions("finance", ["view", "post"]) }),
   defineModule({ key: "directory", permissions: definePermissions("directory", ["view"]) }),
 ] as const;
