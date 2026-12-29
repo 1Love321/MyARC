@@ -2,7 +2,8 @@ import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
-import { person, withClub } from "../src/db/index.ts";
+import { eq } from "drizzle-orm";
+import { membershipType, person, withClub } from "../src/db/index.ts";
 import { createMembershipTerm, createMembershipType, setRosterPreference, updateMemberRecord } from "../src/lib/membership/index.ts";
 import { setSetting } from "../src/lib/settings/index.ts";
 import { addMember, seedClub } from "./support/seed.ts";
@@ -128,7 +129,7 @@ test("signed in without directory.view, the roster is the public one, with no Ro
   for (const hidden of everyValue()) expect(html, hidden).not.toContain(hidden);
   await expectFields(page, info, ["name", "callSign"]);
   expect(await mainText(page)).not.toContain(messages.members.classes.E);
-  if (desktop(info)) await expect(page.getByRole("link", { name: messages.nav.roster })).toHaveCount(0);
+  if (desktop(info)) await expect(page.getByRole("link", { name: messages.nav.roster, exact: true })).toHaveCount(0);
 });
 
 test("a member sees members-only fields, except what a member hides, and no board-only fields", async ({ page }, info) => {
@@ -144,7 +145,7 @@ test("a member sees members-only fields, except what a member hides, and no boar
   await expect(skyEntry).toContainText(r.notShown);
   await expect(page.getByRole("link", { name: rowan.name })).toHaveCount(0);
   // The signed-in shell, with Roster selected (the phone's menu is in a drawer).
-  if (desktop(info)) await expect(page.getByRole("link", { name: messages.nav.roster })).toHaveAttribute("aria-current", "page");
+  if (desktop(info)) await expect(page.getByRole("link", { name: messages.nav.roster, exact: true })).toHaveAttribute("aria-current", "page");
 });
 
 test("the board sees every field, including what members hide, with links to member pages", async ({ page }, info) => {
@@ -159,6 +160,47 @@ test("the board sees every field, including what members hide, with links to mem
   await page.getByRole("link", { name: sky.name }).click();
   await expect(page.getByRole("heading", { level: 1, name: new RegExp(sky.name) })).toBeVisible();
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`roster privacy, ${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("a member hides their email on the privacy page, and another member no longer sees it", async ({ page, browser }, info) => {
+      const p = messages.rosterPrivacy;
+      // A member with a current term, signing in.
+      const email = await addMember(clubId, "member", `Private Roster ${run}${info.project.name}${colorScheme}`);
+      await withClub(clubId, async (tx) => {
+        const [found] = await tx.select({ id: person.id }).from(person).where(eq(person.email, email));
+        const [type] = await tx.select({ id: membershipType.id }).from(membershipType).where(eq(membershipType.name, typeName));
+        await createMembershipTerm(tx, "system", { personId: found!.id, membershipTypeId: type!.id, joinDate: "2026-03-01", status: "active" });
+      });
+      const other = await browser.newPage();
+      await signIn(other, await addMember(clubId, "member", `Reader Roster ${run}`));
+      expect(await rosterHtml(other)).toContain(email);
+
+      await signIn(page, email);
+      await page.goto("/account/roster");
+      await expect(page.getByRole("heading", { level: 1, name: p.title })).toBeVisible();
+      await expect(page.getByText(p.boardNote)).toBeVisible();
+      // Email is members-only in this file, so its box says who sees it now.
+      await expect(page.getByText(p.shownTo.members)).toBeVisible();
+      await page.getByText(p.hideEmail).click();
+      await page.getByRole("button", { name: p.save }).click();
+      await expect(page.getByText(p.savedHidden.replace("{fields}", p.fields.email))).toBeVisible();
+      await expect(page.getByRole("link", { name: p.viewRoster })).toHaveAttribute("href", "/roster");
+      await page.reload();
+      await expect(page.getByRole("checkbox", { name: new RegExp(p.hideEmail) })).toBeChecked();
+      await expect(page.getByRole("checkbox", { name: new RegExp(p.hidePhone) })).not.toBeChecked();
+      await expect(page.getByRole("checkbox", { name: new RegExp(p.hideAddress) })).not.toBeChecked();
+      await expectAccessible(page);
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: `screenshots/roster-privacy-${info.project.name}-${colorScheme}.png`, fullPage: true });
+
+      expect(await rosterHtml(other)).not.toContain(email);
+      await other.close();
+    });
+  });
+}
 
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`roster, ${colorScheme} theme`, () => {

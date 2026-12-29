@@ -29,7 +29,7 @@ if (!process.env.MYARC_KEY_PATH) {
 
 const clubLogoTest = /sign-in-club-logo\.spec\.ts$/;
 // These change club-wide state (branding, the membership module, roster visibility), so they run last, one project at a time.
-const brandingTest = /(branding|join-closed|roster-closed)\.spec\.ts$/;
+const brandingTest = /(branding|join-closed|roster-visibility)\.spec\.ts$/;
 const installTest = /install\.spec\.ts$/;
 
 export default defineConfig({
