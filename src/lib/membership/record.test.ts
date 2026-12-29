@@ -23,7 +23,8 @@ const audits = (personId: string) =>
     tx
       .select()
       .from(auditEntry)
-      .where(and(eq(auditEntry.action, "memberRecord.update"), eq(auditEntry.targetId, personId))),
+      .where(and(eq(auditEntry.action, "memberRecord.update"), eq(auditEntry.targetId, personId)))
+      .orderBy(auditEntry.seq),
   );
 const type = (votes: boolean): MembershipTypeInput => ({
   name: votes ? "Full" : "Associate",
