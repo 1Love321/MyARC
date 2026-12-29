@@ -134,6 +134,13 @@
       "when": 1798516949941,
       "tag": "0018_member_record",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798530020965,
+      "tag": "0019_approvals",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,8 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { payment, paymentEvent, payout, refund, type ClubTransaction } from "../../db/index.ts";
 import { recordAudit } from "../audit/index.ts";
+import { ApplicationError } from "../membership/applications.ts";
+import { routeApplication } from "../membership/approvals.ts";
 
 const cents = z.number().int().refine(Number.isSafeInteger);
 const id = z.string().min(1).max(255);
@@ -116,5 +118,16 @@ export async function recordEvent(tx: ClubTransaction, provider: string, input: 
   if (!stored) return outcome;
   // Amounts and IDs only: no payer details in the audit log.
   await recordAudit(tx, { actor, action: `${event.kind}.recorded`, targetType: event.kind, targetId: stored.id, after: stored.after });
+  // A payment for an application moves it on in the same transaction (docs/specs/approvals.md).
+  if (event.kind === "payment" && event.purposeType === "application" && event.purposeId) await routePaidApplication(tx, actor, event.purposeId);
   return "recorded";
+}
+
+// A payment naming an application the club doesn't have is still stored; the treasurer sees it.
+async function routePaidApplication(tx: ClubTransaction, actor: string, applicationId: string): Promise<void> {
+  try {
+    await routeApplication(tx, actor, applicationId);
+  } catch (error) {
+    if (!(error instanceof ApplicationError && error.code === "notFound")) throw error;
+  }
 }
