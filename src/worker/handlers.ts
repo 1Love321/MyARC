@@ -6,6 +6,7 @@ import { BACKUP_JOB, backupJob } from "./jobs/backup.ts";
 import { createBackupUploadHandler } from "./jobs/backup-upload.ts";
 import { EXPORT_JOB, EXPORT_RETRY, exportJob } from "./jobs/export.ts";
 import { FCC_IMPORT_JOB, FCC_IMPORT_RETRY, fccImportJob } from "./jobs/fcc-import.ts";
+import { PAYPAL_PAYOUTS_JOB, PAYPAL_PAYOUTS_RETRY, paypalPayoutsJob } from "./jobs/paypal-payouts.ts";
 
 export interface HandlerEntry {
   name: string;
@@ -20,4 +21,5 @@ export const handlers: HandlerEntry[] = [
   { name: BACKUP_UPLOAD_JOB, handler: createBackupUploadHandler(), retry: BACKUP_UPLOAD_RETRY },
   { name: EXPORT_JOB, handler: exportJob, retry: EXPORT_RETRY },
   { name: FCC_IMPORT_JOB, handler: fccImportJob, retry: FCC_IMPORT_RETRY },
+  { name: PAYPAL_PAYOUTS_JOB, handler: paypalPayoutsJob, retry: PAYPAL_PAYOUTS_RETRY },
 ];
