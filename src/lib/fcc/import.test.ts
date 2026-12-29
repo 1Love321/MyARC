@@ -81,6 +81,20 @@ describe("importLicenses", () => {
     expect(await licenses()).toHaveLength(4);
   });
 
+  it("reads the files as UTF-8, as the FCC writes them", async () => {
+    // Made-up lines in the real file's layout (59 HD fields, 30 EN, 18 AM), with an accented name.
+    const line = (type: string, set: Record<number, string>, count: number) =>
+      Array.from({ length: count }, (_, i) => (i === 0 ? type : (set[i + 1] ?? ""))).join("|") + "\r\n";
+    const utf8 = writeZip("utf8.zip", [
+      { name: "HD.dat", data: Buffer.from(line("HD", { 2: "2001", 5: "N0CALD", 6: "A", 8: "02/01/2024", 9: "02/01/2034" }, 59), "utf8") },
+      { name: "EN.dat", data: Buffer.from(line("EN", { 2: "2001", 5: "N0CALD", 6: "L", 8: "Sampleé, Renée", 9: "Renée", 11: "Sampleñez" }, 30), "utf8") },
+      { name: "AM.dat", data: Buffer.from(line("AM", { 2: "2001", 5: "N0CALD", 6: "G" }, 18), "utf8") },
+    ]);
+    expect(await withClub(clubId, (tx) => importLicenses(tx, utf8))).toEqual({ lines: { HD: 1, EN: 1, AM: 1 }, skipped: 0, licenses: 1 });
+    const [row] = await licenses();
+    expect(row).toMatchObject({ callSign: "N0CALD", name: "Renée Sampleñez", licenseClass: "G", status: "A", grantedOn: "2024-02-01" });
+  });
+
   it("refuses a file with no licenses", async () => {
     const empty = writeZip("empty.zip", [{ name: "HD.dat", data: Buffer.from("") }, files[1]!, files[2]!]);
     await expect(withClub(clubId, (tx) => importLicenses(tx, empty))).rejects.toThrow(/no licenses/);

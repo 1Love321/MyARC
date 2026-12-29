@@ -1,7 +1,7 @@
 # FCC license data: weekly bulk import
 
 Requirements: P1-15 (the weekly refresh; flagging changed licenses is a later issue)
-Issue: #124
+Issue: #124; checked against the real files in #169
 
 ## The job
 
@@ -41,13 +41,14 @@ No new screen. The job's runs, their state and last error appear on `/admin/jobs
 
 ## Open questions
 
-None blocking. The FCC's sites (fcc.gov, data.fcc.gov) were blocked from the session that built this, so the address and record layout could not be checked against the FCC's documentation; see Assumptions.
+None blocking. The FCC's ULS Public Access Database Definitions could not be read: www.fcc.gov refused automated access (HTTP 403, "Access Denied" from its CDN) on December 29, 2026. The layout was checked against a real file instead; see Assumptions.
 
 ## Assumptions
 
-- **Not verified against the FCC:** the default address (`data.fcc.gov/download/pub/uls/complete/l_amat.zip`), the file names `HD.dat`, `EN.dat`, `AM.dat`, and the field positions in `src/lib/fcc/records.ts` come from Claude's memory of the ULS Public Access Database Definitions, not from a page read while building this. Pipe-delimited, no header line, dates `MM/DD/YYYY`. Fields used (1-based): HD 2 unique system identifier, 5 call sign, 6 license status, 8 grant date, 9 expired date, 10 cancellation date; EN 2 identifier, 6 entity type, 8 entity name, 9 first name, 10 middle initial, 11 last name, 12 suffix; AM 2 identifier, 6 operator class. The positions live in one place so they can be corrected after a check against the FCC's documentation and a real file.
+- **Checked against a real file, December 29, 2026** (issue #169): `l_amat.zip` downloaded from the default address `https://data.fcc.gov/download/pub/uls/complete/l_amat.zip` (193,293,587 bytes, created by the FCC on December 27, 2026). It holds `HD.dat`, `EN.dat` and `AM.dat` (plus `CO`, `HS`, `LA`, `SC`, `SF` and a `counts` file, not loaded). Pipe-delimited, no header line, lines end in CRLF, dates `MM/DD/YYYY`. Every HD line has 59 fields, EN 30, AM 18. Fields used (1-based): HD 2 unique system identifier, 5 call sign, 6 license status (`A`, `C`, `E`, `T` seen), 8 grant date, 9 expired date, 10 cancellation date; EN 2 identifier, 6 entity type (`L` for the licensee), 8 entity name, 9 first name, 10 middle initial, 11 last name, 12 suffix; AM 2 identifier, 6 operator class (`E`, `A`, `G`, `P`, `T`, `N` or blank). The values in these positions match what each field should hold. **Not checked against the FCC's documentation:** the Public Access Database Definitions on www.fcc.gov could not be read (the site refused automated access), so the field meanings rest on the real data and on memory of that document. The positions live in `src/lib/fcc/records.ts`.
+- The real file loaded (December 29, 2026, the development database on the cloud machine, a 256 MB heap cap) in about 2 minutes: lines read HD 1,705,823, EN 1,705,824, AM 1,703,562; 1 line skipped (an HD record with no call sign); 1,611,427 licenses (call signs) loaded. The `counts` file in the zip lists 1,705,824 lines for both HD and EN, and 1,703,562 for AM. No part of the real file is committed; the tests use made-up lines in the same layout.
 - The table is shared, so one row-level-security policy lets every club read it, and a second lets a transaction write it only after it sets `app.fcc_import` to `on`, which only `importLicenses` does. This guards against app code writing it by mistake, not against code that sets the flag on purpose. This is the second table without `club_id`, after `club`, as the issue asks; ADR 0002 (Proposed) says "a club ID on every row", and this spec records the exception rather than changing that ADR.
-- **Not verified against the FCC:** the files' character encoding. They are read as Latin-1, which never fails on a byte; if they are UTF-8, names with accents will be stored garbled. NUL bytes are dropped.
+- **Checked against a real file, December 29, 2026:** the files are UTF-8 (every line of HD, EN and AM decodes as UTF-8; accented names such as `ò` appear as two-byte sequences), so they are read as UTF-8. A byte that is not valid UTF-8 becomes U+FFFD instead of failing the import. NUL bytes are dropped.
 - The job's transaction (opened by `registerHandler`) is open but idle during the download, as for backups; `src/lib/jobs` has no way yet to run a handler outside a transaction.
 - The job is scheduled for the first club, so only that club's background jobs page shows its runs. In a single-club install that is every administrator; a hosted install will need an install-level view.
 - Imports take a transaction-level advisory lock, so two at once (a retry and a scheduled run) load one after the other.
@@ -56,5 +57,5 @@ None blocking. The FCC's sites (fcc.gov, data.fcc.gov) were blocked from the ses
 - The load uses temporary staging tables and batched inserts of 1,000 rows, then one `delete` and `insert ... select`, so readers see the old rows until the transaction commits. It does not use `truncate`, which would block readers.
 - The half-the-rows guard protects against a short or wrong file; an administrator can clear the table to load a smaller file deliberately.
 - The schedule is fixed in code (Mondays 04:00, club time zone), after the FCC's weekend refresh of the weekly files; it is not a setting.
-- Retries: 3, starting at 30 minutes, with backoff. A try may run 4 hours before pg-boss counts it as failed. Loading 300,000 synthetic licenses took about 20 seconds on the cloud machine that built this, with a 96 MB heap cap; it was not timed on a Raspberry Pi, and the real file's size was not checked.
+- Retries: 3, starting at 30 minutes, with backoff. A try may run 4 hours before pg-boss counts it as failed. Loading 300,000 synthetic licenses took about 20 seconds on the cloud machine that built this, with a 96 MB heap cap; it was not timed on a Raspberry Pi. The real file (1.6 million licenses) took about 2 minutes on the cloud machine; see above.
 - This ships in two pull requests: the table, zip reader and import (criteria 1 to 5), then the download, the job, its setting and schedule (criteria 6 to 10).
