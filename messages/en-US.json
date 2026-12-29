@@ -620,7 +620,14 @@
       "votes": "Votes",
       "eligibility_notes": "Eligibility notes",
       "household_allowed": "Household members allowed",
-      "retired_at": "Retired at"
+      "retired_at": "Retired at",
+      "membership_type_id": "Membership type ID",
+      "label": "Label",
+      "help_text": "Help text",
+      "kind": "Kind",
+      "choices": "Choices",
+      "required": "Required",
+      "position": "Position"
     },
     "startAgain": "Start a new export",
     "busy": "An export is already being made. You can start another when it finishes.",
