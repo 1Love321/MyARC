@@ -55,6 +55,15 @@ export const settingRegistry = {
   "uploads.path": defineSetting({ schema: z.string().startsWith("/"), default: "/var/lib/myarc/uploads", secret: false }),
   /** Which modules are on (P0-05): module key to on or off. A module not named here uses its default; core modules are always on. */
   "club.modules": defineSetting({ schema: z.record(z.string(), z.boolean()), default: {}, secret: false }),
+  /**
+   * Payment processor credentials (P1-07, docs/specs/payments-core.md): provider name to the keys
+   * its adapter needs, such as a webhook signing secret. Encrypted at rest.
+   */
+  "payments.credentials": defineSetting({
+    schema: z.record(z.string().regex(/^[a-z][a-z0-9_]{0,31}$/), z.record(z.string().max(100), z.string().max(4096))),
+    default: {},
+    secret: true,
+  }),
   /** Which transport delivers the club's email (P0-13); `none` until an administrator sets one up. */
   "email.transport": defineSetting({ schema: z.enum(["none", "smtp", "brevo"]), default: "none", secret: false }),
   /** The sender of the club's system email. */
