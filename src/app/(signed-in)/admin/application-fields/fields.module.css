@@ -27,6 +27,13 @@
 }
 
 /* The chosen type is marked with aria-current and weight and underline, not color alone. */
+/* Links in the club's brand color, in both themes. */
+.typeLink,
+.actionLink,
+.errorLink {
+  color: var(--brand);
+}
+
 .typeLink {
   display: inline-flex;
   align-items: center;

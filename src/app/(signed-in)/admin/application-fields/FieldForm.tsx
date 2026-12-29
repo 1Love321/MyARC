@@ -1,5 +1,5 @@
 "use client";
-import { X } from "lucide-react";
+import { CircleAlert, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert, Button, Checkbox, Select, TextField } from "@/ui";
@@ -7,16 +7,13 @@ import styles from "./fields.module.css";
 import { saveField, type FieldFormState } from "./actions";
 
 const KINDS = ["text", "choice", "yes_no", "date"] as const;
+const LABEL = "label";
+const HELP = "helpText";
+const CHOICES = "choices";
 type Kind = (typeof KINDS)[number];
 
 export type FieldValues = { id?: string; label: string; helpText: string; kind: Kind; choices: string[]; required: boolean };
 
-// The message for each field and code ApplicationFieldError gives.
-const ERRORS: Record<string, Record<string, string>> = {
-  label: { required: "labelRequired", tooLong: "labelTooLong" },
-  helpText: { tooLong: "helpTooLong" },
-  choices: { tooFew: "choicesTooFew", tooMany: "choicesTooMany", length: "choicesLength", duplicate: "choicesDuplicate", removed: "choicesRemoved" },
-};
 
 /** Adds a question, or edits one (values.id set): the kind is then fixed and saved choices can't be removed. */
 export function FieldForm({ typeId, values, cancelHref }: { typeId: string; values: FieldValues; cancelHref?: string }) {
@@ -28,8 +25,27 @@ export function FieldForm({ typeId, values, cancelHref }: { typeId: string; valu
   const editing = Boolean(values.id);
   const saved = values.choices.length;
   const prefix = editing ? "edit" : "add";
-  const errorKey = state?.field && state.code ? ERRORS[state.field]?.[state.code] : undefined;
-  const errorOf = (field: string) => (state?.field === field && errorKey ? t(`errors.${errorKey}`) : undefined);
+  // The message for each field and code ApplicationFieldError gives.
+  const errors: Record<string, Record<string, string>> = {
+    label: { required: t("errors.labelRequired"), tooLong: t("errors.labelTooLong") },
+    helpText: { tooLong: t("errors.helpTooLong") },
+    choices: {
+      tooFew: t("errors.choicesTooFew"),
+      tooMany: t("errors.choicesTooMany"),
+      length: t("errors.choicesLength"),
+      duplicate: t("errors.choicesDuplicate"),
+      removed: t("errors.choicesRemoved"),
+    },
+  };
+  const kinds: Record<Kind, string> = { text: t("kinds.text"), choice: t("kinds.choice"), yes_no: t("kinds.yes_no"), date: t("kinds.date") };
+  const errorKey = state?.field && state.code ? errors[state.field]?.[state.code] : undefined;
+  const errorOf = (field: string) => (state?.field === field ? errorKey : undefined);
+  // isInvalid and the message for a TextField, from the last save.
+  const invalid = (field: string) => {
+    const message = errorOf(field);
+    return message ? { isInvalid: true, errorMessage: message } : { isInvalid: false };
+  };
+  const choicesError = errorOf(CHOICES);
   useEffect(() => {
     if (state) summary.current?.focus();
   }, [state]);
@@ -51,7 +67,9 @@ export function FieldForm({ typeId, values, cancelHref }: { typeId: string; valu
             </Alert>
           ) : (
             <Alert tone="danger" title={t("fixFields")}>
-              <a href={`#${prefix}-${state.field === "choices" ? "choice-0" : state.field}`}>{errorOf(state.field!)}</a>
+              <a className={styles.errorLink} href={`#${prefix}-${state.field === "choices" ? "choice-0" : state.field}`}>
+                {errorOf(state.field!)}
+              </a>
             </Alert>
           )}
         </div>
@@ -66,8 +84,7 @@ export function FieldForm({ typeId, values, cancelHref }: { typeId: string; valu
         description={t("labelHelp")}
         defaultValue={values.label}
         isRequired
-        isInvalid={Boolean(errorOf("label"))}
-        {...(errorOf("label") && { errorMessage: errorOf("label") })}
+        {...invalid(LABEL)}
       />
       <TextField
         id={`${prefix}-helpText`}
@@ -75,12 +92,11 @@ export function FieldForm({ typeId, values, cancelHref }: { typeId: string; valu
         label={t("helpText")}
         description={t("helpTextHelp")}
         defaultValue={values.helpText}
-        isInvalid={Boolean(errorOf("helpText"))}
-        {...(errorOf("helpText") && { errorMessage: errorOf("helpText") })}
+        {...invalid(HELP)}
       />
       <Select
         label={t("kind")}
-        options={KINDS.map((id) => ({ id, label: t(`kinds.${id}`) }))}
+        options={KINDS.map((id) => ({ id, label: kinds[id] }))}
         value={kind}
         onChange={(value) => value && setKind(value as Kind)}
         isDisabled={editing}
@@ -90,6 +106,12 @@ export function FieldForm({ typeId, values, cancelHref }: { typeId: string; valu
         <fieldset className={styles.choices}>
           <legend className="ma-label">{t("choices")}</legend>
           <p className="ma-help">{t("choicesHelp")}</p>
+          {choicesError && (
+            <p className="ma-error" id={`${prefix}-choices-error`}>
+              <CircleAlert className="ma-icon" aria-hidden />
+              <span>{choicesError}</span>
+            </p>
+          )}
           {choices.map((choice, index) => (
             <div key={index} className={styles.choiceRow}>
               <TextField
@@ -99,7 +121,7 @@ export function FieldForm({ typeId, values, cancelHref }: { typeId: string; valu
                 value={choice}
                 onChange={(value) => setChoices((list) => list.map((c, i) => (i === index ? value : c)))}
                 isReadOnly={editing && index < saved}
-                isInvalid={Boolean(errorOf("choices"))}
+                {...(choicesError && { "aria-describedby": `${prefix}-choices-error` })}
               />
               {!(editing && index < saved) && choices.length > 2 && (
                 <Button
@@ -114,7 +136,6 @@ export function FieldForm({ typeId, values, cancelHref }: { typeId: string; valu
               )}
             </div>
           ))}
-          {errorOf("choices") && <p className="ma-error">{errorOf("choices")}</p>}
           <Button
             onPress={() => {
               setChoices((list) => [...list, ""]);
@@ -129,11 +150,11 @@ export function FieldForm({ typeId, values, cancelHref }: { typeId: string; valu
         {t("requiredCheck")}
       </Checkbox>
       <div className={styles.actions}>
-        <Button type="submit" variant="primary" isDisabled={pending}>
+        <Button type="submit" variant="primary" isUnavailable={pending}>
           {pending ? t("saving") : editing ? t("save") : t("add")}
         </Button>
         {cancelHref && (
-          <a href={cancelHref} className="ma-button">
+          <a href={cancelHref} className="ma-btn">
             {t("cancelEdit")}
           </a>
         )}

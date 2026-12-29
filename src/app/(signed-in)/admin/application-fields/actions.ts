@@ -1,4 +1,5 @@
 "use server";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { withClub, type ClubTransaction } from "@/db";
 import {
@@ -48,7 +49,7 @@ export async function saveField(_previous: FieldFormState, form: FormData): Prom
   };
   try {
     await asManager((tx, personId) =>
-      fieldId ? updateApplicationField(tx, personId, fieldId, input) : createApplicationField(tx, personId, typeId, input),
+      fieldId ? updateApplicationField(tx, personId, fieldId, input).then(() => fieldId) : createApplicationField(tx, personId, typeId, input),
     );
   } catch (error) {
     if (error instanceof Forbidden) return { failed: "forbidden" };
@@ -56,6 +57,8 @@ export async function saveField(_previous: FieldFormState, form: FormData): Prom
     if (error instanceof ApplicationFieldError && !["id", "membershipTypeId"].includes(error.field)) return { field: error.field, code: error.code };
     return { failed: "error" };
   }
+  // The list's address can repeat (?saved=added twice), so drop the cached page first.
+  revalidatePath(PATH);
   redirect(back(typeId, { saved: fieldId ? "changed" : "added" }));
 }
 
@@ -67,6 +70,7 @@ async function change(form: FormData, run: (tx: ClubTransaction, personId: strin
   } catch (error) {
     result = error instanceof Forbidden ? "forbidden" : "failed";
   }
+  revalidatePath(PATH);
   redirect(back(typeId, result === saved ? { saved } : { error: result }));
 }
 

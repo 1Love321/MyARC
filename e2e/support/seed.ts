@@ -9,6 +9,7 @@ import { migrate } from "../../src/db/migrate.ts";
 import { createUserForPerson } from "../../src/lib/auth/index.ts";
 import { installedClubId } from "../../src/lib/install/index.ts";
 import { grantRole, seedDefaultRoles } from "../../src/lib/permissions/index.ts";
+import { createMembershipType } from "../../src/lib/membership/index.ts";
 import { createPosition, movePosition } from "../../src/lib/positions/index.ts";
 import { getSetting, setSetting } from "../../src/lib/settings/index.ts";
 import { saveUpload } from "../../src/lib/uploads/index.ts";
@@ -164,4 +165,20 @@ export async function markSignInStrong(email: string): Promise<void> {
     const [row] = await tx.select({ userId: person.userId }).from(person).where(and(eq(person.clubId, clubId), eq(person.email, email)));
     await tx.update(session).set({ strong: true }).where(and(eq(session.clubId, clubId), eq(session.userId, row!.userId!)));
   });
+}
+
+/** A membership type with no extra questions yet, for the application questions screen. */
+export async function addMembershipType(clubId: string, name: string): Promise<string> {
+  return withClub(clubId, (tx) =>
+    createMembershipType(tx, "system", {
+      name,
+      priceCents: 2500,
+      termMonths: 12,
+      renewalModel: "calendar_year",
+      proration: "none",
+      votes: true,
+      eligibilityNotes: "",
+      householdAllowed: false,
+    }),
+  );
 }

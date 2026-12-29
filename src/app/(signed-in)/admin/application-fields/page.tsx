@@ -44,6 +44,8 @@ export default async function ApplicationFieldsPage({ searchParams }: { searchPa
   const t = await getTranslations("applicationFields");
   const href = (params: Record<string, string>) => `${path}?${new URLSearchParams(params)}`;
   const savedKey = SAVED.find((key) => key === saved);
+  const savedText = { added: t("added"), changed: t("changed"), moved: t("moved"), retired: t("retired") };
+  const kinds = { text: t("kinds.text"), choice: t("kinds.choice"), yes_no: t("kinds.yes_no"), date: t("kinds.date") };
   return (
     <SignedInShell current={path}>
       <div className="ma-pagehead">
@@ -53,7 +55,7 @@ export default async function ApplicationFieldsPage({ searchParams }: { searchPa
         <p className="ma-muted">{t("intro")}</p>
         {savedKey && (
           <SaveResult keep={KEEP}>
-            <Alert tone="success" title={t(savedKey)} />
+            <Alert tone="success" title={savedText[savedKey]} />
           </SaveResult>
         )}
         {error && (
@@ -94,7 +96,7 @@ export default async function ApplicationFieldsPage({ searchParams }: { searchPa
                       <div className={styles.fieldText}>
                         <span className={styles.fieldLabel}>{field.label}</span>
                         <span className="ma-muted">
-                          {t(`kinds.${field.kind}`)} · {field.required ? t("required") : t("optional")}
+                          {kinds[field.kind]} · {field.required ? t("required") : t("optional")}
                         </span>
                         {field.kind === "choice" && <span className="ma-muted">{t("choicesList", { choices: field.choices.join(", ") })}</span>}
                         {field.helpText && <span className="ma-help">{field.helpText}</span>}
@@ -135,7 +137,7 @@ export default async function ApplicationFieldsPage({ searchParams }: { searchPa
                 {editing ? t("editTitle", { label: editing.label }) : t("addTitle")}
               </h2>
               <FieldForm
-                key={editing?.id ?? "new"}
+                key={`${editing?.id ?? "new"}-${savedKey ?? ""}-${fields.map((field) => field.updatedAt.getTime()).join()}`}
                 typeId={chosen.id}
                 values={
                   editing
