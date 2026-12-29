@@ -1,4 +1,4 @@
-import { ClipboardList, FileUp, Inbox, CreditCard, DatabaseBackup, Download, History, House, IdCard, Info, KeyRound, ListChecks, Mail, Palette, Settings, ShieldCheck, ShieldUser, UsersRound, Contact } from "lucide-react";
+import { ClipboardList, FileUp, Inbox, CreditCard, DatabaseBackup, Download, History, House, IdCard, Info, KeyRound, ListChecks, Mail, Palette, Settings, ShieldCheck, ShieldUser, UsersRound, Contact, Eye, EyeOff } from "lucide-react";
 import { defineModule, definePermissions, ModuleError, type ModuleDefinition } from "./define.ts";
 
 /**
@@ -46,6 +46,7 @@ export const builtinModules = [
       { href: "/admin/application-fields", label: "applicationFields", icon: ClipboardList, group: "officers", permission: "membership.manage" },
       { href: "/membership/approvals", label: "approvals", icon: Inbox, group: "officers", permission: "membership.approve" },
       { href: "/membership/import", label: "memberImport", icon: FileUp, group: "officers", permission: "membership.manage" },
+      { href: "/admin/roster", label: "rosterVisibility", icon: Eye, group: "officers", permission: "membership.manage" },
     ],
   }),
   defineModule({
@@ -57,7 +58,11 @@ export const builtinModules = [
     key: "directory",
     permissions: definePermissions("directory", ["view", "viewAll"]),
     // The roster page (docs/specs/roster.md) also answers signed out, with the public fields.
-    menu: [{ href: "/roster", label: "roster", icon: Contact, permission: "directory.view" }],
+    menu: [
+      { href: "/roster", label: "roster", icon: Contact, permission: "directory.view" },
+      // Every signed-in person chooses what other members see about them.
+      { href: "/account/roster", label: "rosterPrivacy", icon: EyeOff },
+    ],
   }),
 ] as const;
 
