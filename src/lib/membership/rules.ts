@@ -1,10 +1,11 @@
 // The pure membership rules (P1-01, docs/specs/membership-types.md): the term rules, which work out
 // when a term starts and expires and what it costs for a join date, and the checks a membership type
 // must pass. No database imports, so the type form's preview in the browser uses the same rules.
-import { PRORATION_RULES, RENEWAL_MODELS } from "@/db/schema/membership-values";
+import { APPROVAL_MODES, PRORATION_RULES, RENEWAL_MODELS } from "@/db/schema/membership-values";
 
 export type RenewalModel = (typeof RENEWAL_MODELS)[number];
 export type Proration = (typeof PRORATION_RULES)[number];
+export type ApprovalMode = (typeof APPROVAL_MODES)[number];
 
 /** The parts of a membership type the term rules need. termMonths null: the term never expires. */
 export type TermRules = {
@@ -103,9 +104,11 @@ export type MembershipTypeInput = {
   votes: boolean;
   eligibilityNotes: string;
   householdAllowed: boolean;
+  /** Manual (an approver decides) or automatic once complete and paid; manual when left out (docs/specs/approvals.md). */
+  approvalMode?: ApprovalMode;
 };
 
-export const FIELDS = ["name", "priceCents", "termMonths", "renewalModel", "proration", "votes", "eligibilityNotes", "householdAllowed"] as const;
+export const FIELDS = ["name", "priceCents", "termMonths", "renewalModel", "proration", "votes", "eligibilityNotes", "householdAllowed", "approvalMode"] as const;
 export type MembershipTypeField = (typeof FIELDS)[number] | "id";
 
 /**
@@ -152,6 +155,8 @@ export function checkMembershipType(input: MembershipTypeInput): MembershipTypeI
   }
   if (typeof input.votes !== "boolean") fail("votes", "required", "Voting rights must be yes or no");
   if (typeof input.householdAllowed !== "boolean") fail("householdAllowed", "required", "Household members must be yes or no");
+  // Left out, a new type gets the column's default (manual) and a changed one keeps its mode.
+  if (input.approvalMode !== undefined && !APPROVAL_MODES.includes(input.approvalMode)) fail("approvalMode", "unknown", "Unknown approval mode");
   return { ...pick(input), name };
 }
 
