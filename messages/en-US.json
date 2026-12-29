@@ -848,7 +848,15 @@
       "message": "Message",
       "approval_mode": "Approval mode",
       "approvers_notified_at": "Approvers emailed at",
-      "from_applicant": "From the applicant"
+      "from_applicant": "From the applicant",
+      "file_name": "File name",
+      "header": "Column names",
+      "rows": "Rows",
+      "mapping": "Column matching",
+      "counts": "Counts",
+      "problems": "Problems",
+      "created_by": "Started by",
+      "finished_at": "Finished at"
     },
     "startAgain": "Start a new export",
     "busy": "An export is already being made. You can start another when it finishes.",
