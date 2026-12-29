@@ -15,10 +15,10 @@ export function setStripeEndpointForTests(value: StripeEndpoint | undefined): vo
   endpoint = value;
 }
 
-function client(credentials: ProviderCredentials): Stripe {
+function client(credentials: ProviderCredentials, { retries = 2, timeout = 20_000 } = {}): Stripe {
   const key = credentials.secretKey;
   if (!key) throw new Error("The Stripe secret key is not set.");
-  return new Stripe(key, { maxNetworkRetries: 2, timeout: 20_000, telemetry: false, ...endpoint });
+  return new Stripe(key, { maxNetworkRetries: retries, timeout, telemetry: false, ...endpoint });
 }
 
 const idOf = (value: string | { id: string } | null | undefined): string | null =>
@@ -77,6 +77,23 @@ async function refundFrom(stripe: Stripe, event: Stripe.Event, refund: Stripe.Re
 
 export const stripeProvider: PaymentProvider = {
   name: "stripe",
+  credentialFields: [
+    // A secret key or a restricted key, test or live.
+    { key: "secretKey", pattern: /^(sk|rk)_[A-Za-z0-9_]{8,}$/ },
+    { key: "webhookSecret", pattern: /^whsec_[A-Za-z0-9+/=_-]{8,}$/ },
+  ],
+
+  // Reading the balance needs a valid key and moves no money; the webhook secret is checked by each webhook instead.
+  async testConnection(credentials) {
+    try {
+      await client(credentials, { retries: 0, timeout: 10_000 }).balance.retrieve();
+      return { ok: true };
+    } catch (error) {
+      if (error instanceof Stripe.errors.StripeAuthenticationError || error instanceof Stripe.errors.StripePermissionError) return { ok: false, reason: "rejected" };
+      if (error instanceof Stripe.errors.StripeConnectionError || (error instanceof Stripe.errors.StripeError && (error.statusCode ?? 500) >= 500)) return { ok: false, reason: "unreachable" };
+      return { ok: false, reason: "failed" };
+    }
+  },
 
   async createCheckout(credentials, request) {
     const metadata = {
