@@ -14,6 +14,7 @@ import { generateMasterKey } from "@/lib/secrets";
 import { getSetting, setSetting } from "@/lib/settings";
 import feeData from "./fee-guidance.json" with { type: "json" };
 import { feeGuidance, PaymentSettingsError, readPaymentSettings, savePaymentCredentials, testPaymentConnection } from "./settings.ts";
+import { paypalProvider } from "./paypal.ts";
 import { setStripeEndpointForTests, stripeProvider } from "./stripe.ts";
 import { testProvider } from "./test-adapter.ts";
 
@@ -248,5 +249,21 @@ describe("fee guidance", () => {
       expect(entry.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
     expect(JSON.stringify(feeData)).not.toMatch(/%|\$|\d+\.\d+/);
+  });
+});
+
+describe("a key with choices", () => {
+  it("returns the saved choice, and never a secret key", async () => {
+    const paypal = { clientId: "SAMPLE-client-id-N0CALL", clientSecret: "SAMPLE-client-secret-N0CALL", webhookId: "1SAMPLE0WEBHOOK0ID", environment: "sandbox" };
+    await withClub(clubId, (tx) => savePaymentCredentials(tx, clubId, treasurer, "paypal", paypal, { providers: { paypal: paypalProvider } }));
+    const view = await withClub(clubId, (tx) => readPaymentSettings(tx, clubId, { providers: { paypal: paypalProvider } }));
+    expect(view.providers[0]?.fields).toEqual([
+      { key: "clientId", saved: true },
+      { key: "clientSecret", saved: true },
+      { key: "webhookId", saved: true },
+      { key: "environment", saved: true, choices: ["live", "sandbox"], value: "sandbox" },
+    ]);
+    expect(JSON.stringify(view)).not.toContain("SAMPLE-client");
+    await setSetting(clubId, "payments.credentials", {});
   });
 });

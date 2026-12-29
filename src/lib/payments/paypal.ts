@@ -32,8 +32,10 @@ export function setPayPalBaseUrlForTests(value: string | undefined): void {
 /** PayPal answered with a status the caller handles. */
 export class PayPalError extends Error {
   override name = "PayPalError";
-  constructor(readonly status: number) {
+  readonly status: number;
+  constructor(status: number) {
     super(`PayPal answered ${status}.`);
+    this.status = status;
   }
 }
 
@@ -225,7 +227,8 @@ const credentialFields: readonly CredentialField[] = [
   { key: "clientId", pattern: /^[A-Za-z0-9_-]{16,128}$/ },
   { key: "clientSecret", pattern: /^[A-Za-z0-9_-]{16,128}$/ },
   { key: "webhookId", pattern: /^[A-Z0-9]{8,40}$/ },
-  { key: "environment", pattern: /^(sandbox|live)$/ },
+  // Not secret: the screen shows which one is saved, so a club can see whether it takes real payments.
+  { key: "environment", pattern: /^(sandbox|live)$/, choices: ["live", "sandbox"] },
 ];
 
 // A body that is one JSON object can be spliced into the verification request without adding
