@@ -1,4 +1,5 @@
-import { pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { check, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { clubPolicy } from "../rls.ts";
 import { user } from "./auth.ts";
 import { clubIdColumn } from "./club.ts";
@@ -14,11 +15,19 @@ export const person = pgTable(
     clubId: clubIdColumn(),
     name: text("name").notNull(),
     email: text("email"),
+    // Free text the roster shows (P1-17, docs/specs/roster.md); address may span lines.
+    phone: text("phone"),
+    address: text("address"),
     userId: uuid("user_id")
       .unique()
       .references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   // (club_id, id) is unique so other tables can point at a person in their own club only.
-  (t) => [unique("person_club_id_id_unique").on(t.clubId, t.id), clubPolicy()],
+  (t) => [
+    unique("person_club_id_id_unique").on(t.clubId, t.id),
+    check("person_phone_length", sql`char_length(${t.phone}) <= 40`),
+    check("person_address_length", sql`char_length(${t.address}) <= 500`),
+    clubPolicy(),
+  ],
 );

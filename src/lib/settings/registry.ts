@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { defineSetting } from "./define.ts";
-import { ENTITY_TYPES, LOGO_TYPES, UPLOAD_FILE, US_STATES } from "./club-values.ts";
+import { ENTITY_TYPES, LOGO_TYPES, ROSTER_LEVELS, UPLOAD_FILE, US_STATES, type RosterField, type RosterLevel } from "./club-values.ts";
 
 const timeZones = new Set(["UTC", ...Intl.supportedValuesOf("timeZone")]);
+const rosterLevel = z.enum(ROSTER_LEVELS);
 const color = z.union([z.literal(""), z.string().regex(/^#[0-9a-f]{6}$/, "Must be a lowercase #rrggbb color")]);
 
 /**
@@ -117,6 +118,20 @@ export const settingRegistry = {
   "fcc.licenseDataAddress": defineSetting({
     schema: z.url({ protocol: /^https?$/ }),
     default: "https://data.fcc.gov/download/pub/uls/complete/l_amat.zip",
+    secret: false,
+  }),
+  /** Who sees each roster field (P1-17, docs/specs/roster.md): public, members or board. Nothing is public until the club chooses. */
+  "roster.visibility": defineSetting<Record<RosterField, RosterLevel>>({
+    schema: z.strictObject({
+      name: rosterLevel,
+      callSign: rosterLevel,
+      licenseClass: rosterLevel,
+      membershipType: rosterLevel,
+      email: rosterLevel,
+      phone: rosterLevel,
+      address: rosterLevel,
+    } satisfies Record<RosterField, typeof rosterLevel>),
+    default: { name: "members", callSign: "members", licenseClass: "members", membershipType: "members", email: "members", phone: "board", address: "board" },
     secret: false,
   }),
   "backup.storageSecretKey": defineSetting({ schema: z.string(), default: "", secret: true }),
