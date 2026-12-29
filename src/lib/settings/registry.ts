@@ -67,6 +67,20 @@ export const settingRegistry = {
   }),
   /** How to pay the club by Zelle, cash or check, shown to applicants (P1-08, docs/specs/application-checkout.md); empty until the treasurer writes it. */
   "payments.manualInstructions": defineSetting({ schema: z.string().max(2000), default: "", secret: false }),
+  /** Days before expiry to remind a member to renew (P1-11, docs/specs/renewals.md), largest first, without repeats. */
+  "renewals.reminderDays": defineSetting({
+    schema: z
+      .array(z.number().int().min(1).max(365))
+      .min(1)
+      .max(6)
+      .refine((days) => days.every((day, i) => i === 0 || day < days[i - 1]!), "Largest first, without repeats"),
+    default: [30, 14, 3],
+    secret: false,
+  }),
+  /** Days after expiry a term stays in grace before it lapses. */
+  "renewals.graceDays": defineSetting({ schema: z.number().int().min(0).max(365), default: 30, secret: false }),
+  /** The club's own text in the lapse notice; empty until the membership manager writes it. */
+  "renewals.lapseNotice": defineSetting({ schema: z.string().max(2000), default: "", secret: false }),
   /** Which transport delivers the club's email (P0-13); `none` until an administrator sets one up. */
   "email.transport": defineSetting({ schema: z.enum(["none", "smtp", "brevo"]), default: "none", secret: false }),
   /** The sender of the club's system email. */

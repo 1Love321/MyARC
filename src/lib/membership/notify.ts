@@ -5,7 +5,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { withClub, type ClubTransaction } from "../../db/index.ts";
 import { EmailNotConfiguredError, sendEmail, type EmailTemplate } from "../email/index.ts";
-import { scheduleJob, type JobHandler, type RetryPolicy } from "../jobs/index.ts";
+import { scheduleClubJob, type JobHandler, type RetryPolicy } from "../jobs/index.ts";
 import { deriveKey } from "../secrets/index.ts";
 import { getSetting, readSetting } from "../settings/index.ts";
 
@@ -160,5 +160,5 @@ export const notifyApproversJob: JobHandler<unknown> = async ({ clubId }) => {
 
 /** Schedules the approver emails for a club every 2 minutes; scheduling again changes nothing. */
 export async function scheduleApproverEmails(clubId: string): Promise<void> {
-  await scheduleJob(clubId, NOTIFY_APPROVERS_JOB, NOTIFY_APPROVERS_CRON, {});
+  await scheduleClubJob(clubId, NOTIFY_APPROVERS_JOB, NOTIFY_APPROVERS_CRON, {});
 }
