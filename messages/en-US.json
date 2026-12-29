@@ -272,6 +272,14 @@
       "subject": "Welcome to {clubName}",
       "body": "Hello {name},\n\nYour membership application to {clubName} has been approved. Welcome to the club.\n\nYour application's page:\n{statusUrl}"
     },
+    "renewalReminder": {
+      "subject": "Your {clubName} membership expires on {expiresOn}",
+      "body": "Hello {name},\n\nYour {typeName} membership of {clubName} expires on {expiresOn}, {days, plural, one {in # day} other {in # days}}. Renew before then to stay a member in good standing.\n\nTo renew, contact the club or pay at a meeting. If you have already renewed, thank you, and you can ignore this email."
+    },
+    "renewalLapsed": {
+      "subject": "Your {clubName} membership has lapsed",
+      "body": "Hello {name},\n\nYour {typeName} membership of {clubName} expired on {expiresOn}, and the grace period has ended, so your membership has lapsed.\n\n{notice}"
+    },
     "applicationRejected": {
       "subject": "Your application to {clubName}",
       "body": "Hello {name},\n\n{clubName} has decided on your membership application. Read the decision on your application's page:\n{statusUrl}"
@@ -551,7 +559,8 @@
       "backupUpload": "Upload backup",
       "exportCreate": "Make data export",
       "fccImport": "Update FCC license data",
-      "paypalPayouts": "Read PayPal payouts"
+      "paypalPayouts": "Read PayPal payouts",
+      "renewals": "Send renewal reminders and lapse members"
     },
     "empty": "No jobs yet. Jobs appear here when the club sends email or makes a backup.",
     "emptyFiltered": "No jobs in this state. Choose All states to see every job.",
