@@ -1,5 +1,5 @@
 {
-  "id": "ac5200f2-61ba-464a-ab60-f9c2cd5f7f24",
+  "id": "329e0097-47c4-4221-bf75-78fb4ae850eb",
   "prevId": "f35eccd0-f192-46a3-bc8f-f35ae6cb1dd3",
   "version": "7",
   "dialect": "postgresql",
@@ -1816,8 +1816,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.membership_type": {
-      "name": "membership_type",
+    "public.payment": {
+      "name": "payment",
       "schema": "",
       "columns": {
         "id": {
@@ -1834,62 +1834,66 @@
           "notNull": true,
           "default": "nullif(current_setting('app.club_id', true), '')::uuid"
         },
-        "name": {
-          "name": "name",
+        "provider": {
+          "name": "provider",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "price_cents": {
-          "name": "price_cents",
-          "type": "integer",
+        "provider_payment_id": {
+          "name": "provider_payment_id",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "term_months": {
-          "name": "term_months",
-          "type": "integer",
+        "payer_person_id": {
+          "name": "payer_person_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
-        "renewal_model": {
-          "name": "renewal_model",
+        "purpose_type": {
+          "name": "purpose_type",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "proration": {
-          "name": "proration",
+        "purpose_id": {
+          "name": "purpose_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "currency": {
+          "name": "currency",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'none'"
+          "default": "'USD'"
         },
-        "votes": {
-          "name": "votes",
-          "type": "boolean",
+        "gross_cents": {
+          "name": "gross_cents",
+          "type": "bigint",
           "primaryKey": false,
           "notNull": true
         },
-        "eligibility_notes": {
-          "name": "eligibility_notes",
-          "type": "text",
+        "fee_cents": {
+          "name": "fee_cents",
+          "type": "bigint",
           "primaryKey": false,
-          "notNull": true,
-          "default": "''"
+          "notNull": true
         },
-        "household_allowed": {
-          "name": "household_allowed",
-          "type": "boolean",
+        "net_cents": {
+          "name": "net_cents",
+          "type": "bigint",
           "primaryKey": false,
-          "notNull": true,
-          "default": false
+          "notNull": true
         },
-        "retired_at": {
-          "name": "retired_at",
+        "paid_at": {
+          "name": "paid_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "created_at": {
           "name": "created_at",
@@ -1897,20 +1901,29 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "payment_payer_person_id_idx": {
+          "name": "payment_payer_person_id_idx",
+          "columns": [
+            {
+              "expression": "payer_person_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
-        "membership_type_club_id_club_id_fk": {
-          "name": "membership_type_club_id_club_id_fk",
-          "tableFrom": "membership_type",
+        "payment_club_id_club_id_fk": {
+          "name": "payment_club_id_club_id_fk",
+          "tableFrom": "payment",
           "tableTo": "club",
           "columnsFrom": [
             "club_id"
@@ -1920,20 +1933,36 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "payment_payer_fk": {
+          "name": "payment_payer_fk",
+          "tableFrom": "payment",
+          "tableTo": "person",
+          "columnsFrom": [
+            "club_id",
+            "payer_person_id"
+          ],
+          "columnsTo": [
+            "club_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "membership_type_club_id_name_unique": {
-          "name": "membership_type_club_id_name_unique",
+        "payment_provider_id_unique": {
+          "name": "payment_provider_id_unique",
           "nullsNotDistinct": false,
           "columns": [
             "club_id",
-            "name"
+            "provider",
+            "provider_payment_id"
           ]
         },
-        "membership_type_club_id_id_unique": {
-          "name": "membership_type_club_id_id_unique",
+        "payment_club_id_id_unique": {
+          "name": "payment_club_id_id_unique",
           "nullsNotDistinct": false,
           "columns": [
             "club_id",
@@ -1954,29 +1983,354 @@
         }
       },
       "checkConstraints": {
-        "membership_type_price": {
-          "name": "membership_type_price",
-          "value": "\"membership_type\".\"price_cents\" >= 0"
+        "payment_provider_name": {
+          "name": "payment_provider_name",
+          "value": "\"payment\".\"provider\" ~ '^[a-z][a-z0-9_]{0,31}$'"
         },
-        "membership_type_term_months": {
-          "name": "membership_type_term_months",
-          "value": "\"membership_type\".\"term_months\" is null or \"membership_type\".\"term_months\" between 1 and 120"
+        "payment_currency_code": {
+          "name": "payment_currency_code",
+          "value": "\"payment\".\"currency\" ~ '^[A-Z]{3}$'"
         },
-        "membership_type_renewal_model": {
-          "name": "membership_type_renewal_model",
-          "value": "\"membership_type\".\"renewal_model\" in ('calendar_year', 'fiscal_year', 'anniversary')"
+        "payment_amounts": {
+          "name": "payment_amounts",
+          "value": "\"payment\".\"gross_cents\" > 0 and \"payment\".\"fee_cents\" >= 0 and \"payment\".\"net_cents\" = \"payment\".\"gross_cents\" - \"payment\".\"fee_cents\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.payment_event": {
+      "name": "payment_event",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
         },
-        "membership_type_proration": {
-          "name": "membership_type_proration",
-          "value": "\"membership_type\".\"proration\" in ('none', 'monthly')"
+        "club_id": {
+          "name": "club_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nullif(current_setting('app.club_id', true), '')::uuid"
         },
-        "membership_type_whole_years": {
-          "name": "membership_type_whole_years",
-          "value": "\"membership_type\".\"renewal_model\" = 'anniversary' or \"membership_type\".\"term_months\" is null or \"membership_type\".\"term_months\" % 12 = 0"
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
         },
-        "membership_type_anniversary_not_prorated": {
-          "name": "membership_type_anniversary_not_prorated",
-          "value": "\"membership_type\".\"renewal_model\" <> 'anniversary' or \"membership_type\".\"proration\" = 'none'"
+        "provider_event_id": {
+          "name": "provider_event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "event_type": {
+          "name": "event_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "received_at": {
+          "name": "received_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "payment_event_club_id_club_id_fk": {
+          "name": "payment_event_club_id_club_id_fk",
+          "tableFrom": "payment_event",
+          "tableTo": "club",
+          "columnsFrom": [
+            "club_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "payment_event_provider_id_unique": {
+          "name": "payment_event_provider_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "club_id",
+            "provider",
+            "provider_event_id"
+          ]
+        }
+      },
+      "policies": {
+        "club_isolation": {
+          "name": "club_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "public"
+          ],
+          "using": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid",
+          "withCheck": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "payment_event_outcome": {
+          "name": "payment_event_outcome",
+          "value": "\"payment_event\".\"outcome\" in ('recorded', 'duplicate', 'ignored')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.payout": {
+      "name": "payout",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "club_id": {
+          "name": "club_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nullif(current_setting('app.club_id', true), '')::uuid"
+        },
+        "provider": {
+          "name": "provider",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_payout_id": {
+          "name": "provider_payout_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'USD'"
+        },
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "arrived_at": {
+          "name": "arrived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "payout_club_id_club_id_fk": {
+          "name": "payout_club_id_club_id_fk",
+          "tableFrom": "payout",
+          "tableTo": "club",
+          "columnsFrom": [
+            "club_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "payout_provider_id_unique": {
+          "name": "payout_provider_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "club_id",
+            "provider",
+            "provider_payout_id"
+          ]
+        }
+      },
+      "policies": {
+        "club_isolation": {
+          "name": "club_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "public"
+          ],
+          "using": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid",
+          "withCheck": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "payout_provider_name": {
+          "name": "payout_provider_name",
+          "value": "\"payout\".\"provider\" ~ '^[a-z][a-z0-9_]{0,31}$'"
+        },
+        "payout_currency_code": {
+          "name": "payout_currency_code",
+          "value": "\"payout\".\"currency\" ~ '^[A-Z]{3}$'"
+        },
+        "payout_amount": {
+          "name": "payout_amount",
+          "value": "\"payout\".\"amount_cents\" <> 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.refund": {
+      "name": "refund",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "club_id": {
+          "name": "club_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nullif(current_setting('app.club_id', true), '')::uuid"
+        },
+        "payment_id": {
+          "name": "payment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_refund_id": {
+          "name": "provider_refund_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fee_returned_cents": {
+          "name": "fee_returned_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "net_cents": {
+          "name": "net_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "refunded_at": {
+          "name": "refunded_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "refund_club_id_club_id_fk": {
+          "name": "refund_club_id_club_id_fk",
+          "tableFrom": "refund",
+          "tableTo": "club",
+          "columnsFrom": [
+            "club_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "refund_payment_fk": {
+          "name": "refund_payment_fk",
+          "tableFrom": "refund",
+          "tableTo": "payment",
+          "columnsFrom": [
+            "club_id",
+            "payment_id"
+          ],
+          "columnsTo": [
+            "club_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "refund_provider_id_unique": {
+          "name": "refund_provider_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "club_id",
+            "payment_id",
+            "provider_refund_id"
+          ]
+        }
+      },
+      "policies": {
+        "club_isolation": {
+          "name": "club_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "public"
+          ],
+          "using": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid",
+          "withCheck": "\"club_id\" = nullif(current_setting('app.club_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "refund_amounts": {
+          "name": "refund_amounts",
+          "value": "\"refund\".\"amount_cents\" > 0 and \"refund\".\"fee_returned_cents\" >= 0 and \"refund\".\"net_cents\" = \"refund\".\"amount_cents\" - \"refund\".\"fee_returned_cents\""
         }
       },
       "isRLSEnabled": false
