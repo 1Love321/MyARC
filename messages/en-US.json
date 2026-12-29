@@ -312,7 +312,7 @@
     "notShown": "Not shown",
     "loading": "Loading the roster…",
     "errorTitle": "The roster couldn’t be loaded",
-    "errorBody": "Something went wrong on the server. Try again; if it keeps happening, tell the club’s membership manager.",
+    "errorBody": "Something went wrong on the server, and nothing was shown. Try again in a moment.",
     "tryAgain": "Try again",
     "count": "{count, plural, one {# member} other {# members}}",
     "fields": {

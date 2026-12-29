@@ -31,7 +31,7 @@ export function RosterTable({ fields, rows }: { fields: RosterField[]; rows: Ros
     address: t("fields.address"),
   };
   // A hidden value and an empty one look the same, so neither tells the viewer which it is.
-  const notShown = <span className="ma-muted">{t("notShown")}</span>;
+  const notShown = <span className={`ma-muted ${styles.nowrap}`}>{t("notShown")}</span>;
   const value = (row: RosterTableRow, field: RosterField): ReactNode => {
     const text = row[field];
     if (!text) return notShown;

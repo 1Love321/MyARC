@@ -10,6 +10,11 @@
   margin: 0;
 }
 
+/* "Not shown" stays on one line, even in the narrow call sign column. */
+.nowrap {
+  white-space: nowrap;
+}
+
 /* An address keeps the line breaks the member typed. */
 .address {
   white-space: pre-line;
