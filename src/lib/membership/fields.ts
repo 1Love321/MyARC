@@ -35,6 +35,7 @@ export class ApplicationFieldError extends Error {
 export const MAX_LABEL_LENGTH = 200;
 export const MAX_HELP_LENGTH = 500;
 export const MAX_CHOICES = 50;
+export const MAX_ANSWER_LENGTH = 2000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function fail(field: ApplicationFieldField, code: string, message: string): never {
@@ -249,4 +250,54 @@ export async function listApplicationFields(
       ),
     )
     .orderBy(asc(applicationField.position), asc(applicationField.id));
+}
+
+export type Answer = string | boolean;
+export type AnswerProblem = { fieldId: string; code: "required" | "tooLong" | "notYesNo" | "notDate" | "notAChoice" | "notText" };
+export type AnswerCheck = { ok: true; answers: Record<string, Answer> } | { ok: false; problems: AnswerProblem[] };
+
+function isDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+/**
+ * Checks answers against a form's fields and returns them normalised and keyed by field ID.
+ * Unknown field IDs are dropped; an empty answer counts as unanswered. With complete, every
+ * required field must be answered (a submitted application); without, partial answers are fine (a draft).
+ */
+export function checkAnswers(
+  fields: Pick<ApplicationField, "id" | "kind" | "choices" | "required">[],
+  answers: Record<string, unknown>,
+  options: { complete: boolean },
+): AnswerCheck {
+  const result: Record<string, Answer> = {};
+  const problems: AnswerProblem[] = [];
+  for (const field of fields) {
+    const raw = Object.hasOwn(answers, field.id) ? answers[field.id] : undefined;
+    const value = typeof raw === "string" ? raw.trim() : raw;
+    if (value === undefined || value === null || value === "") {
+      if (options.complete && field.required) problems.push({ fieldId: field.id, code: "required" });
+      continue;
+    }
+    const problem = (code: AnswerProblem["code"]) => problems.push({ fieldId: field.id, code });
+    if (field.kind === "yes_no") {
+      if (typeof value === "boolean") result[field.id] = value;
+      else problem("notYesNo");
+    } else if (typeof value !== "string") {
+      problem("notText");
+    } else if (field.kind === "date") {
+      if (isDate(value)) result[field.id] = value;
+      else problem("notDate");
+    } else if (field.kind === "choice") {
+      if (field.choices.includes(value)) result[field.id] = value;
+      else problem("notAChoice");
+    } else if (value.length > MAX_ANSWER_LENGTH) {
+      problem("tooLong");
+    } else {
+      result[field.id] = value;
+    }
+  }
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, answers: result };
 }
