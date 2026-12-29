@@ -1,0 +1,27 @@
+{
+  "id": "evt_SAMPLE_checkout",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1796137200,
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": { "id": null, "idempotency_key": null },
+  "type": "checkout.session.completed",
+  "data": {
+    "object": {
+      "id": "cs_test_SAMPLE",
+      "object": "checkout.session",
+      "mode": "payment",
+      "status": "complete",
+      "payment_status": "paid",
+      "amount_total": 3000,
+      "currency": "usd",
+      "created": 1796137100,
+      "client_reference_id": null,
+      "customer_details": { "email": "n0call@example.org", "name": "N0CALL Sample" },
+      "metadata": { "payerPersonId": "PAYER", "purposeType": "application", "purposeId": "app_SAMPLE" },
+      "payment_intent": "pi_SAMPLE",
+      "url": null
+    }
+  }
+}

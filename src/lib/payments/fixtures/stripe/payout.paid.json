@@ -1,0 +1,23 @@
+{
+  "id": "evt_SAMPLE_payout",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1796310000,
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": { "id": null, "idempotency_key": null },
+  "type": "payout.paid",
+  "data": {
+    "object": {
+      "id": "po_SAMPLE",
+      "object": "payout",
+      "amount": 2883,
+      "arrival_date": 1796256000,
+      "currency": "usd",
+      "created": 1796137300,
+      "method": "standard",
+      "status": "paid",
+      "type": "bank_account"
+    }
+  }
+}
