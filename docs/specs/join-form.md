@@ -61,4 +61,7 @@ None new.
 - This ships in five pull requests: the library (criteria 1 to 4); the radio group and shared public page (5a, 5b); the page with its main flow (5, 7, 10); the call sign lookup in the browser and the club's questions step (6); then the error and closed states and their tests (8, 9).
 - While only part 3 had landed, the page left out types with a required question; part 4 added the questions step and removed that filter.
 - The server action refuses a license class that isn't one of the six FCC names the form offers, so a hand-made request can't store any other text.
+- The closed state is tested with the membership module switched off, in the last end-to-end projects with the branding tests, because switching it off affects every other test that opens `/join`. "No types offered" takes the same path in the page and isn't tested separately, since other tests add types to the shared test club.
+- A refusal the form can't place on a field it shows (a question added, or a type retired, after the page loaded) asks the applicant to load the page again and says nothing was sent.
+- The expired-form, too-fast and rate-limit refusals are covered by unit tests of `checkJoinSpam`; in the browser they share the failure summary that the lost-connection and retired-type tests exercise.
 - `src/ui` had no control for a visible choice of one, and a `Select` hides each type's term and eligibility until it is chosen, so part 2 adds `RadioGroup` to the design system rather than ship the form with a dropdown.

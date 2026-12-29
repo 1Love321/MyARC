@@ -266,6 +266,7 @@ test.describe("join page failures", () => {
     await expect(page.getByRole("alert").locator("..")).toBeFocused();
     await expect(page.getByText(email)).toBeVisible();
     await expectAccessible(page);
+    await shot(page, "join-failed", info.project.name, "light");
     await page.unroute("**/join");
     await page.getByRole("button", { name: j.send }).click();
     await expect(page.getByRole("heading", { level: 1, name: j.sentTitle })).toBeVisible();
