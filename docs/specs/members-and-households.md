@@ -56,4 +56,6 @@ None new. Term dates read the existing `club.fiscalYearStart`.
 - `max_members` is checked when a member is added, with the household row locked so two concurrent adds can't both pass; it is not a database constraint. Lowering it later doesn't remove anyone.
 - A rule name is trimmed, 1 to 100 characters; `max_members` is 1 to 20; a rule's price is at most 10,000,000 cents, as for types.
 - "Current" uses status only, not dates: #139 moves terms between statuses each day.
+- A new term starts as `pending` (the default) or `active`; a retired type takes no new terms. A household member's rule is found from their current household of the term's type, so add them to the household before creating their term.
+- `households` in the roster counts is the number of households with a current member whose current term is of the household's type.
 - `MembershipError` has the same `field` and `code` shape as `MembershipTypeError`.

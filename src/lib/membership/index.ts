@@ -68,3 +68,14 @@ export {
   type HouseholdRule,
   type HouseholdRuleInput,
 } from "./households.ts";
+// Membership terms, roster counts and the voter list (P1-02).
+export {
+  createMembershipTerm,
+  listMembershipTerms,
+  rosterCounts,
+  setMembershipTermStatus,
+  voterList,
+  type MembershipTerm,
+  type RosterCounts,
+  type TermStatus,
+} from "./members.ts";
