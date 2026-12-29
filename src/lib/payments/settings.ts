@@ -19,8 +19,8 @@ export const feeGuidance: readonly FeeGuidance[] = Object.entries(
 
 export type ProviderSettingsView = {
   name: string;
-  /** Each key the processor needs and whether one is saved. */
-  fields: { key: string; saved: boolean }[];
+  /** Each key the processor needs and whether one is saved; a field with choices also gives them and its saved value. */
+  fields: { key: string; saved: boolean; choices?: readonly string[]; value?: string }[];
   /** Every key is saved. */
   connected: boolean;
   webhookUrl: string;
@@ -54,7 +54,11 @@ export async function readPaymentSettings(tx: ClubTransaction, clubId: string, {
     addressIsLocal: LOCAL_HOSTS.has(address.hostname),
     providers: Object.values(providers).map((provider) => {
       const saved = Object.hasOwn(all, provider.name) ? all[provider.name]! : {};
-      const fields = provider.credentialFields.map(({ key }) => ({ key, saved: Boolean(Object.hasOwn(saved, key) && saved[key]) }));
+      const fields = provider.credentialFields.map(({ key, choices }) => {
+        const isSaved = Boolean(Object.hasOwn(saved, key) && saved[key]);
+        // Only a field with choices returns its value: it is a setting, not a secret.
+        return choices ? { key, saved: isSaved, choices, ...(isSaved ? { value: saved[key]! } : {}) } : { key, saved: isSaved };
+      });
       return {
         name: provider.name,
         fields,

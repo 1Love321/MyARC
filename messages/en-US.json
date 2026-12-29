@@ -887,7 +887,37 @@
     "householdOf": "Household membership: {type}",
     "householdMember": "Member",
     "householdRole": "Covered as",
-    "primary": "Primary member"
+    "primary": "Primary member",
+    "edit": "Edit license and ARRL details",
+    "editTitle": "License and ARRL details for {name}",
+    "callSignHelp": "As the FCC issued it, such as N0CALL. Leave empty if they have none.",
+    "chooseClass": "None",
+    "licenseExpiresHelp": "The date on the license.",
+    "arrlMemberLabel": "Is an ARRL member",
+    "arrlExpiresHelp": "Only for ARRL members. Leave empty for a life membership or if you don’t know it.",
+    "save": "Save details",
+    "cancel": "Cancel",
+    "saved": "Details saved",
+    "savedText": "The license and ARRL details for {name} are up to date.",
+    "errorTitle": "{count, plural, one {Fix this to save} other {Fix these to save}}",
+    "failed": "Nothing was saved",
+    "failedFix": "Your changes were not saved. Select Save details again; if it fails again, try later.",
+    "errors": {
+      "callSign": {
+        "invalid": "Enter a call sign of 3 to 12 letters, digits or /, like N0CALL.",
+        "taken": "Another person in the club has this call sign. Check it and try again."
+      },
+      "licenseClass": {
+        "unknown": "Choose a license class from the list."
+      },
+      "licenseExpiresOn": {
+        "invalid": "Enter the license expiry as a full date."
+      },
+      "arrlExpiresOn": {
+        "invalid": "Enter the ARRL expiry as a full date.",
+        "notMember": "Check “Is an ARRL member”, or leave “ARRL membership expires” empty."
+      }
+    }
   },
   "applicationFields": {
     "title": "Application questions",
@@ -961,6 +991,37 @@
   "paymentSettings": {
     "title": "Payments",
     "intro": "Connect the club's own payment processor accounts so members can pay dues and application fees online. Members enter their card details on the processor's page; MyARC never sees them.",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "webhookTitle": "Webhook address",
+    "webhookHelp": "Add this address as a webhook endpoint in your {provider} dashboard. A webhook is an automatic message: {provider} sends one to MyARC for each payment, refund and payout.",
+    "copy": "Copy {provider} webhook address",
+    "copied": "Webhook address copied.",
+    "copyFailed": "Couldn't copy. Select the address and copy it yourself.",
+    "webhookLocalTitle": "Only this computer can reach this address",
+    "webhookLocal": "The club's web address is still the local address MyARC was installed with, so {provider} can't send webhooks to it. Online payments need MyARC on a public web address; there is no screen to change it yet, so ask whoever installed MyARC.",
+    "keysTitle": "Keys",
+    "keysIntro": "Enter each key once. A saved key is never shown again; leave its field blank to keep it.",
+    "keySaved": "Saved.",
+    "keyNotSaved": "Not saved yet.",
+    "save": "Save {provider} keys",
+    "saving": "Saving…",
+    "saved": "{provider} keys saved. Test the connection to check that {provider} accepts them.",
+    "invalid": "Some keys need fixing",
+    "invalidFix": "Fix the keys listed here, then save again. Nothing was saved.",
+    "error": "The keys weren't saved",
+    "errorFix": "Something went wrong on the server. Try again; if it keeps happening, ask your administrator to check the server log.",
+    "forbidden": "Only people who can record payments can change these settings.",
+    "unknown": "MyARC doesn't know this payment processor. Reload the page and try again.",
+    "testTitle": "Test the connection",
+    "test": "Test {provider} connection",
+    "testing": "Testing…",
+    "testOk": "{provider} accepted the keys.",
+    "testFailed": "The connection test failed",
+    "testRejected": "{provider} refused the keys. Check them in your {provider} dashboard, then save them again.",
+    "testNotSaved": "Save every key first, then test the connection.",
+    "testUnreachable": "MyARC couldn't reach {provider}. Check that the server can reach the internet, then try again.",
+    "testOtherError": "{provider} answered with an error. Try again in a few minutes.",
     "feesTitle": "Processing fees",
     "feesIntro": "Each processor takes a fee from every payment. MyARC records the fee it actually charged with each payment; these notes say where to compare current rates.",
     "feeDate": "Note dated {date}.",
@@ -968,6 +1029,20 @@
     "providers": {
       "stripe": {
         "name": "Stripe",
+        "fields": {
+          "secretKey": {
+            "label": "Secret key",
+            "help": "From the API keys page of your Stripe dashboard: the secret key (starts with sk_) or a restricted key (starts with rk_).",
+            "error": "Enter a key that starts with sk_ or rk_."
+          },
+          "webhookSecret": {
+            "label": "Webhook signing secret",
+            "help": "Shown when you add the webhook address in Stripe; it starts with whsec_.",
+            "error": "Enter the signing secret that starts with whsec_."
+          }
+        },
+        "testIntro": "Checks the saved secret key with Stripe; save new keys first. The webhook signing secret is checked by each webhook Stripe sends.",
+        "rejected": "Stripe refused the secret key. Check that it is the account's secret key or a restricted key with read access to Balance, then save it again.",
         "fee": "Stripe charges a fee for each card payment. Check Stripe's current rates, and ask Stripe whether it offers a nonprofit rate.",
         "feeLink": "Stripe pricing"
       },
@@ -978,6 +1053,35 @@
       },
       "paypal": {
         "name": "PayPal",
+        "fields": {
+          "clientId": {
+            "label": "Client ID",
+            "help": "From the app you create under Apps & Credentials on PayPal's developer site, for the business account that should receive payments.",
+            "error": "Enter the client ID: letters, digits, dashes and underscores, at least 16 characters."
+          },
+          "clientSecret": {
+            "label": "Client secret",
+            "help": "Shown next to the client ID of the same app.",
+            "error": "Enter the client secret: letters, digits, dashes and underscores, at least 16 characters."
+          },
+          "webhookId": {
+            "label": "Webhook ID",
+            "help": "Shown in the app's Webhooks list after you add the webhook address, with the events CHECKOUT.ORDER.APPROVED, PAYMENT.CAPTURE.COMPLETED and PAYMENT.CAPTURE.REFUNDED.",
+            "error": "Enter the webhook ID: capital letters and digits only."
+          },
+          "environment": {
+            "label": "Payments go to",
+            "help": "Choose the sandbox only to try MyARC with PayPal's test accounts; no real money moves. The client ID and secret must come from the same place.",
+            "error": "Choose where payments go.",
+            "choices": {
+              "live": "The club's PayPal account (real payments)",
+              "sandbox": "PayPal sandbox (test payments only)"
+            }
+          }
+        },
+        "webhookHelp": "Add this address as a webhook of the club's app under Apps & Credentials on PayPal's developer site. A webhook is an automatic message: PayPal sends one to MyARC for each payment and refund.",
+        "testIntro": "Checks the saved client ID and secret with PayPal; save new keys first. The webhook ID is checked by each webhook PayPal sends.",
+        "rejected": "PayPal refused the client ID and secret. Check that both come from the same app, and that the environment matches it, then save them again.",
         "fee": "PayPal offers a lower rate to US charities it has confirmed as 501(c)(3) organizations. Check PayPal's current rates.",
         "feeLink": "PayPal fees"
       }

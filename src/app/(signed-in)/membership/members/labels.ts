@@ -2,7 +2,8 @@ import { getTranslations } from "next-intl/server";
 import type { LicenseClass, TermStatus } from "@/lib/membership";
 
 /**
- * Names for license classes and term statuses. The keys are literal so the message test can check them.
+ * Names for license classes and term statuses, and the edit page's message for each refusal of
+ * updateMemberRecord (by field and code). The keys are literal so the message test can check them.
  */
 export async function memberLabels() {
   const t = await getTranslations("members");
@@ -21,5 +22,13 @@ export async function memberLabels() {
     lapsed: t("statuses.lapsed"),
     cancelled: t("statuses.cancelled"),
   };
-  return { classes, statuses };
+  const errors: Record<string, string> = {
+    "callSign.invalid": t("errors.callSign.invalid"),
+    "callSign.taken": t("errors.callSign.taken"),
+    "licenseClass.unknown": t("errors.licenseClass.unknown"),
+    "licenseExpiresOn.invalid": t("errors.licenseExpiresOn.invalid"),
+    "arrlExpiresOn.invalid": t("errors.arrlExpiresOn.invalid"),
+    "arrlExpiresOn.notMember": t("errors.arrlExpiresOn.notMember"),
+  };
+  return { classes, statuses, errors };
 }

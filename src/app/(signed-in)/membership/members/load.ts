@@ -12,7 +12,11 @@ export async function loadMember(tx: ClubTransaction, clubId: string, viewerId: 
   const record = await getMemberRecord(tx, personId);
   if (!record) return null;
   const [found] = await tx.select({ name: person.name }).from(person).where(and(eq(person.clubId, clubId), eq(person.id, personId)));
-  const [terms, types] = await Promise.all([listMembershipTerms(tx, personId), listMembershipTypes(tx, { includeRetired: true })]);
+  const [terms, types, canManage] = await Promise.all([
+    listMembershipTerms(tx, personId),
+    listMembershipTypes(tx, { includeRetired: true }),
+    can(tx, viewerId, "membership.manage"),
+  ]);
   const [membership] = await tx
     .select({ householdId: householdMember.householdId })
     .from(householdMember)
@@ -31,6 +35,7 @@ export async function loadMember(tx: ClubTransaction, clubId: string, viewerId: 
   return {
     name: found!.name,
     record,
+    canManage,
     terms: terms.map((term) => ({ ...term, typeName: typeName(term.membershipTypeId) })),
     household: household && { typeName: typeName(household.membershipTypeId), members },
   };
