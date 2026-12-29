@@ -2,6 +2,7 @@
 // order matters: rate limit, size limit, signature over the raw bytes, and only then parse and
 // record. Nothing here logs a body, a header value or a credential. Server code only.
 import { withClub } from "../../db/index.ts";
+import { notifyApplicant } from "../membership/notify.ts";
 import { readSetting } from "../settings/index.ts";
 import { webhookUrlFor, type PaymentProvider } from "./provider.ts";
 import { PaymentRecordError, providerEvent, recordEvent, type ProviderEvent } from "./record.ts";
@@ -41,6 +42,8 @@ export type WebhookOptions = {
   clubId: () => Promise<string | null>;
   providers: Readonly<Record<string, PaymentProvider>>;
   allow?: (key: string) => boolean;
+  /** Tells an applicant their application was approved by this payment; notifyApplicant unless a test replaces it. */
+  notifyApproved?: (clubId: string, applicationId: string) => Promise<unknown>;
 };
 
 const empty = (status: number) => new Response(null, { status });
@@ -101,11 +104,15 @@ export async function handleWebhook(request: Request, providerName: string, opti
   } catch (error) {
     return failed("was verified but could not be read", error, 400);
   }
+  const approved: string[] = [];
   try {
-    await withClub(clubId, (tx) => recordEvent(tx, providerName, event));
-    return empty(200);
+    await withClub(clubId, (tx) => recordEvent(tx, providerName, event, { onApproved: (id) => approved.push(id) }));
   } catch (error) {
     // Not 2xx, so the processor sends it again later, such as a refund that arrived before its payment.
     return failed("was not recorded", error, error instanceof PaymentRecordError ? 409 : 500);
   }
+  // After the commit, as the approvals queue does. The payment is stored either way, so a failed email still answers 200.
+  const notify = options.notifyApproved ?? ((club: string, id: string) => notifyApplicant(club, id, "approved"));
+  for (const id of approved) await notify(clubId, id).catch((error: unknown) => failed("approved an application but the applicant could not be emailed", error, 200));
+  return empty(200);
 }
