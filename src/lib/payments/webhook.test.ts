@@ -165,8 +165,9 @@ describe("the payment webhook", () => {
     expect(JSON.stringify(row?.value)).not.toContain(secret);
   });
 
-  it("has no adapter registered yet, so the route answers 404 to every provider", () => {
-    expect(Object.keys(providers)).toEqual([]);
+  it("registers the Stripe adapter under its own name", () => {
+    expect(Object.keys(providers)).toEqual(["stripe"]);
+    expect(providers.stripe?.name).toBe("stripe");
   });
 });
 
