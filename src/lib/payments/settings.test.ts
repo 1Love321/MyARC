@@ -13,7 +13,7 @@ import { grantRole, seedDefaultRoles } from "@/lib/permissions";
 import { generateMasterKey } from "@/lib/secrets";
 import { getSetting, setSetting } from "@/lib/settings";
 import feeData from "./fee-guidance.json" with { type: "json" };
-import { feeGuidance, PaymentSettingsError, readPaymentSettings, savePaymentCredentials, testPaymentConnection } from "./settings.ts";
+import { feeGuidance, PaymentSettingsError, readPaymentSettings, saveManualInstructions, savePaymentCredentials, testPaymentConnection } from "./settings.ts";
 import { paypalProvider } from "./paypal.ts";
 import { setStripeEndpointForTests, stripeProvider } from "./stripe.ts";
 import { testProvider } from "./test-adapter.ts";
@@ -84,6 +84,7 @@ describe("reading payment settings", () => {
   it("lists each processor's keys as not saved, not connected, with its webhook address", async () => {
     expect(await read()).toEqual({
       addressIsLocal: false,
+      manualInstructions: "",
       providers: [
         { name: "stripe", fields: [{ key: "secretKey", saved: false, secret: true }, { key: "webhookSecret", saved: false, secret: true }], connected: false, webhookUrl: "https://members.example.org/api/payments/stripe/webhook" },
         { name: "test", fields: [{ key: "webhookSecret", saved: false, secret: true }], connected: false, webhookUrl: "https://members.example.org/api/payments/test/webhook" },
@@ -265,5 +266,25 @@ describe("a key with choices", () => {
     ]);
     expect(JSON.stringify(view)).not.toContain("SAMPLE-client");
     await setSetting(clubId, "payments.credentials", {});
+  });
+});
+
+describe("the instructions for paying by hand", () => {
+  const saveText = (personId: string, text: string) => withClub(clubId, (tx) => saveManualInstructions(tx, clubId, personId, text));
+  const textAudits = async () => (await audits()).filter((entry) => entry.targetId === "payments.manualInstructions");
+
+  it("saves the text trimmed, audited with the person and its value, and an unchanged save writes nothing", async () => {
+    await saveText(treasurer, "  Zelle to treasurer@example.org.  ");
+    expect((await read()).manualInstructions).toBe("Zelle to treasurer@example.org.");
+    const [entry] = await textAudits();
+    expect(entry).toMatchObject({ actor: treasurer, after: { value: "Zelle to treasurer@example.org." } });
+    await saveText(treasurer, "Zelle to treasurer@example.org.");
+    expect(await textAudits()).toHaveLength(1);
+  });
+
+  it("refuses text over 2,000 characters and anyone without finance.post, saving nothing", async () => {
+    expect(await saveError(saveText(treasurer, "x".repeat(2001)))).toMatchObject({ reason: "invalid", fields: ["manualInstructions"] });
+    expect(await saveError(saveText(member, "Pay me instead."))).toMatchObject({ reason: "forbidden" });
+    expect((await read()).manualInstructions).toBe("Zelle to treasurer@example.org.");
   });
 });

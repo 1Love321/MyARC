@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
 import feeGuidance from "../src/lib/payments/fee-guidance.json" with { type: "json" };
 import { setSetting } from "../src/lib/settings/index.ts";
-import { addMember, seedClub } from "./support/seed.ts";
+import { addMember, SAMPLE_PAYMENT_INSTRUCTIONS, seedClub } from "./support/seed.ts";
 import { signIn } from "./support/sign-in.ts";
 
 // WCAG 2.2 AA is the floor (ADR 0013). Sample keys only; no test calls a payment processor.
@@ -119,6 +119,20 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByRole("link", { name: p.backToList })).toHaveAttribute("href", "/admin/payments");
       await expectAccessible(page);
       await shot(page, "payment-settings-square", info.project.name, colorScheme);
+    });
+
+    test("the treasurer writes how to pay by Zelle, cash or check, and applicants are told", async ({ page }, info) => {
+      await signIn(page, await addMember(clubId, "treasurer"));
+      await page.goto("/admin/payments");
+      const field = page.getByRole("textbox", { name: p.manualLabel });
+      await field.fill(`  ${SAMPLE_PAYMENT_INSTRUCTIONS}  `);
+      await page.getByRole("button", { name: p.manualSave }).click();
+      await expect(page.getByRole("status").filter({ hasText: p.manualSaved })).toBeVisible();
+      await expectAccessible(page);
+      await shot(page, "payment-settings-instructions", info.project.name, colorScheme);
+      // Saved trimmed, and shown again on the next visit.
+      await page.reload();
+      await expect(page.getByRole("textbox", { name: p.manualLabel })).toHaveValue(SAMPLE_PAYMENT_INSTRUCTIONS);
     });
 
     test("the treasurer sees PayPal's keys and webhook address on its own page", async ({ page }) => {

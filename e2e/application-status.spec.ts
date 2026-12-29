@@ -8,7 +8,7 @@ import { approveApplication, changeApplicationStatus, createApplication, createM
 import { applicationStatusKey, applicationStatusUrl } from "../src/lib/membership/notify.ts";
 import { recordEvent } from "../src/lib/payments/index.ts";
 import { setSetting } from "../src/lib/settings/index.ts";
-import { seedClub } from "./support/seed.ts";
+import { SAMPLE_PAYMENT_INSTRUCTIONS as MANUAL, seedClub } from "./support/seed.ts";
 
 // WCAG 2.2 AA is the floor (ADR 0013). Sample data only. The applicant is signed out throughout.
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -57,8 +57,6 @@ const statusPath = async (id: string) => {
   const url = new URL(await applicationStatusUrl(clubId, id));
   return `${url.pathname}${url.search}`;
 };
-
-const MANUAL = "Zelle to treasurer@example.org, or bring cash or a check to any club meeting.";
 
 /** A payment for the application, as a verified webhook records it. */
 const pay = (applicationId: string, grossCents: number) =>

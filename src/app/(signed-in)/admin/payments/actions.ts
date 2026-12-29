@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { withClub } from "@/db";
-import { PaymentSettingsError, savePaymentCredentials, testPaymentConnection, type TestConnectionResult } from "@/lib/payments/settings";
+import { PaymentSettingsError, saveManualInstructions, savePaymentCredentials, testPaymentConnection, type TestConnectionResult } from "@/lib/payments/settings";
 import { viewer } from "../../viewer";
 
 export type SaveState =
@@ -37,4 +37,18 @@ export async function testKeys(_state: TestState, form: FormData): Promise<TestS
     at: Date.now(),
     ...(await testPaymentConnection(clubId, person.id, String(form.get("provider") ?? ""))),
   };
+}
+
+/** Saves the club's text on paying by Zelle, cash or check, which applicants read on their status page. */
+export async function saveInstructions(_state: SaveState, form: FormData): Promise<SaveState> {
+  const { clubId, person } = await viewer();
+  const at = Date.now();
+  try {
+    await withClub(clubId, (tx) => saveManualInstructions(tx, clubId, person.id, String(form.get("manualInstructions") ?? "")));
+  } catch (error) {
+    if (error instanceof PaymentSettingsError) return error.reason === "invalid" ? { status: "invalid", at, fields: error.fields } : { status: error.reason, at };
+    return { status: "error", at };
+  }
+  revalidatePath("/admin/payments");
+  return { status: "saved", at };
 }

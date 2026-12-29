@@ -228,3 +228,6 @@ export async function addFccLicense(callSign: string, name: string, licenseClass
 export async function applicationsFrom(clubId: string, email: string) {
   return (await withClub(clubId, (tx) => listApplications(tx))).filter((application) => application.email === email);
 }
+
+/** The club's instructions for paying by hand, the same in every test that writes them, since they share the club. */
+export const SAMPLE_PAYMENT_INSTRUCTIONS = "Zelle to treasurer@example.org, or bring cash or a check to any club meeting.";
