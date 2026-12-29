@@ -1,10 +1,10 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
-import { asc, eq } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { closeDb, getPool } from "./client.ts";
-import { migrate } from "./migrate.ts";
+import { getPool } from "./client.ts";
+import { useScratchDatabase } from "./scratch-database.ts";
 import { auditEntry, club, withClub } from "./index.ts";
 import { listClubIds } from "./operator.ts";
 import { GENESIS_HASH, hashEntry } from "../lib/audit/hash.ts";
@@ -14,6 +14,7 @@ import { verifyChain, verifyClub } from "../lib/audit/verify.ts";
 const run = promisify(execFile);
 const clubA = randomUUID();
 const clubB = randomUUID();
+let dropDatabase: (() => Promise<void>) | undefined;
 
 // Runs SQL as the connection role with the append-only triggers disabled, in one
 // transaction: ALTER TABLE holds an exclusive lock, so no other test sees them disabled.
@@ -48,19 +49,17 @@ function sample(n: number) {
   return { actor: "N0CALL", action: "member.update", targetType: "member", targetId: `m${n}`, before: { dues: n }, after: { dues: n + 1 } };
 }
 
+// A database of its own: the all-clubs check below reads every club, so in the shared
+// development database it would slow down with each run's leftover clubs (#152).
 beforeAll(async () => {
-  await migrate();
+  dropDatabase = await useScratchDatabase();
   for (const id of [clubA, clubB]) {
     await withClub(id, (tx) => tx.insert(club).values({ id, name: "Sample Club" }));
   }
 });
 
 afterAll(async () => {
-  for (const id of [clubA, clubB]) {
-    await withTriggersOff("delete from audit_entry where club_id = $1", [id]);
-    await withClub(id, (tx) => tx.delete(club).where(eq(club.id, id)));
-  }
-  await closeDb();
+  await dropDatabase?.();
 });
 
 describe("audit_entry", () => {
@@ -148,7 +147,8 @@ describe("pnpm audit:verify", () => {
     const { rows } = await getPool().query("select rolsuper or rolbypassrls as bypass from pg_roles where rolname = current_user");
     const result = await verifyCommand();
     if (rows[0].bypass) {
-      expect(await listClubIds()).toEqual(expect.arrayContaining([clubA, clubB]));
+      // Only this file's clubs: the run time must not grow with clubs earlier runs left (#152).
+      expect((await listClubIds()).toSorted()).toEqual([clubA, clubB].toSorted());
       expect(result.code).toBe(1);
       expect(result.output).toContain(`${clubA}: entry 6 follows a missing entry`);
       expect(result.output).toContain(`${clubB}: 2 entries, chain intact`);
