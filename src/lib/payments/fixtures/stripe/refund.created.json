@@ -1,0 +1,25 @@
+{
+  "id": "evt_SAMPLE_refund",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1796223600,
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": { "id": null, "idempotency_key": null },
+  "type": "refund.created",
+  "data": {
+    "object": {
+      "id": "re_SAMPLE",
+      "object": "refund",
+      "amount": 1000,
+      "currency": "usd",
+      "created": 1796223500,
+      "charge": "ch_SAMPLE",
+      "payment_intent": "pi_SAMPLE",
+      "balance_transaction": "txn_SAMPLE_refund",
+      "metadata": {},
+      "reason": "requested_by_customer",
+      "status": "succeeded"
+    }
+  }
+}
