@@ -62,9 +62,11 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByText(p.providers.paypal.fee)).toContainText("501(c)(3)");
       // Each registered processor links to its own page and says whether it is connected.
       const processors = page.getByRole("region", { name: p.processorsTitle });
-      // The saving test below may connect Stripe meanwhile, so only Square's status is fixed here.
-      await expect(processors.getByRole("link", { name: linkTo(stripe.name) })).toBeVisible();
-      await expect(processors.getByRole("listitem").filter({ hasText: p.setUp.replace("{provider}", square.name) })).toContainText(p.notConnected);
+      // Each links to its own page with its status; the saving test below may connect them meanwhile, so either status is right.
+      for (const name of [stripe.name, p.providers.paypal.name, square.name]) {
+        await expect(processors.getByRole("link", { name: linkTo(name) })).toBeVisible();
+        await expect(processors.getByRole("listitem").filter({ hasText: new RegExp(linkTo(name).source.slice(1, -1)) })).toContainText(new RegExp(`${p.connected}|${p.notConnected}`));
+      }
       await expect(page.getByRole("button", { name: withName(p.save) })).toHaveCount(0);
       await expectAccessible(page);
       await shot(page, "payment-settings", info.project.name, colorScheme);
@@ -78,7 +80,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page).toHaveURL(/\/admin\/payments\/stripe$/);
       await expect(page.getByRole("heading", { level: 1, name: stripe.name })).toBeVisible();
       await expect(page.getByText(`${origin}/api/payments/stripe/webhook`, { exact: true })).toBeVisible();
-      await expect(page.getByRole("button", { name: p.copy })).toBeVisible();
+      await expect(page.getByRole("button", { name: withName(p.copy) })).toBeVisible();
       // The tests' club address is localhost, which Stripe can't reach.
       await expect(page.getByText(p.webhookLocalTitle)).toBeVisible();
       await expect(secretField(page)).toHaveValue("");
@@ -104,11 +106,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.goto("/admin/payments/square");
       await expect(page.getByRole("heading", { level: 1, name: square.name })).toBeVisible();
       await expect(page.getByText(`${origin}/api/payments/square/webhook`, { exact: true })).toBeVisible();
-      for (const field of Object.values(square.fields)) await expect(page.getByLabel(field.label, { exact: true })).toHaveValue("");
+      const sf = square.fields;
+      for (const field of [sf.accessToken, sf.locationId, sf.webhookSignatureKey]) await expect(page.getByLabel(field.label, { exact: true })).toHaveValue("");
+      // Where payments go is a choice, not a typed key.
+      await expect(page.getByRole("button", { name: new RegExp(sf.environment.label) })).toBeVisible();
       await expect(page.getByText(square.testIntro)).toBeVisible();
       await expect(page).toHaveTitle(new RegExp(`^${p.providerTitle.replace("{provider}", square.name)}`));
-      // The location ID and environment aren't secret, so they show as they are typed; the token and signature key don't.
-      await expect(page.getByLabel(square.fields.environment.label, { exact: true })).toHaveAttribute("type", "text");
+      // The location ID isn't secret, so it shows as it is typed; the token and signature key don't.
       await expect(page.getByLabel(square.fields.locationId.label, { exact: true })).toHaveAttribute("type", "text");
       await expect(page.getByLabel(square.fields.accessToken.label, { exact: true })).toHaveAttribute("type", "password");
       await expect(page.getByRole("button", { name: p.save.replace("{provider}", square.name) })).toBeVisible();
@@ -117,10 +121,21 @@ for (const colorScheme of ["light", "dark"] as const) {
       await shot(page, "payment-settings-square", info.project.name, colorScheme);
     });
 
+    test("the treasurer sees PayPal's keys and webhook address on its own page", async ({ page }) => {
+      await signIn(page, await addMember(clubId, "treasurer"));
+      await page.goto("/admin/payments/paypal");
+      await expect(page.getByRole("heading", { level: 1, name: p.providers.paypal.name })).toBeVisible();
+      const pf = p.providers.paypal.fields;
+      for (const field of [pf.clientId, pf.clientSecret, pf.webhookId]) await expect(page.getByLabel(field.label, { exact: true })).toHaveValue("");
+      await expect(page.getByRole("button", { name: new RegExp(pf.environment.label) })).toBeVisible();
+      await expect(page.getByText(`${origin}/api/payments/paypal/webhook`, { exact: true })).toBeVisible();
+      await expectAccessible(page);
+    });
+
     test("someone without finance.post gets no menu item and no page", async ({ page }) => {
       await signIn(page, await addMember(clubId));
       await expect(page.getByRole("link", { name: messages.nav.payments, includeHidden: true })).toHaveCount(0);
-      for (const path of ["/admin/payments", "/admin/payments/stripe", "/admin/payments/square"]) {
+      for (const path of ["/admin/payments", "/admin/payments/stripe", "/admin/payments/square", "/admin/payments/paypal"]) {
         const response = await page.goto(path);
         expect(response?.status()).toBe(404);
       }
@@ -140,7 +155,7 @@ test("the treasurer saves Stripe's keys once and never sees them again", async (
 
   // The webhook address copies with one press.
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.getByRole("button", { name: p.copy }).click();
+  await page.getByRole("button", { name: withName(p.copy) }).click();
   await expect(page.getByRole("status").filter({ hasText: p.copied })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/api/payments/stripe/webhook`);
 
@@ -177,5 +192,45 @@ test("the treasurer saves Stripe's keys once and never sees them again", async (
   await expect(page.getByRole("listitem").filter({ hasText: p.change.replace("{provider}", stripe.name) })).toContainText(p.connected);
   await expect(page.getByRole("listitem").filter({ hasText: p.setUp.replace("{provider}", square.name) })).toContainText(p.notConnected);
   await expect(page).toHaveTitle(new RegExp(`^${p.title}`));
+
+  // PayPal: a key in the wrong format or no choice of account saves nothing and names each field.
+  await page.goto("/admin/payments/paypal");
+  const pf = p.providers.paypal.fields;
+  const savePayPal = page.getByRole("button", { name: p.save.replaceAll("{provider}", p.providers.paypal.name) });
+  await page.getByLabel(pf.clientId.label, { exact: true }).fill("short");
+  await savePayPal.click();
+  await expect(page.getByRole("alert").filter({ hasText: p.invalid })).toBeVisible();
+  await expect(page.getByText(pf.clientId.error)).toBeVisible();
+  await expect(page.getByText(pf.environment.error)).toBeVisible();
+  await expectAccessible(page);
+  await shot(page, "payment-settings-paypal-invalid", info.project.name, "light");
+
+  // Valid keys and the sandbox save; the choice of account stays visible, the secrets don't.
+  await page.getByLabel(pf.clientId.label, { exact: true }).fill("SAMPLE-client-id-N0CALL");
+  await page.getByLabel(pf.clientSecret.label, { exact: true }).fill("SAMPLE-client-secret-N0CALL");
+  await page.getByLabel(pf.webhookId.label, { exact: true }).fill("1SAMPLE0WEBHOOK0ID");
+  await page.getByRole("button", { name: new RegExp(pf.environment.label) }).click();
+  await page.getByRole("option", { name: pf.environment.choices.sandbox }).click();
+  await savePayPal.click();
+  await expect(page.getByRole("status").filter({ hasText: p.saved.replaceAll("{provider}", p.providers.paypal.name) })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(p.connected, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: new RegExp(pf.environment.label) })).toContainText(pf.environment.choices.sandbox);
+  expect(await page.content()).not.toContain("SAMPLE-client-secret");
+  await expectAccessible(page);
+
+  // Square: its choice of account is a list too, and saving it with valid keys connects Square.
+  await page.goto("/admin/payments/square");
+  const sf = square.fields;
+  await page.getByLabel(sf.accessToken.label, { exact: true }).fill("EAAAsample-access-token-N0CALL-0000000001");
+  await page.getByLabel(sf.locationId.label, { exact: true }).fill("LSAMPLE0LOCATION");
+  await page.getByLabel(sf.webhookSignatureKey.label, { exact: true }).fill("SAMPLE-signature-key-N0CALL");
+  await page.getByRole("button", { name: new RegExp(sf.environment.label) }).click();
+  await page.getByRole("option", { name: sf.environment.choices.sandbox }).click();
+  await page.getByRole("button", { name: p.save.replaceAll("{provider}", square.name) }).click();
+  await expect(page.getByRole("status").filter({ hasText: p.saved.replaceAll("{provider}", square.name) })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(p.connected, { exact: true })).toBeVisible();
+  expect(await page.content()).not.toContain("EAAAsample");
   await setSetting(clubId, "payments.credentials", {});
 });

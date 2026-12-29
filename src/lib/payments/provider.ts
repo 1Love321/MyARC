@@ -5,8 +5,13 @@ import type { ProviderEvent } from "./record.ts";
 /** The keys a club saved for one processor in the payments.credentials secret setting. */
 export type ProviderCredentials = Readonly<Record<string, string>>;
 
-/** One key an adapter needs and the format a value must have; `secret: false` for one the screen may show as it is typed (still never shown once saved). */
-export type CredentialField = { key: string; pattern: RegExp; secret?: false };
+/**
+ * One key an adapter needs, and the format a value must have. A field with choices is a setting
+ * rather than a secret (such as a test or live account): the settings screen offers the choices
+ * and shows the saved one. `secret: false` marks a key the screen may show as it is typed, such as
+ * Square's location ID (still never shown once saved).
+ */
+export type CredentialField = { key: string; pattern: RegExp; choices?: readonly string[]; secret?: false };
 
 /** The processor accepted the keys, refused them, couldn't be reached (or had a fault), or answered with another error. */
 export type ConnectionTest = { ok: true } | { ok: false; reason: "rejected" | "unreachable" | "failed" };
