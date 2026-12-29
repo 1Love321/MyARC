@@ -160,7 +160,8 @@
       "tooFast": "That was sent very quickly. Wait a few seconds, then send it again.",
       "rateLimited": "Too many applications have come from your connection in the last hour. Try again later.",
       "closed": "The club isn't taking applications online right now. Nothing was sent.",
-      "network": "Your application couldn't be sent. Check your connection and send it again: your answers are still here."
+      "network": "Your application couldn't be sent. Check your connection and send it again: your answers are still here.",
+      "retired": "That membership type is no longer offered. Load this page again to see the types on offer: nothing was sent."
     },
     "type": "Membership type",
     "typeDetails": "{price}. {term}.",
@@ -193,7 +194,8 @@
       "name": "Enter your name.",
       "email": "Enter an email address with a domain, such as n0call@example.org.",
       "licenseClass": "Choose a license class, or No license.",
-      "licenseExpiresOn": "Enter the date as year, month and day, such as 2030-06-30, or leave it empty."
+      "licenseExpiresOn": "Enter the date as year, month and day, such as 2030-06-30, or leave it empty.",
+      "tooLong": "This is too long. Shorten it to 200 characters for a name, or 254 for an email address."
     }
   },
   "email": {

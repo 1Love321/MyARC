@@ -39,6 +39,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("a visitor applies by keyboard alone", async ({ page }, info) => {
       const typeName = `Join ${run} ${info.project.name} ${colorScheme}`;
       await addMembershipType(clubId, { name: typeName, priceCents: 2500, eligibilityNotes: "Anyone interested in radio." });
+      await addMembershipType(clubId, { name: `${typeName} retired`, retired: true });
       const email = `join-${run}-${info.project.name}-${colorScheme}@example.org`.toLowerCase();
       // Each test has its own address, so the per-address limit never counts another test's applications.
       await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${(colorScheme === "light" ? 10 : 20) + (info.project.name === "phone" ? 1 : 0)}` });
@@ -47,20 +48,25 @@ for (const colorScheme of ["light", "dark"] as const) {
       // The form is a client component: wait until it can take a press.
       await page.waitForLoadState("networkidle");
       await expect(page).toHaveTitle(fill(j.pageTitle, { clubName }));
+      // The club's branding, as on the sign-in page.
+      await expect(page.getByRole("banner").getByText(clubName)).toBeVisible();
       await expect(page.getByRole("heading", { level: 1, name: j.steps.type })).toBeVisible();
       await expect(page.getByText(fill(j.progress, { step: "1", total: "3" }))).toBeVisible();
 
       // Continue without a choice: the summary and the group name the problem.
-      await continueButton(page).click();
+      await continueButton(page).press("Enter");
       await expect(page.getByRole("alert").getByText(j.errors.type)).toBeVisible();
       await expect(page.getByRole("radiogroup", { name: j.type })).toHaveAttribute("aria-invalid", "true");
       await expectAccessible(page);
 
-      // Each type shows its price, term and who can apply; choose one by keyboard alone.
+      // Each offered type shows its price, term and who can apply; a retired one isn't listed.
       const option = page.getByRole("radio", { name: escaped(typeName) });
-      await expect(option).toHaveAccessibleName(/\$25\.00\. .*Who can apply: Anyone interested in radio\./);
-      await option.focus();
-      await page.keyboard.press("Space");
+      await expect(option).toHaveAccessibleName(`${typeName} $25.00. Calendar year. Who can apply: Anyone interested in radio.`);
+      await expect(page.getByRole("radio", { name: escaped(`${typeName} retired`) })).toHaveCount(0);
+      // By keyboard alone: Tab into the group, arrow to the type.
+      await continueButton(page).focus();
+      await page.keyboard.press("Shift+Tab");
+      for (let i = 0; i < 100 && !(await option.isChecked()); i++) await page.keyboard.press("ArrowDown");
       await expect(option).toBeChecked();
       await expect(page.getByRole("radiogroup", { name: j.type })).not.toHaveAttribute("aria-invalid", "true");
       await expectAccessible(page);
@@ -79,6 +85,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("textbox", { name: j.name, exact: true }).fill("Pat Sample");
       await page.getByRole("textbox", { name: j.email }).fill(email);
       await page.getByRole("textbox", { name: j.licenseExpiresOn }).fill("2034-05-01");
+      // The license class by keyboard: open the list, pick General.
+      await page.getByRole("button", { name: escaped(j.licenseClass) }).focus();
+      await page.keyboard.press("Enter");
+      await page.getByRole("option", { name: "General" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("button", { name: escaped(j.licenseClass) })).toContainText("General");
       await expectAccessible(page);
       await shot(page, "join-details", info.project.name, colorScheme);
       await continueButton(page).press("Enter");
@@ -86,6 +98,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByRole("heading", { level: 1, name: j.steps.check })).toBeFocused();
       await expect(page.locator("dd.ma-callsign")).toHaveText("N0CALL");
       await expect(page.getByText("May 1, 2034")).toBeVisible();
+      // Change a detail, and Continue goes straight back to Check your answers.
+      await page.getByRole("button", { name: fill(j.changeLabel, { field: j.name }) }).press("Enter");
+      await expect(page.getByRole("heading", { level: 1, name: j.steps.details })).toBeFocused();
+      await page.getByRole("textbox", { name: j.name, exact: true }).fill("Pat Q Sample");
+      await continueButton(page).press("Enter");
+      await expect(page.getByRole("heading", { level: 1, name: j.steps.check })).toBeFocused();
+      await expect(page.getByText("Pat Q Sample")).toBeVisible();
       await expectAccessible(page);
       await shot(page, "join-check", info.project.name, colorScheme);
       // A person takes a few seconds; the spam check refuses a form sent faster than that.
@@ -98,7 +117,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await shot(page, "join-sent", info.project.name, colorScheme);
       // The server looked the call sign up for the approver's note, whatever the browser sent.
       const [stored] = await applicationsFrom(clubId, email);
-      expect(stored).toMatchObject({ name: "Pat Sample", callSign: "N0CALL", licenseLookup: "found", status: "waiting_for_payment", priceCents: 2500 });
+      expect(stored).toMatchObject({ name: "Pat Q Sample", callSign: "N0CALL", licenseClass: "General", licenseLookup: "found", status: "waiting_for_payment", priceCents: 2500 });
     });
   });
 }

@@ -32,7 +32,7 @@ export default async function JoinPage() {
     ? await withClub(branding.clubId, async (tx) => {
         if (!(await isModuleOn(tx, "membership"))) return [];
         const list = await listMembershipTypes(tx);
-        return Promise.all(
+        const types = await Promise.all(
           list.map(async (type) => ({
             id: type.id,
             name: type.name,
@@ -45,6 +45,8 @@ export default async function JoinPage() {
             fields: (await listApplicationFields(tx, type.id)).map(({ id, label, helpText, kind, choices, required }) => ({ id, label, helpText, kind, choices, required })),
           })),
         );
+        // Until the form asks the club's questions, a type with a required one can't be applied for here.
+        return types.filter((type) => !type.fields.some((field) => field.required));
       })
     : [];
   return (

@@ -9,6 +9,9 @@ import {
   submitJoinApplication,
 } from "@/lib/membership";
 
+/** The FCC operator classes, by the names the form offers and lookupCallSign returns. */
+const LICENSE_CLASS_NAMES = ["Technician", "General", "Amateur Extra", "Advanced", "Novice", "Technician Plus"];
+
 export type JoinInput = {
   membershipTypeId: string;
   callSign: string;
@@ -37,6 +40,8 @@ export async function sendApplication(given: JoinInput): Promise<JoinResult> {
   if (spam === "honeypot") return { ok: true, emailed: true };
   if (spam === "expired") return { ok: false, field: "form", code: "expired", token: joinFormToken() };
   if (spam !== "ok") return { ok: false, field: "form", code: spam };
+  // The form offers the FCC's class names only; anything else is refused rather than stored.
+  if (text(input.licenseClass) && !LICENSE_CLASS_NAMES.includes(text(input.licenseClass))) return { ok: false, field: "licenseClass", code: "unknown" };
   try {
     const { emailed } = await submitJoinApplication(clubId, {
       membershipTypeId: text(input.membershipTypeId),

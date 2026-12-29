@@ -17,7 +17,7 @@ export type JoinType = {
 type Detail = "callSign" | "name" | "email" | "licenseClass" | "licenseExpiresOn";
 type Problem = { field: string; code: string; fixed?: boolean };
 type StepKey = "type" | "details" | "check";
-type Failure = "expired" | "tooFast" | "rateLimited" | "closed" | "network";
+type Failure = "expired" | "tooFast" | "rateLimited" | "closed" | "network" | "retired";
 
 const DETAILS: Detail[] = ["callSign", "name", "email", "licenseClass", "licenseExpiresOn"];
 const CLASSES = ["Technician", "General", "Amateur Extra", "Advanced", "Novice", "Technician Plus"];
@@ -54,6 +54,8 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
   const heading = useRef<HTMLHeadingElement>(null);
   const summary = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
+  // Counts moves, so the same failure twice still moves focus back to the summary.
+  const [moves, setMoves] = useState(0);
 
   const type = types.find((candidate) => candidate.id === typeId);
   const steps: StepKey[] = ["type", "details", "check"];
@@ -67,22 +69,25 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
     if (!moved.current) return;
     moved.current = false;
     (errors.length || failure ? summary.current : heading.current)?.focus();
-  }, [step, errors, failure, sent]);
+  }, [step, errors, failure, sent, moves]);
 
   const go = (next: number, nextErrors: Problem[] = []) => {
     moved.current = true;
+    setMoves((n) => n + 1);
     setStep(next);
     setErrors(nextErrors);
     setFailure("");
   };
   const fail = (reason: Failure) => {
     moved.current = true;
+    setMoves((n) => n + 1);
     setFailure(reason);
   };
   // A field's error goes once the applicant changes it; the summary stays until the next Continue.
   const clear = (field: string) => setErrors((all) => all.map((e) => (e.field === field ? { ...e, fixed: true } : e)));
   const message = ({ field, code }: Problem) => {
     if (field === TYPE_FIELD) return text.errors.type;
+    if (code === "tooLong" && (field === "name" || field === "email")) return text.errors.tooLong;
     return DETAILS.includes(field as Detail) ? text.errors[field as Detail] : code;
   };
   const labelOf = (field: string) => (field === TYPE_FIELD ? text.type : DETAILS.includes(field as Detail) ? text[field as Detail] : field);
@@ -93,7 +98,9 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
     if (key === "details") {
       if (details.callSign.trim() && !CALL_SIGN.test(details.callSign.trim())) problems.push({ field: "callSign", code: "invalid" });
       if (!details.name.trim()) problems.push({ field: "name", code: "required" });
-      if (!EMAIL.test(details.email.trim())) problems.push({ field: "email", code: "invalid" });
+      else if (details.name.trim().length > 200) problems.push({ field: "name", code: "tooLong" });
+      if (details.email.trim().length > 254) problems.push({ field: "email", code: "tooLong" });
+      else if (!EMAIL.test(details.email.trim())) problems.push({ field: "email", code: "invalid" });
       if (details.licenseExpiresOn.trim() && !DATE.test(details.licenseExpiresOn.trim())) problems.push({ field: "licenseExpiresOn", code: "notDate" });
     }
     return problems;
@@ -116,6 +123,8 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
         return setSent({ emailed: result.emailed });
       }
       if (result.token) token.current = result.token;
+      // A type retired since the page loaded can't be chosen again here: the page must be loaded again.
+      if (result.field === TYPE_FIELD && result.code === "retired") return fail("retired");
       const problems = [{ field: result.field, code: result.code }];
       const first = problems.map((p) => stepOf(p.field)).find((index) => index >= 0);
       if (first === undefined) return fail(result.field === "form" ? (result.code as Failure) : "closed");
