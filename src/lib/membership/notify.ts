@@ -3,7 +3,7 @@
 // only, because the worker runs the approver job without the @/ alias.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { sql } from "drizzle-orm";
-import type { ClubTransaction } from "../../db/index.ts";
+import { withClub, type ClubTransaction } from "../../db/index.ts";
 import { EmailNotConfiguredError, sendEmail, type EmailTemplate } from "../email/index.ts";
 import { scheduleJob, type JobHandler, type RetryPolicy } from "../jobs/index.ts";
 import { deriveKey } from "../secrets/index.ts";
@@ -36,7 +36,11 @@ export async function applicationStatusUrl(clubId: string, applicationId: string
   return url.toString();
 }
 
-/** Email addresses of everyone holding membership.approve: directly, or through a position they hold today. */
+/**
+ * Email addresses of everyone holding membership.approve: granted to them, or to a position they
+ * hold today, counted as `can` and heldPositions count them. Committee grants join once committees
+ * register a subject source. Lower-cased and without repeats.
+ */
 export async function approverEmails(tx: ClubTransaction): Promise<string[]> {
   const { rows } = await tx.execute<{ email: string }>(sql`
     with club as (select nullif(current_setting('app.club_id', true), '')::uuid as id),
@@ -58,35 +62,51 @@ export async function approverEmails(tx: ClubTransaction): Promise<string[]> {
 }
 
 /**
- * Emails approvers once about each application waiting for approval and not yet announced, then
- * marks it. Returns how many were announced. With no email set up, or no approver with an email
- * address, it announces nothing, so they go out once there is.
+ * Emails approvers once about each application waiting for approval and not yet announced.
+ * Each application is marked in its own committed transaction before its email is queued, and
+ * unmarked if queueing fails, because the job queue commits on its own connection: an email is
+ * never queued for a mark that later rolls back, so no application is announced twice. With the
+ * membership module off, no email set up or no approver with an address, nothing is announced and
+ * applications wait for later. Returns how many were announced.
  */
-export async function notifyApprovers(tx: ClubTransaction, clubId: string): Promise<number> {
-  const { rows } = await tx.execute<{ id: string; name: string; type: string }>(sql`
-    select a.id, a.name, t.name as type from application a
-    join membership_type t on t.club_id = a.club_id and t.id = a.membership_type_id
-    where a.club_id = ${clubId} and a.status = 'waiting_for_approval' and a.approvers_notified_at is null
-    order by a.submitted_at, a.id
-    for update of a skip locked`);
-  if (rows.length === 0) return 0;
-  const to = await approverEmails(tx);
-  if (to.length === 0) return 0;
-  const clubName = await clubNameOf(tx, clubId);
-  const address = await readSetting(tx, clubId, "club.address");
+export async function notifyApprovers(clubId: string): Promise<number> {
+  const setup = await withClub(clubId, async (tx) => {
+    const switches = await readSetting(tx, clubId, "club.modules");
+    if (switches.membership === false) return null;
+    const to = await approverEmails(tx);
+    return to.length ? { to, clubName: await clubNameOf(tx, clubId), address: await readSetting(tx, clubId, "club.address") } : null;
+  });
+  if (!setup) return 0;
   let sent = 0;
-  for (const row of rows) {
-    // Marked first: if queueing the email fails, the job's transaction rolls this back and it retries.
-    await tx.execute(sql`update application set approvers_notified_at = now() where club_id = ${clubId} and id = ${row.id}`);
-    const queueUrl = new URL(`/membership/approvals/${row.id}`, address).toString();
-    const queued = await queue(clubId, { to, template: "applicationWaiting", values: { clubName, applicantName: row.name, typeName: row.type, queueUrl } });
-    if (!queued) {
-      await tx.execute(sql`update application set approvers_notified_at = null where club_id = ${clubId} and id = ${row.id}`);
-      return sent;
+  for (;;) {
+    const next = await withClub(clubId, async (tx) => {
+      const { rows } = await tx.execute<{ id: string; name: string; type: string }>(sql`
+        select a.id, a.name, t.name as type from application a
+        join membership_type t on t.club_id = a.club_id and t.id = a.membership_type_id
+        where a.club_id = ${clubId} and a.status = 'waiting_for_approval' and a.approvers_notified_at is null
+        order by a.submitted_at, a.id
+        limit 1
+        for update of a skip locked`);
+      const row = rows[0];
+      if (row) await tx.execute(sql`update application set approvers_notified_at = now() where club_id = ${clubId} and id = ${row.id}`);
+      return row;
+    });
+    if (!next) return sent;
+    const queueUrl = new URL(`/membership/approvals/${next.id}`, setup.address).toString();
+    const values = { clubName: setup.clubName, applicantName: next.name, typeName: next.type, queueUrl };
+    // One email per approver, so no approver sees the others' addresses. Once any is queued the
+    // mark stays, so a failure part-way never sends the first ones twice.
+    let queued = false;
+    try {
+      for (const to of setup.to) queued = (await queue(clubId, { to, template: "applicationWaiting", values })) || queued;
+    } finally {
+      if (!queued) {
+        await withClub(clubId, (tx) => tx.execute(sql`update application set approvers_notified_at = null where club_id = ${clubId} and id = ${next.id}`));
+      }
     }
+    if (!queued) return sent;
     sent++;
   }
-  return sent;
 }
 
 /** What the applicant hears about: a request for information, a message, or the decision. */
@@ -98,14 +118,22 @@ const APPLICANT_TEMPLATES: Record<ApplicantNotice, EmailTemplate> = {
   rejected: "applicationRejected",
 };
 
-/** Emails the applicant a link to their status page. False, sending nothing, when the club has no email set up. */
-export async function notifyApplicant(tx: ClubTransaction, clubId: string, applicationId: string, notice: ApplicantNotice): Promise<boolean> {
-  const { rows } = await tx.execute<{ name: string; email: string }>(
-    sql`select name, email from application where club_id = ${clubId} and id = ${applicationId}`,
-  );
-  const applicant = rows[0];
-  if (!applicant) return false;
-  const values = { clubName: await clubNameOf(tx, clubId), name: applicant.name, statusUrl: await applicationStatusUrl(clubId, applicationId) };
+/**
+ * Emails the applicant a link to their status page. Call it after the change it reports has
+ * committed: the email is queued at once, on the queue's own connection. False, sending nothing,
+ * when the club has no email set up or the application isn't the club's.
+ */
+export async function notifyApplicant(clubId: string, applicationId: string, notice: ApplicantNotice): Promise<boolean> {
+  if (!UUID.test(applicationId)) return false;
+  const found = await withClub(clubId, async (tx) => {
+    const { rows } = await tx.execute<{ name: string; email: string }>(
+      sql`select name, email from application where club_id = ${clubId} and id = ${applicationId}`,
+    );
+    return rows[0] && { ...rows[0], clubName: await clubNameOf(tx, clubId) };
+  });
+  if (!found) return false;
+  const applicant = found;
+  const values = { clubName: found.clubName, name: applicant.name, statusUrl: await applicationStatusUrl(clubId, applicationId) };
   return queue(clubId, { to: applicant.email, template: APPLICANT_TEMPLATES[notice], values });
 }
 
@@ -125,11 +153,11 @@ async function queue(clubId: string, email: Parameters<typeof sendEmail>[1]): Pr
 }
 
 /** The worker's handler: announces the club's waiting applications. */
-export const notifyApproversJob: JobHandler<unknown> = async ({ clubId, tx }) => {
-  await notifyApprovers(tx, clubId);
+export const notifyApproversJob: JobHandler<unknown> = async ({ clubId }) => {
+  await notifyApprovers(clubId);
 };
 
-/** Schedules the approver emails for a club every 2 minutes. */
+/** Schedules the approver emails for a club every 2 minutes; scheduling again changes nothing. */
 export async function scheduleApproverEmails(clubId: string): Promise<void> {
   await scheduleJob(clubId, NOTIFY_APPROVERS_JOB, NOTIFY_APPROVERS_CRON, {});
 }
