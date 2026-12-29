@@ -1,7 +1,7 @@
 // The roster and who sees which of its fields (P1-17, P1-18, docs/specs/roster.md). Every function
 // runs inside the caller's withClub transaction; queries filter on the club too.
 import { and, eq, sql, type SQL } from "drizzle-orm";
-import { rosterPreference, type ClubTransaction } from "@/db";
+import { person, rosterPreference, type ClubTransaction } from "@/db";
 import { recordAudit } from "@/lib/audit";
 import { can } from "@/lib/permissions";
 import { readSetting, SettingValueError, writeSetting } from "@/lib/settings";
@@ -82,6 +82,45 @@ export async function setRosterPreference(tx: ClubTransaction, actor: string, pe
     targetType: "roster_preference",
     targetId: personId,
     before: Object.fromEntries(changed.map((key) => [key, before[key]])),
+    after: Object.fromEntries(changed.map((key) => [key, next[key]])),
+  });
+}
+
+export type MemberContact = { phone: string | null; address: string | null };
+export const MAX_PHONE_LENGTH = 40;
+export const MAX_ADDRESS_LENGTH = 500;
+
+/**
+ * Changes a person's phone and address (free text the roster shows), with one audit entry of what
+ * changed. Text is trimmed, an empty value is none, and an address keeps its line breaks as \n.
+ */
+export async function updateMemberContact(tx: ClubTransaction, actor: string, personId: string, changes: Partial<MemberContact>): Promise<void> {
+  const clubId = await currentClub(tx);
+  await assertPerson(tx, clubId, personId);
+  const clean = (field: keyof MemberContact, max: number): string | null => {
+    const value = changes[field];
+    if (value !== null && value !== undefined && typeof value !== "string") fail(field, "invalid", "Must be text");
+    const text = (value ?? "").replace(/\r\n?/g, "\n").trim();
+    if (text.length > max) fail(field, "tooLong", `At most ${max} characters`);
+    return text || null;
+  };
+  const [before] = await tx
+    .select({ phone: person.phone, address: person.address })
+    .from(person)
+    .where(and(eq(person.clubId, clubId), eq(person.id, personId)))
+    .for("update");
+  const next = { ...before! };
+  if ("phone" in changes) next.phone = clean("phone", MAX_PHONE_LENGTH);
+  if ("address" in changes) next.address = clean("address", MAX_ADDRESS_LENGTH);
+  const changed = (["phone", "address"] as const).filter((key) => next[key] !== before![key]);
+  if (!changed.length) return;
+  await tx.update(person).set(next).where(and(eq(person.clubId, clubId), eq(person.id, personId)));
+  await recordAudit(tx, {
+    actor,
+    action: "memberContact.update",
+    targetType: "person",
+    targetId: personId,
+    before: Object.fromEntries(changed.map((key) => [key, before![key]])),
     after: Object.fromEntries(changed.map((key) => [key, next[key]])),
   });
 }

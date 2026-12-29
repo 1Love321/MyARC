@@ -71,3 +71,15 @@
 .problem {
   display: block;
 }
+
+/* An address keeps the line breaks it was typed with. */
+.contactValue {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* "Hidden from other members" on its own line under the value. */
+.hiddenNote {
+  display: block;
+  white-space: normal;
+}
