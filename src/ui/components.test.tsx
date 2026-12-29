@@ -29,6 +29,15 @@ describe("TextField", () => {
     expect(errorId).toBeTruthy();
     expect(/aria-describedby="([^"]+)"/.exec(html)?.[1]).toContain(errorId);
   });
+
+  it("renders a labelled text area for several lines with multiline", () => {
+    const props = { label: "Message" };
+    const html = renderToStaticMarkup(<TextField {...props} multiline />);
+    expect(html).toMatch(/<textarea[^>]*class="ma-input ma-textarea"[^>]*rows="5"/);
+    expect(html).not.toContain("<input");
+    const id = /<textarea[^>]*id="([^"]+)"/.exec(html)?.[1];
+    expect(html).toContain(`for="${id}"`);
+  });
 });
 
 describe("src/ui/components.css", () => {

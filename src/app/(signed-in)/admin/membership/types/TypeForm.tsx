@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
-import { PRORATION_RULES, RENEWAL_MODELS } from "@/db/schema/membership-values";
+import { APPROVAL_MODES, PRORATION_RULES, RENEWAL_MODELS } from "@/db/schema/membership-values";
 import { formatCalendarDate, formatMoney } from "@/lib/format";
 import { termFor } from "@/lib/membership/rules";
 import { Alert, Button, Checkbox, ConfirmDialog, Select, TextField } from "@/ui";
@@ -20,10 +20,11 @@ const ID = {
   termMonths: "type-term-months",
   proration: "type-proration",
   eligibilityNotes: "type-eligibility-notes",
+  approvalMode: "type-approval-mode",
 } as const;
 const idOf = (field: string): string => (ID as Record<string, string>)[field] ?? ID.name;
 // The fields a problem can name.
-const F = { name: "name", priceCents: "priceCents", renewalModel: "renewalModel", termMonths: "termMonths", proration: "proration", eligibilityNotes: "eligibilityNotes" } as const;
+const F = { name: "name", priceCents: "priceCents", renewalModel: "renewalModel", termMonths: "termMonths", proration: "proration", eligibilityNotes: "eligibilityNotes", approvalMode: "approvalMode" } as const;
 // The problem field a form value is checked as.
 const PROBLEM_FIELD: Record<string, string[]> = { price: ["priceCents"], neverExpires: ["termMonths"], renewalModel: ["renewalModel", "termMonths", "proration"] };
 const PREVIEW_FIELDS = ["priceCents", "termMonths", "renewalModel", "proration"];
@@ -56,6 +57,7 @@ export function TypeForm({ id, name, values, today, fiscalYearStart }: { id?: st
     "termMonths.wholeYears": t("errors.termMonths.wholeYears"),
     "proration.anniversary": t("errors.proration.anniversary"),
     "eligibilityNotes.tooLong": t("errors.eligibilityNotes.tooLong"),
+    "approvalMode.unknown": t("errors.approvalMode.unknown"),
   };
   const message = (problem: Problem) => messages[`${problem.field}.${problem.code}`] ?? t("errors.fallback");
   const renewalLabels: Record<(typeof RENEWAL_MODELS)[number], string> = {
@@ -64,6 +66,7 @@ export function TypeForm({ id, name, values, today, fiscalYearStart }: { id?: st
     anniversary: t("renewalModels.anniversary"),
   };
   const prorationLabels: Record<(typeof PRORATION_RULES)[number], string> = { none: t("proration.none"), monthly: t("proration.monthly") };
+  const approvalLabels: Record<(typeof APPROVAL_MODES)[number], string> = { manual: t("approvalModes.manual"), automatic: t("approvalModes.automatic") };
   const errorFor = (field: string) => {
     const problem = edited.includes(field) ? undefined : problems.find((p) => p.field === field);
     return problem ? { isInvalid: true, errorMessage: message(problem) } : {};
@@ -192,6 +195,16 @@ export function TypeForm({ id, name, values, today, fiscalYearStart }: { id?: st
         <Checkbox name="householdAllowed" defaultSelected={values.householdAllowed}>
           {t("fields.householdAllowed")}
         </Checkbox>
+        <Select
+          id={ID.approvalMode}
+          name="approvalMode"
+          label={t("fields.approvalMode")}
+          description={t("fields.approvalModeHelp")}
+          value={rules.approvalMode}
+          onChange={(approvalMode) => change({ approvalMode: approvalMode ?? APPROVAL_MODES[0] })}
+          options={APPROVAL_MODES.map((mode) => ({ id: mode, label: approvalLabels[mode] }))}
+          {...errorFor(F.approvalMode)}
+        />
         <TextField
           id={ID.eligibilityNotes}
           name="eligibilityNotes"
