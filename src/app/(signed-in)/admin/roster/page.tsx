@@ -26,9 +26,24 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RosterVisibilityPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { clubId, person } = await viewer();
   const visibility = await withClub(clubId, async (tx) => ((await can(tx, person.id, "membership.manage")) ? getRosterVisibility(tx) : null));
-  if (!visibility) notFound();
   const { saved, error } = await searchParams;
   const t = await getTranslations("rosterVisibility");
+  // A save refused because the permission went away lands here: say nothing changed, without the form.
+  if (!visibility && error === "forbidden") {
+    return (
+      <SignedInShell current={path}>
+        <div className="ma-pagehead">
+          <h1 className="ma-title-1">{t("title")}</h1>
+        </div>
+        <SaveResult>
+          <Alert tone="danger" title={t("error")}>
+            {t("forbidden")}
+          </Alert>
+        </SaveResult>
+      </SignedInShell>
+    );
+  }
+  if (!visibility) notFound();
   const tFields = await getTranslations("roster.fields");
   // Literal keys, so the message test can check them.
   const fieldNames: Record<RosterField, string> = {
