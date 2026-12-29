@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Select, StatusBadge, TextField, type StatusTone } from "./index";
+import { RadioGroup, Select, StatusBadge, TextField, type StatusTone } from "./index";
 
 describe("StatusBadge", () => {
   it.each<StatusTone>(["success", "warning", "danger", "info"])("shows an icon and the word for %s", (tone) => {
@@ -69,5 +69,31 @@ describe("Select", () => {
     const html = renderToStaticMarkup(<Select {...props} name="state" value="NM" />);
     expect(html).toMatch(/<select[^>]*name="state"/);
     expect(html).toMatch(/<option value="NM" selected=""|<option selected="" value="NM"/);
+  });
+});
+
+describe("RadioGroup", () => {
+  const options = [
+    { id: "individual", label: "Individual", details: "$25.00 a year" },
+    { id: "family", label: "Family" },
+  ];
+  const props = { label: "Membership", options, errorMessage: "Choose a membership" };
+
+  it("labels the group and shows each option with its details", () => {
+    const html = renderToStaticMarkup(<RadioGroup {...props} value={options[1]!.id} />);
+    const groupLabel = /<span[^>]*class="ma-label"[^>]*id="([^"]+)"|<label[^>]*class="ma-label"[^>]*id="([^"]+)"/.exec(html);
+    const labelId = groupLabel?.[1] ?? groupLabel?.[2];
+    expect(labelId).toBeTruthy();
+    expect(html).toMatch(new RegExp(`role="radiogroup"[^>]*aria-labelledby="${labelId}"|aria-labelledby="${labelId}"[^>]*role="radiogroup"`));
+    expect(html.match(/type="radio"/g)).toHaveLength(2);
+    expect(html).toContain("$25.00 a year");
+    expect(html).toMatch(/<input[^>]*value="family"[^>]*checked=""|<input[^>]*checked=""[^>]*value="family"/);
+  });
+
+  it("shows the error, with an icon, after the options", () => {
+    const html = renderToStaticMarkup(<RadioGroup {...props} isInvalid />);
+    expect(html.indexOf("Choose a membership")).toBeGreaterThan(html.lastIndexOf('type="radio"'));
+    expect(html).toMatch(/class="ma-error"[^>]*>.*<svg[^>]*ma-icon/);
+    expect(html).toMatch(/aria-invalid="true"/);
   });
 });

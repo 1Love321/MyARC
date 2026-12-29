@@ -31,6 +31,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         ...(await page.locator(".ma-btn").all()),
         page.getByRole("textbox", { name: m.callsignLabel }),
         page.locator(".ma-check"),
+        ...(await page.locator(".ma-radio").all()),
       ];
       for (const target of targets) {
         expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -56,6 +57,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectFocusRing(check, page.locator(".ma-check-box"));
       await page.keyboard.press("Space");
       await expect(check).toBeChecked();
+      // The radio group is one Tab stop; arrow keys move between its options and choose.
+      await page.keyboard.press("Tab");
+      const individual = page.getByRole("radio", { name: new RegExp(m.radioIndividual) });
+      await expect(individual).toBeFocused();
+      await expectFocusRing(individual, page.locator(".ma-radio").first());
+      await page.keyboard.press("ArrowDown");
+      await expect(page.getByRole("radio", { name: new RegExp(m.radioFamily) })).toBeChecked();
       await page.keyboard.press("Tab");
       await expectFocusRing(save);
       await page.keyboard.press("Enter");
@@ -65,6 +73,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectNoViolations(page);
 
       await page.keyboard.type("n0call");
+      await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
       await page.keyboard.press("Space");
