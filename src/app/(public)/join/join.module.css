@@ -21,3 +21,5 @@
   /* Change lines up with the label and answer above it; its target stays 44px. */
   .answers dd :global(.ma-btn) { margin-inline-start: calc(-1 * var(--space-5)); }
 }
+/* A link drawn as the confirmation's primary button. */
+.buttonLink { text-decoration: none; }
