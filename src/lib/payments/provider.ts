@@ -24,6 +24,17 @@ export type CheckoutRequest = {
   cancelUrl: string;
 };
 
+/** What the webhook route knows about the request beyond its bytes and headers. */
+export type WebhookContext = {
+  /** The club's webhook address for this processor, as the payment settings screen shows it (Square signs it). */
+  webhookUrl: string;
+};
+
+/** The webhook address for a processor under the club's web address (club.address). */
+export function webhookUrlFor(clubAddress: string | URL, providerName: string): string {
+  return new URL(`/api/payments/${providerName}/webhook`, clubAddress).href;
+}
+
 export type RefundRequest = {
   providerPaymentId: string;
   amountCents: number;
@@ -40,8 +51,11 @@ export interface PaymentProvider {
   testConnection(credentials: ProviderCredentials): Promise<ConnectionTest>;
   /** Starts a hosted checkout and returns the address to send the payer to. */
   createCheckout(credentials: ProviderCredentials, request: CheckoutRequest): Promise<{ url: string; providerCheckoutId: string }>;
-  /** True only when the signature over the raw body checks out. Must not use the body's contents (PayPal checks only its form, ADR 0028). */
-  verifyWebhook(credentials: ProviderCredentials, rawBody: Uint8Array, headers: Headers): Promise<boolean>;
+  /**
+   * True only when the signature over the raw body checks out. Must not use the body's contents (PayPal checks only its form, ADR 0028).
+   * The webhook route always passes context; an adapter that needs it (Square signs the address) refuses without it.
+   */
+  verifyWebhook(credentials: ProviderCredentials, rawBody: Uint8Array, headers: Headers, context?: WebhookContext): Promise<boolean>;
   /** Turns a verified body into an event, fetching the fee if the webhook lacks it. Called only after verifyWebhook. */
   parseWebhook(credentials: ProviderCredentials, rawBody: Uint8Array): Promise<ProviderEvent>;
   /** Asks the processor for a full or partial refund; the refund itself is recorded from its webhook. */
