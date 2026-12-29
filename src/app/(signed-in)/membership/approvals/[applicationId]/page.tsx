@@ -7,15 +7,19 @@ import { withClub } from "@/db";
 import { formatCalendarDate, formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { getSetting } from "@/lib/settings";
 import { Alert, StatusBadge } from "@/ui";
+import { SaveResult } from "../../../admin/SaveResult";
 import { SignedInShell } from "../../../SignedInShell";
 import { viewer } from "../../../viewer";
 import styles from "../approvals.module.css";
+import { DecisionForm } from "../DecisionForm";
+import { MESSAGE_FIELD } from "../limits";
 import { loadApplication } from "../load";
 import { approvalLabels, STATUS_TONES } from "../tones";
 
 export const dynamic = "force-dynamic";
 
 const listPath = "/membership/approvals";
+const SAVED = ["approve", "reject", "ask", "message"] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Params = { params: Promise<{ applicationId: string }> };
@@ -29,16 +33,20 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 // One application (P1-04, P1-05, docs/specs/approvals.md): its details, answers and history, and the approver's decision.
-export default async function ApplicationPage({ params }: Params) {
+export default async function ApplicationPage({ params, searchParams }: Params & { searchParams: Promise<{ saved?: string; emailed?: string; error?: string; at?: string }> }) {
   const { clubId, person } = await viewer();
   const { applicationId } = await params;
+  const { saved, emailed, error, at } = await searchParams;
   const data = await withClub(clubId, (tx) => loadApplication(tx, person.id, applicationId));
   if (!data) notFound();
   const t = await getTranslations("approvals");
   const labels = await approvalLabels();
   const timeZone = await getSetting(clubId, "club.timeZone");
   const { application: app, typeName, answers, history, paidCents } = data;
+  const savedKey = SAVED.find((key) => key === saved);
+  const savedTitle = { approve: t("saved.approve"), reject: t("saved.reject"), ask: t("saved.ask"), message: t("saved.message") };
   const decided = app.status === "approved" || app.status === "rejected";
+  const errorText = error ? (labels.errors[error] ?? labels.errors.failed) : undefined;
   const money = (cents: number) => (cents === 0 ? t("free") : formatMoney(cents));
   const details: [string, ReactNode][] = [
     [t("email"), app.email],
@@ -75,6 +83,22 @@ export default async function ApplicationPage({ params }: Params) {
             {t("back")}
           </Link>
         </p>
+        {savedKey && (
+          <SaveResult>
+            <Alert tone="success" title={savedTitle[savedKey]}>
+              {emailed === "notSetUp" ? t("notEmailed") : emailed === "failed" ? t("emailFailed") : t("emailed")}
+            </Alert>
+          </SaveResult>
+        )}
+        {errorText && (
+          <SaveResult>
+            <Alert tone="danger" title={t("failedTitle")}>
+              <a href={error?.startsWith("message.") ? `#${MESSAGE_FIELD}` : "#decide"} className="ma-link">
+                {errorText}
+              </a>
+            </Alert>
+          </SaveResult>
+        )}
         <p>
           <StatusBadge tone={STATUS_TONES[app.status]}>{labels.statuses[app.status]}</StatusBadge>
         </p>
@@ -128,7 +152,7 @@ export default async function ApplicationPage({ params }: Params) {
         </section>
         <section className={styles.section} aria-labelledby="decide">
           <h2 id="decide" className="ma-title-2" tabIndex={-1}>
-            {t("decision")}
+            {decided ? t("decision") : t("decide")}
           </h2>
           {decided ? (
             <>
@@ -146,7 +170,13 @@ export default async function ApplicationPage({ params }: Params) {
               )}
             </>
           ) : (
-            <p>{t("waitingDecision")}</p>
+            <DecisionForm
+              key={`${app.updatedAt.getTime()}-${at ?? ""}`}
+              applicationId={app.id}
+              name={app.name}
+              waiting={app.status === "needs_information"}
+              error={error?.startsWith("message.") ? errorText : undefined}
+            />
           )}
         </section>
       </div>

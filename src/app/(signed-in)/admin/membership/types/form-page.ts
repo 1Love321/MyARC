@@ -27,8 +27,9 @@ export async function loadTypeForm(typeId?: string): Promise<{ type: MembershipT
           votes: type.votes,
           householdAllowed: type.householdAllowed,
           eligibilityNotes: type.eligibilityNotes,
+          approvalMode: type.approvalMode,
         }
-      : { name: "", price: "", renewalModel: "calendar_year", termMonths: "12", neverExpires: false, proration: "none", votes: true, householdAllowed: false, eligibilityNotes: "" };
+      : { name: "", price: "", renewalModel: "calendar_year", termMonths: "12", neverExpires: false, proration: "none", votes: true, householdAllowed: false, eligibilityNotes: "", approvalMode: "manual" };
     return { type, values, today, fiscalYearStart };
   });
 }

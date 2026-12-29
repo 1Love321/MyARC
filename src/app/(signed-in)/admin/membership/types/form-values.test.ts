@@ -11,14 +11,19 @@ const valid: TypeFormValues = {
   votes: true,
   householdAllowed: false,
   eligibilityNotes: "",
+  approvalMode: "automatic",
 };
 
 describe("toTypeInput", () => {
   it("turns valid values into a checked MembershipTypeInput, with the name trimmed and the price in cents", () => {
     expect(toTypeInput(valid)).toEqual({
-      input: { name: "Full", priceCents: 2400, termMonths: 12, renewalModel: "calendar_year", proration: "monthly", votes: true, eligibilityNotes: "", householdAllowed: false },
+      input: { name: "Full", priceCents: 2400, termMonths: 12, renewalModel: "calendar_year", proration: "monthly", votes: true, eligibilityNotes: "", householdAllowed: false, approvalMode: "automatic" },
       problems: [],
     });
+  });
+
+  it("reports an unknown approval mode", () => {
+    expect(toTypeInput({ ...valid, approvalMode: "sometimes" }).problems).toEqual([{ field: "approvalMode", code: "unknown" }]);
   });
 
   it("stores null months for a type that never expires, whatever the months field says", () => {
