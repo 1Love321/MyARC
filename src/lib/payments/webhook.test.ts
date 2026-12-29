@@ -16,7 +16,7 @@ const clubId = randomUUID();
 const secret = "whsec_sample_only";
 const keyDir = mkdtempSync(join(tmpdir(), "myarc-payments-"));
 const registry = { test: testProvider };
-const options = { clubId, providers: registry, allow: () => true };
+const options = { clubId: async () => clubId, providers: registry, allow: () => true };
 const url = "http://localhost/api/payments/test/webhook";
 
 function samplePayment() {
@@ -74,6 +74,8 @@ describe("the payment webhook", () => {
     const body = JSON.stringify(event);
     expect((await handleWebhook(signed(body, signTestWebhook("not-the-secret", body)), "test", options)).status).toBe(400);
     expect((await handleWebhook(signed(body, ""), "test", options)).status).toBe(400);
+    const unsigned = new Request(url, { method: "POST", body, headers: { "content-type": "application/json" } });
+    expect((await handleWebhook(unsigned, "test", options)).status).toBe(400);
     expect((await handleWebhook(signed(body + " "), "test", { ...options })).status).toBe(200);
     expect((await handleWebhook(signed(body, signTestWebhook(secret, body + "x")), "test", options)).status).toBe(400);
     expect(parse).toHaveBeenCalledTimes(1);
@@ -98,6 +100,10 @@ describe("the payment webhook", () => {
     expect((await handleWebhook(signed(big), "test", options)).status).toBe(413);
     const streamed = new Request(url, { method: "POST", body: new Blob([big]).stream(), duplex: "half" } as RequestInit);
     expect((await handleWebhook(streamed, "test", options)).status).toBe(413);
+    // A declared length over the limit is refused before the body is read.
+    const declared = signed("{}", undefined, { "content-length": String(MAX_BODY_BYTES + 1) });
+    expect((await handleWebhook(declared, "test", options)).status).toBe(413);
+    expect(declared.bodyUsed).toBe(false);
   });
 
   it("answers 429 past 60 requests a minute from one client address", async () => {
@@ -111,6 +117,39 @@ describe("the payment webhook", () => {
     expect((await handleWebhook(from("192.0.2.2"), "test", { ...options, allow })).status).toBe(400);
     now = 60_000;
     expect((await handleWebhook(from("192.0.2.1"), "test", { ...options, allow })).status).toBe(400);
+  });
+
+  it("answers 400 to a verified body that isn't a valid event, and 404 to an empty credential set", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await handleWebhook(signed(JSON.stringify({ ...samplePayment(), grossCents: 10.5 })), "test", options)).status).toBe(400);
+    expect((await handleWebhook(signed("not json"), "test", options)).status).toBe(400);
+    const other = { ...testProvider, name: "other" };
+    await setSetting(clubId, "payments.credentials", { test: { webhookSecret: secret }, other: {} });
+    expect((await handleWebhook(signed("{}"), "other", { ...options, providers: { other } })).status).toBe(404);
+    await setSetting(clubId, "payments.credentials", { test: { webhookSecret: secret } });
+    warn.mockRestore();
+  });
+
+  it("answers 500 with only the error name logged when the check itself fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const throwing = { ...testProvider, verifyWebhook: () => Promise.reject(new Error(`leaked ${secret}`)) };
+    expect((await handleWebhook(signed("{}"), "test", { ...options, providers: { test: throwing } })).status).toBe(500);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(secret);
+    warn.mockRestore();
+  });
+
+  it("does no database work for a request the rate limit refuses", async () => {
+    const lookup = vi.fn(async () => clubId);
+    expect((await handleWebhook(signed("{}"), "test", { ...options, clubId: lookup, allow: () => false })).status).toBe(429);
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("refuses new addresses once the limiter is full, until old windows expire", () => {
+    let now = 0;
+    const allow = createRateLimiter({ requests: 60, windowMs: 60_000 }, () => now, 2);
+    expect([allow("a"), allow("b"), allow("c"), allow("a")]).toEqual([true, true, false, true]);
+    now = 60_000;
+    expect(allow("c")).toBe(true);
   });
 
   it("answers 409 to a refund of a payment not recorded yet, so the processor retries", async () => {
