@@ -22,7 +22,7 @@ test.beforeAll(async ({ baseURL }) => {
 });
 
 async function expectAccessible(page: Page) {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))));
   const results = await new AxeBuilder({ page }).withTags(wcagTags).analyze();
   expect(results.violations).toEqual([]);
 }
@@ -100,7 +100,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`membership type form, ${colorScheme} theme`, () => {
     test.use({ colorScheme });
 
-    test("the manager adds and edits a type, with a preview and field errors", async ({ page }, info) => {
+    test("the manager adds, edits and retires a type, with a preview and field errors", async ({ page }, info) => {
       const name = `Form N0CALL ${run} ${info.project.name} ${colorScheme}`;
       await signIn(page, await addMember(clubId, "membershipManager"));
       await page.goto("/admin/membership/types");
@@ -168,8 +168,24 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(status(page, fill(m.updated, { name }))).toBeVisible();
       expect(await membershipTypeNamed(clubId, name)).toMatchObject({ priceCents: 3000, householdAllowed: true, eligibilityNotes: "Licensed amateurs" });
 
+      // Retire, confirmed in a dialog that names the type.
+      await page.getByRole("link", { name: fill(m.editLabel, { name }) }).click();
+      await page.getByRole("button", { name: m.retire }).click();
+      const dialog = page.getByRole("alertdialog", { name: fill(m.retireTitle, { name }) });
+      await expect(dialog).toBeVisible();
+      await expectAccessible(page);
+      await shot(page, "membership-type-retire", info.project.name, colorScheme);
+      await dialog.getByRole("button", { name: m.retire }).click();
+      const retired = status(page, fill(m.retiredDone, { name }));
+      await expect(retired).toBeVisible();
+      await expect(retired.locator("..")).toBeFocused();
+      const row = page.getByRole("row", { name: new RegExp(`^${name}`) });
+      await expect(row.getByText(m.retired)).toBeVisible();
       await expectAccessible(page);
       await shot(page, "membership-types-saved", info.project.name, colorScheme);
+      const id = (await membershipTypeNamed(clubId, name))!.id;
+      expect((await membershipTypeNamed(clubId, name))!.retiredAt).not.toBeNull();
+      expect((await page.goto(`/admin/membership/types/${id}`))?.status()).toBe(404);
     });
   });
 }
@@ -189,6 +205,20 @@ test("a name another type has is refused by the server, tied to the field, and n
   await expect(nameField).toHaveAccessibleDescription(new RegExp(m.errors.name.taken));
   // The existing type is untouched: still free, not the $5.00 typed here.
   expect((await membershipTypeNamed(clubId, taken))?.priceCents).toBe(0);
+});
+
+test("retiring after losing membership.manage changes nothing and says so in the dialog", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Changes club data; one project is enough.");
+  const name = `Keep N0CALL ${run}`;
+  const id = await addMembershipType(clubId, { name });
+  const email = await addMember(clubId, "membershipManager");
+  await signIn(page, email);
+  await page.goto(`/admin/membership/types/${id}`);
+  await page.getByRole("button", { name: m.retire }).click();
+  await revokeMemberRole(clubId, email, "membershipManager");
+  await page.getByRole("alertdialog").getByRole("button", { name: m.retire }).click();
+  await expect(page.getByRole("alertdialog").getByRole("alert")).toHaveText(m.retireForbidden);
+  expect((await membershipTypeNamed(clubId, name))?.retiredAt).toBeNull();
 });
 
 test("a retired type has no edit page", async ({ page }) => {

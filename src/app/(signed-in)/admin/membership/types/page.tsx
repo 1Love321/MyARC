@@ -63,9 +63,15 @@ export default async function MembershipTypesPage({ searchParams }: { searchPara
             {t("count", { count: rows.length, retired })} {t("intro")}
           </p>
         )}
-        {changed && (change === "added" || change === "updated") && (
+        {changed && (change === "added" || change === "updated" || (change === "retired" && changed.retiredAt)) && (
           <SaveResult>
-            <Alert tone="success" title={change === "added" ? t("added", { name: changed.name }) : t("updated", { name: changed.name })} />
+            {change === "retired" ? (
+              <Alert tone="success" title={t("retiredDone", { name: changed.name })}>
+                {t("retiredDoneBody")}
+              </Alert>
+            ) : (
+              <Alert tone="success" title={change === "added" ? t("added", { name: changed.name }) : t("updated", { name: changed.name })} />
+            )}
           </SaveResult>
         )}
         <TypesTable rows={rows} />

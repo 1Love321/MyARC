@@ -268,6 +268,16 @@
     "failed": "The membership type couldn’t be saved, and nothing changed. Try again.",
     "added": "{name} added.",
     "updated": "{name} saved.",
+    "retireSection": "Retire this membership type",
+    "retireIntro": "Retired types stay on existing terms but can’t be chosen for new ones. This can’t be undone.",
+    "retire": "Retire membership type",
+    "retireTitle": "Retire the membership type {name}?",
+    "retireBody": "Members who have it keep it until their term ends. No one can join or renew with it.",
+    "retiring": "Retiring…",
+    "retireFailed": "It couldn’t be retired, and nothing changed. Try again or cancel.",
+    "retireForbidden": "You no longer have permission to change membership types. Nothing changed.",
+    "retiredDone": "{name} retired.",
+    "retiredDoneBody": "It stays on existing terms and is no longer offered.",
     "errors": {
       "fallback": "This value isn’t allowed. Change it and save again.",
       "name": {
