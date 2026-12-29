@@ -194,12 +194,12 @@ export function JoinForm({ types, token: firstToken, clubName }: { types: JoinTy
         <Alert tone="success" title={t("sent", { clubName })}>
           {sent.emailed ? t("sentEmail", { email }) : t("sentNoEmail", { email })}
         </Alert>
-        {sent.payUrl && (
+        {sent.payUrl && sent.dueCents && (
           <>
-            <p className={styles.heading}>{t("sentPay", { amount: formatMoney(sent.dueCents ?? 0) })}</p>
+            <p className={styles.heading}>{t(sent.emailed ? "sentPay" : "sentPayNoEmail", { amount: formatMoney(sent.dueCents) })}</p>
             <div>
               <a href={sent.payUrl} className={`ma-btn ma-btn-primary ${styles.buttonLink}`}>
-                {t("sentPayLink", { amount: formatMoney(sent.dueCents ?? 0) })}
+                {t("sentPayLink", { amount: formatMoney(sent.dueCents) })}
               </a>
             </div>
           </>

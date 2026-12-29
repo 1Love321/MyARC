@@ -8,7 +8,7 @@ import { approveApplication, changeApplicationStatus, createApplication, createM
 import { applicationStatusKey, applicationStatusUrl } from "../src/lib/membership/notify.ts";
 import { recordEvent } from "../src/lib/payments/index.ts";
 import { setSetting } from "../src/lib/settings/index.ts";
-import { SAMPLE_PAYMENT_INSTRUCTIONS as MANUAL, seedClub } from "./support/seed.ts";
+import { clubNameOf, SAMPLE_PAYMENT_INSTRUCTIONS as MANUAL, seedClub } from "./support/seed.ts";
 
 // WCAG 2.2 AA is the floor (ADR 0013). Sample data only. The applicant is signed out throughout.
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -98,11 +98,14 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByText(s.payErrors.failed)).toBeVisible();
       await expectAccessible(page);
       // Back from checkout before the webhook: the page says it waits for the processor.
-      // No way to pay is offered meanwhile, so nobody pays twice.
+      // No processor is offered meanwhile, so nobody pays twice; the club's other ways stay, and the address keeps the result.
       await page.goto(`${path}&checkout=done`);
       await expect(page.getByText(s.confirmingText)).toBeVisible();
-      await expect(page.getByText(MANUAL)).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /^Pay with / })).toHaveCount(0);
+      await expect(page.getByText(MANUAL)).toBeVisible();
+      await expect(page).toHaveURL(/[?&]checkout=done(&|$)/);
       await expectAccessible(page);
+      await shot(page, "application-status-confirming", info.project.name, colorScheme);
       // The webhook arrives later and completes the application; the page reads itself again and says it was received.
       await pay(id, 2400);
       await expect(page.getByText(s.paidText)).toBeVisible({ timeout: 15_000 });
@@ -152,9 +155,35 @@ test("each status is said in plain words: waiting for payment with the amount, a
   const unpaid = await seedApplication(`Bo ${run} unpaid`, 2500);
   // Part paid: the page asks for what is still owed.
   await pay(unpaid, 1000);
+  // Still unconfirmed after the page stopped reading itself again: it says so, and offers no processor.
+  await page.goto(`${await statusPath(unpaid)}&checkout=slow`);
+  await expect(page.getByText(s.slowText)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Pay with / })).toHaveCount(0);
   await page.goto(await statusPath(unpaid));
   await expect(page.getByText(fill(s.explanations.waiting_for_payment, { amount: "$15.00" }))).toBeVisible();
   await expect(page.getByText(s.noMessages)).toBeVisible();
+
+  // A payment that approves an automatic type: back from checkout, the page says the membership started.
+  const automatic = await withClub(clubId, async (tx) => {
+    const typeId = await createMembershipType(tx, "system", {
+      name: `Automatic ${run}`,
+      priceCents: 1200,
+      termMonths: 12,
+      renewalModel: "anniversary",
+      proration: "none",
+      votes: true,
+      eligibilityNotes: "",
+      householdAllowed: false,
+      approvalMode: "automatic",
+    });
+    const id = await createApplication(tx, "applicant", { membershipTypeId: typeId, name: `Fay ${run} automatic`, email: `applicant-${randomBytes(4).toString("hex")}@example.org` });
+    await submitApplication(tx, "applicant", id);
+    await routeApplication(tx, "applicant", id);
+    return id;
+  });
+  await pay(automatic, 1200);
+  await page.goto(`${await statusPath(automatic)}&checkout=done`);
+  await expect(page.getByText(fill(s.paidApproved, { clubName: await clubNameOf(clubId) }))).toBeVisible();
 
   const approved = await seedApplication(`Cy ${run} approved`);
   await withClub(clubId, (tx) => approveApplication(tx, "system", approved));

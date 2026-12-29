@@ -200,6 +200,7 @@
     "sentEmail": "A link was sent to {email}. Use it to see where your application stands and to answer any questions from the club.",
     "sentNoEmail": "The club can't send email yet, so no link was sent. The club will contact you at {email}.",
     "sentPay": "Your membership costs {amount}. The club looks at your application once it's paid. The link in the email also takes you back to pay.",
+    "sentPayNoEmail": "Your membership costs {amount}. The club looks at your application once it's paid. No email was sent, so bookmark the next page: it's where you see where your application stands.",
     "sentPayLink": "Pay {amount}",
     "errors": {
       "type": "Choose a membership type.",
@@ -1473,6 +1474,9 @@
       "notDue": "Nothing is due on your application now. Check where it stands above.",
       "notFound": "The club couldn't find your application. Contact the club to pay."
     },
-    "paidApproved": "Thank you. Welcome to {clubName}: your membership has started."
+    "paidApproved": "Thank you. Welcome to {clubName}: your membership has started.",
+    "slow": "Confirmation is taking longer",
+    "slowText": "The payment processor hasn't confirmed your payment yet. If you paid, don't pay again: the club sees your payment once it's confirmed. If this page still says Waiting for payment tomorrow, contact the club.",
+    "manualNext": "If you pay this way, your application moves on once the club records your payment."
   }
 }

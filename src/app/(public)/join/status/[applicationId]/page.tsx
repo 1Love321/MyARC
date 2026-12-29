@@ -93,8 +93,12 @@ export default async function ApplicationStatusPage({ params, searchParams }: Pr
   // While confirming, the address keeps checkout=done and the page reads itself again, so it shows the payment once it arrives;
   // the pay buttons stay hidden meanwhile, so nobody pays twice.
   const confirming = checkout === "done" && found.status === "waiting_for_payment";
+  // After a few minutes of confirming: the processor hasn't confirmed yet, so no buttons, but the other ways to pay show.
+  const slow = checkout === "slow" && found.status === "waiting_for_payment";
   const returned = confirming
     ? { tone: "info" as const, title: t("confirming"), text: t("confirmingText") }
+    : slow
+      ? { tone: "warning" as const, title: t("slow"), text: t("slowText") }
     : checkout === "done"
       ? { tone: "success" as const, title: t("paid"), text: found.status === "approved" ? t("paidApproved", { clubName: branding.name }) : t("paidText") }
       : checkout === "cancelled" && found.paying
@@ -150,20 +154,23 @@ export default async function ApplicationStatusPage({ params, searchParams }: Pr
           </p>
           <p className={styles.text}>{explanations[found.status]}</p>
         </section>
-        {found.paying && !confirming && (
+        {found.paying && (!(confirming || slow) || found.manualInstructions) && (
           <section className={styles.section} aria-labelledby="application-pay">
             <h2 id="application-pay" className={`ma-title-2 ${styles.heading}`}>
               {t("payTitle", { amount: formatMoney(found.dueCents) })}
             </h2>
-            {providers.length > 0 && (
+            {providers.length > 0 && !(confirming || slow) && (
               <>
                 <p className={styles.text}>{t("payOnline")}</p>
-                <PayForm applicationId={applicationId} statusKey={key!} providers={providers} />
+                <PayForm key={at ?? ""} applicationId={applicationId} statusKey={key!} providers={providers} />
               </>
             )}
-            {found.manualInstructions && providers.length > 0 && <h3 className={`ma-title-3 ${styles.heading}`}>{t("otherWays")}</h3>}
+            {found.manualInstructions && providers.length > 0 && !(confirming || slow) && <h3 className={`ma-title-3 ${styles.heading}`}>{t("otherWays")}</h3>}
             {found.manualInstructions ? (
-              <p className={styles.text}>{found.manualInstructions}</p>
+              <>
+                <p className={styles.text}>{found.manualInstructions}</p>
+                <p className={`ma-muted ${styles.text}`}>{t("manualNext")}</p>
+              </>
             ) : (
               providers.length === 0 && <p className={styles.text}>{t("noWays")}</p>
             )}
