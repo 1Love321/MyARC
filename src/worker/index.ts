@@ -4,6 +4,7 @@ import { registerHandler, startJobs, stopJobs } from "../lib/jobs/index.ts";
 import { handlers } from "./handlers.ts";
 import { scheduleBackups } from "./jobs/backup.ts";
 import { scheduleFccImport } from "./jobs/fcc-import.ts";
+import { schedulePayPalPayouts } from "./jobs/paypal-payouts.ts";
 import { listClubIds } from "../db/operator.ts";
 import { scheduleApproverEmails } from "../lib/membership/notify.ts";
 
@@ -39,6 +40,11 @@ await scheduleBackups().then(
 await scheduleFccImport().then(
   (scheduled) => console.log(scheduled ? "FCC license import scheduled." : "The FCC license import is scheduled once the install has a club."),
   (error: unknown) => console.error("The FCC license import is not scheduled:", error instanceof Error ? error.message : error),
+);
+// PayPal sends no webhook for transfers to the bank; a daily job reads them (does nothing without PayPal keys).
+await schedulePayPalPayouts().then(
+  (scheduled) => console.log(scheduled ? "PayPal payouts scheduled." : "PayPal payouts are scheduled once the install has a club."),
+  (error: unknown) => console.error("PayPal payouts are not scheduled:", error instanceof Error ? error.message : error),
 );
 // Approvers hear about waiting applications within a couple of minutes (docs/specs/approvals.md).
 // Every club is scheduled at start; a worker started before the install looks for the club each minute.
