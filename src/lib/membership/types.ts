@@ -11,6 +11,7 @@ export {
   MAX_NOTES_LENGTH,
   MAX_PRICE_CENTS,
   MembershipTypeError,
+  type ApprovalMode,
   type MembershipTypeField,
   type MembershipTypeInput,
 } from "./rules.ts";

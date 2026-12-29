@@ -11,6 +11,7 @@ export {
   MembershipTypeError,
   retireMembershipType,
   updateMembershipType,
+  type ApprovalMode,
   type MembershipType,
   type MembershipTypeField,
   type MembershipTypeInput,
@@ -90,3 +91,5 @@ export {
   type MemberRecord,
   type MemberRecordChanges,
 } from "./record.ts";
+// Approval modes and approving applications (P1-04, P1-05, docs/specs/approvals.md).
+export { applicationPaidCents, approveApplication, licenseClassCode, routeApplication } from "./approvals.ts";
