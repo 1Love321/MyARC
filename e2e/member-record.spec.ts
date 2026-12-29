@@ -1,15 +1,19 @@
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
+import { and, eq } from "drizzle-orm";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en-US.json" with { type: "json" };
-import { role, rolePermission, withClub } from "../src/db/index.ts";
-import { addHouseholdMember, createHousehold, createHouseholdRule, createMembershipTerm, createMembershipType, updateMemberRecord } from "../src/lib/membership/index.ts";
+import { auditEntry, role, rolePermission, withClub } from "../src/db/index.ts";
+import { addHouseholdMember, createHousehold, createHouseholdRule, createMembershipTerm, createMembershipType, getMemberRecord, updateMemberRecord } from "../src/lib/membership/index.ts";
+import { revokeRole } from "../src/lib/permissions/index.ts";
 import { addMember, personIdOf, seedClub } from "./support/seed.ts";
 import { signIn } from "./support/sign-in.ts";
 
 // WCAG 2.2 AA is the floor (ADR 0013).
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const m = messages.members;
+const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, key: string) => values[key]!);
+const fixOne = m.errorTitle.match(/one \{([^}]+)\}/)![1]!;
 
 let clubId: string;
 // The database outlives a run, so each run's sample people and types get their own names.
@@ -56,7 +60,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`member page, ${colorScheme} theme`, () => {
     test.use({ colorScheme });
 
-    test("the membership manager sees the record, terms and household", async ({ page }, info) => {
+    test("the membership manager sees the record, terms and household, then edits the record", async ({ page }, info) => {
       const tag = `${run} ${info.project.name} ${colorScheme}`;
       const primary = await seedHousehold(tag);
       // Each run gets its own call sign, unique in the club: N0 then four letters.
@@ -78,19 +82,50 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
       await shot(page, "member", info.project.name, colorScheme);
 
-      // With a record on file, the page shows it, the call sign also in the heading.
-      await withClub(clubId, (tx) => updateMemberRecord(tx, "system", primary, { callSign, licenseClass: "E", licenseExpiresOn: "2034-05-01", arrlMember: true, arrlExpiresOn: "2027-12-31" }));
-      await page.reload();
+      // A bad call sign comes back with the summary, the field's error and what was typed.
+      await page.getByRole("link", { name: m.edit }).click();
+      await expect(page.getByRole("heading", { level: 1, name: fill(m.editTitle, { name: `Avery ${tag}` }) })).toBeVisible();
+      await expectAccessible(page);
+      await shot(page, "member-edit", info.project.name, colorScheme);
+      await page.getByLabel(m.callSign).fill("N0 CALL");
+      await page.getByRole("button", { name: m.save }).click();
+      const problems = page.getByRole("alert").filter({ hasText: fixOne });
+      await expect(problems).toContainText(m.errors.callSign.invalid);
+      await expect(page.locator(".ma-error").filter({ hasText: m.errors.callSign.invalid })).toBeVisible();
+      await expect(page.getByLabel(m.callSign)).toHaveValue("N0 CALL");
+      await expectAccessible(page);
+      await shot(page, "member-edit-error", info.project.name, colorScheme);
+
+      await page.getByLabel(m.callSign).fill(callSign.toLowerCase());
+      await page.getByRole("button", { name: new RegExp(m.licenseClass) }).click();
+      await page.getByRole("option", { name: m.classes.E }).click();
+      await page.getByLabel(m.licenseExpiresOn).fill("2034-05-01");
+      await page.getByText(m.arrlMemberLabel).click();
+      await page.getByLabel(m.arrlExpiresOn).fill("2027-12-31");
+      await page.getByRole("button", { name: m.save }).click();
+
+      await expect(page.getByRole("status").filter({ hasText: fill(m.savedText, { name: `Avery ${tag}` }) })).toBeVisible();
       await expect(page.getByRole("heading", { level: 1, name: `Avery ${tag} · ${callSign}` })).toBeVisible();
       for (const value of [m.classes.E, "May 1, 2034", m.yes, "Dec 31, 2027"]) await expect(page.getByRole("definition").filter({ hasText: value })).toBeVisible();
       await expectAccessible(page);
-      await shot(page, "member-record", info.project.name, colorScheme);
+      await shot(page, "member-saved", info.project.name, colorScheme);
+      const audits = await withClub(clubId, (tx) =>
+        tx.select().from(auditEntry).where(and(eq(auditEntry.action, "memberRecord.update"), eq(auditEntry.targetId, primary))),
+      );
+      expect(audits).toHaveLength(1);
+      expect(audits[0]!.after).toMatchObject({ callSign, licenseClass: "E", licenseExpiresOn: "2034-05-01", arrlMember: true, arrlExpiresOn: "2027-12-31" });
 
+      // Unticking ARRL membership saves, and clears the expiry still in its field.
+      await page.getByRole("link", { name: m.edit }).click();
+      await page.getByText(m.arrlMemberLabel).click();
+      await page.getByRole("button", { name: m.save }).click();
+      await expect(page.getByRole("status").filter({ hasText: fill(m.savedText, { name: `Avery ${tag}` }) })).toBeVisible();
+      expect(await withClub(clubId, (tx) => getMemberRecord(tx, primary))).toMatchObject({ arrlMember: false, arrlExpiresOn: null });
     });
   });
 }
 
-test("someone with only membership.view sees the member page", async ({ page }) => {
+test("someone with membership.view but not membership.manage sees the page without the edit link", async ({ page }) => {
   // A role with only membership.view; the default roles give it with membership.manage.
   await withClub(clubId, async (tx) => {
     const [created] = await tx.insert(role).values({ clubId, key: "membershipViewer" }).onConflictDoNothing().returning({ id: role.id });
@@ -100,7 +135,9 @@ test("someone with only membership.view sees the member page", async ({ page }) 
   await signIn(page, await addMember(clubId, "membershipViewer"));
   await page.goto(`/membership/members/${primary}`);
   await expect(page.getByRole("heading", { level: 1, name: `Avery ${run} read` })).toBeVisible();
+  await expect(page.getByRole("link", { name: m.edit })).toHaveCount(0);
   await expectAccessible(page);
+  expect((await page.goto(`/membership/members/${primary}/edit`))?.status()).toBe(404);
 });
 
 test("a member gets no member page, and a person not in the club is not found", async ({ page }) => {
@@ -109,7 +146,7 @@ test("a member gets no member page, and a person not in the club is not found", 
   expect((await page.goto(`/membership/members/${primary}`))?.status()).toBe(404);
   await signIn(page, await addMember(clubId, "membershipManager"));
   expect((await page.goto("/membership/members/00000000-0000-4000-8000-000000000000"))?.status()).toBe(404);
-  expect((await page.goto("/membership/members/not-an-id"))?.status()).toBe(404);
+  expect((await page.goto("/membership/members/not-an-id/edit"))?.status()).toBe(404);
 });
 
 test("a person with no terms, no household and a life ARRL membership shows the empty states and No expiry", async ({ page }) => {
@@ -122,4 +159,22 @@ test("a person with no terms, no household and a life ARRL membership shows the 
   await expect(page.getByText(m.noHousehold)).toBeVisible();
   await expect(page).toHaveTitle(new RegExp(`Casey ${run} lone`));
   await expectAccessible(page);
+});
+
+test("a save after membership.manage is taken away changes nothing", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Changes club data; one project is enough.");
+  const primary = await seedHousehold(`${run} revoked`);
+  const email = await addMember(clubId, "membershipManager");
+  await signIn(page, email);
+  await page.goto(`/membership/members/${primary}/edit`);
+  await page.getByLabel(m.callSign).fill("N0LOST");
+  await withClub(clubId, async (tx) => {
+    const [found] = await tx.select({ id: role.id }).from(role).where(and(eq(role.clubId, clubId), eq(role.key, "membershipManager")));
+    await revokeRole(tx, "system", found!.id, { person: await personIdOf(clubId, email) });
+  });
+  await page.getByRole("button", { name: m.save }).click();
+  await expect(page).toHaveURL(new RegExp(`/membership/members/${primary}$`));
+  expect(await withClub(clubId, (tx) => getMemberRecord(tx, primary))).toMatchObject({ callSign: null });
+  const audits = await withClub(clubId, (tx) => tx.select().from(auditEntry).where(and(eq(auditEntry.action, "memberRecord.update"), eq(auditEntry.targetId, primary))));
+  expect(audits).toHaveLength(0);
 });

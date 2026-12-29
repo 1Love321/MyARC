@@ -885,6 +885,36 @@
     "householdOf": "Household membership: {type}",
     "householdMember": "Member",
     "householdRole": "Covered as",
-    "primary": "Primary member"
+    "primary": "Primary member",
+    "edit": "Edit license and ARRL details",
+    "editTitle": "License and ARRL details for {name}",
+    "callSignHelp": "As the FCC issued it, such as N0CALL. Leave empty if they have none.",
+    "chooseClass": "None",
+    "licenseExpiresHelp": "The date on the license.",
+    "arrlMemberLabel": "Is an ARRL member",
+    "arrlExpiresHelp": "Only for ARRL members. Leave empty for a life membership or if you don’t know it.",
+    "save": "Save details",
+    "cancel": "Cancel",
+    "saved": "Details saved",
+    "savedText": "The license and ARRL details for {name} are up to date.",
+    "errorTitle": "{count, plural, one {Fix this to save} other {Fix these to save}}",
+    "failed": "Nothing was saved",
+    "failedFix": "Your changes were not saved. Select Save details again; if it fails again, try later.",
+    "errors": {
+      "callSign": {
+        "invalid": "Enter a call sign of 3 to 12 letters, digits or /, like N0CALL.",
+        "taken": "Another person in the club has this call sign. Check it and try again."
+      },
+      "licenseClass": {
+        "unknown": "Choose a license class from the list."
+      },
+      "licenseExpiresOn": {
+        "invalid": "Enter the license expiry as a full date."
+      },
+      "arrlExpiresOn": {
+        "invalid": "Enter the ARRL expiry as a full date.",
+        "notMember": "Check “Is an ARRL member”, or leave “ARRL membership expires” empty."
+      }
+    }
   }
 }
