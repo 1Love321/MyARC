@@ -51,7 +51,7 @@ export const MAX_IMPORT_ROWS = 5000;
 export class ImportFileError extends Error {
   override name = "ImportFileError";
   constructor(
-    readonly code: "empty" | "unclosedQuote" | "duplicateHeader" | "tooManyRows" | "mapping",
+    readonly code: "empty" | "unclosedQuote" | "duplicateHeader" | "tooManyRows" | "tooBig" | "mapping",
     message: string,
     readonly line?: number,
   ) {
