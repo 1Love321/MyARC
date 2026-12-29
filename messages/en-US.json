@@ -267,7 +267,8 @@
       "post": "Post journal entries"
     },
     "directory": {
-      "view": "See the member directory"
+      "view": "See the roster’s members-only fields",
+      "viewAll": "See every roster field, including board-only fields and fields members hide"
     }
   },
   "roles": {
@@ -873,7 +874,12 @@
       "counts": "Counts",
       "problems": "Problems",
       "created_by": "Started by",
-      "finished_at": "Finished at"
+      "finished_at": "Finished at",
+      "phone": "Phone",
+      "address": "Address",
+      "hide_email": "Email hidden from members",
+      "hide_phone": "Phone hidden from members",
+      "hide_address": "Address hidden from members"
     },
     "startAgain": "Start a new export",
     "busy": "An export is already being made. You can start another when it finishes.",

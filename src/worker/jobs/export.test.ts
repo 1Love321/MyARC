@@ -107,11 +107,11 @@ describe("the data export", () => {
     const csv = entry(zipPath, "person.csv");
     expect(csv.startsWith("\uFEFF")).toBe(true);
     const [header, ...rows] = parseCsv(csv.slice(1));
-    expect(header).toEqual(["ID", "Name", "Email", "Sign-in ID", "Created at"]);
+    expect(header).toEqual(["ID", "Name", "Email", "Phone", "Address", "Sign-in ID", "Created at"]);
     expect(rows).toHaveLength(1);
     const json = JSON.parse(entry(zipPath, "person.json")) as Record<string, unknown>[];
-    expect(rows[0]).toEqual([json[0]!.id, TRICKY_NAME, "n0call@example.org", "", json[0]!.created_at]);
-    expect(rows[0]![4]).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    expect(rows[0]).toEqual([json[0]!.id, TRICKY_NAME, "n0call@example.org", "", "", "", json[0]!.created_at]);
+    expect(rows[0]![6]).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     const terms = parseCsv(entry(zipPath, "position_term.csv").slice(1));
     expect(terms[0]).toContain("Start date");
     expect(terms[1]![terms[0]!.indexOf("Start date")]).toBe("2026-01-01");

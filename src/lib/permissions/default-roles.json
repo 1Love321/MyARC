@@ -10,9 +10,10 @@
     "membership.approve",
     "finance.view",
     "finance.post",
-    "directory.view"
+    "directory.view",
+    "directory.viewAll"
   ],
   "treasurer": ["admin.access", "finance.view", "finance.post", "directory.view"],
-  "membershipManager": ["admin.access", "membership.view", "membership.manage", "membership.approve", "directory.view"],
+  "membershipManager": ["admin.access", "membership.view", "membership.manage", "membership.approve", "directory.view", "directory.viewAll"],
   "member": ["directory.view"]
 }
